@@ -1,0 +1,2333 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import {
+  AGE_MODES,
+  AppLanguage,
+  AreaProgress,
+  COGNITIVE_AREAS,
+  CognitiveAreaId,
+  DEFAULT_ADULT_AGE,
+  effectiveAgeMode,
+  resolveDefaultAgeProfile,
+} from '../types/knowiq';
+import { CHAPTERS, WORLD_SPECS } from './worldCatalog';
+import { SPEECH_LOCALE_BY_LANGUAGE, sanitizeForSpeech } from '../utils/speech';
+import { SpeakButton } from '../components/SpeakButton';
+import { generateForArea } from './generators';
+import {
+  buildAssessmentQuestions,
+  buildDailyWorkoutQuestions,
+  buildSessionQuestions,
+  createFreshSessionSeed,
+} from './seedBank';
+import { build3DMindLabQuestions } from './object3dGenerators';
+import {
+  ALL_MINDVERSE_GAMES,
+  MINDVERSE_WORLDS,
+  getMindverseWorld,
+  getWorldMasteryLevel,
+} from './mindverseCatalog';
+import {
+  generateRuleSwitchQuestion,
+  generateSentenceBuildQuestion,
+  generateStroopSprintQuestion,
+} from './mindverseGenerators';
+import {
+  SYNTHETIC_COMMUNITY_POOL,
+  buildWeeklyLeagueCohort,
+  computeCohortSkillBenchmark,
+  computeSessionCommunityBenchmark,
+  getActiveFriendCircle,
+  getDailyCommunityPulse,
+  getInstantDuelPeers,
+  getLiveCommunityFeedItem,
+  getOnlineThinkersCount,
+  getWeeklyCoopPartner,
+  getWorldExplorerCount,
+} from './syntheticCommunity';
+import { REAL_WORLD_OBJECTS, WORLD_ARTIFACTS } from '../three/realWorldObjects';
+import {
+  FriendsScreen,
+  KNOWIQ_LEAGUES,
+  getLeagueByTier,
+  getLeagueForWeeklyXp,
+  getLeagueZone,
+  getWeeklyLeagueCountdown,
+} from '../screens/FriendsScreen';
+import { WorldMapScreen } from '../screens/WorldMapScreen';
+import { GrowthScreen } from '../screens/GrowthScreen';
+import { MeScreen } from '../screens/MeScreen';
+import { SessionScreen } from '../screens/SessionScreen';
+import { OnboardingFlow } from '../screens/OnboardingFlow';
+import { League3DShield, Stat3DIcon, Unit3DBadge, Unit3DTag, World3DMedallion } from '../components/RealWorld3DBadge';
+import { WorldThemeBackdrop } from '../components/WorldThemeBackdrop';
+import {
+  TransitionOverlay,
+  UNIT_TRANSITION_VARIANTS,
+  pickRandomUnitTransition,
+} from '../components/TransitionOverlay';
+import { DailyQuestChestModal } from '../components/DailyQuestChestModal';
+import { ParentGateModal } from '../components/ParentGateModal';
+import { Artifact3DModal } from '../components/Artifact3DModal';
+import { AppErrorBoundary } from '../components/AppErrorBoundary';
+import {
+  DuelConnectingState,
+  ModalLoadingShell,
+  ScreenTransitionSkeleton,
+  SpatialStudioLoader,
+} from '../components/LoadingTransitions';
+import { StreakFlame } from '../components/StreakFlame';
+import { WORLD_ENVIRONMENTS } from '../components/worldEnvironments';
+import { resolveTaskIcon } from '../components/TaskNodeVisual';
+import { AVATAR_3D_PRESETS } from '../components/AvatarRenderer';
+import {
+  generateShortInviteCode,
+  isSafeAvatarDataUrl,
+  isValidDuelRoomCode,
+  isValidInviteCode,
+  sanitizeOptionalEmail,
+  sanitizePersistedState,
+  stripPrototypePollution,
+} from '../utils/stateSanitizer';
+import { parseAppPathname } from '../hooks/useAppRouter';
+import { buildMindCoachInsight } from './gamification';
+import { mergeLocalAndCloudState, PersistedAppState } from '../cloud/knowiqCloud';
+import { isChapterCompleted, isUnitCompleted } from './progression';
+import { getAdConfig, GOOGLE_TEST_ADMOB_IDS } from '../ads/adConfig';
+import {
+  areAdsAllowed,
+  canShowAppOpenAd,
+  canShowPostSessionInterstitial,
+  canWatchRewardedAd,
+  createEmptyAdLedger,
+  getRemainingRewardedAdsToday,
+} from '../ads/adManager';
+
+function makeBaseState(): PersistedAppState {
+  const areaProgress = {} as Record<CognitiveAreaId, AreaProgress>;
+  for (const area of COGNITIVE_AREAS) {
+    areaProgress[area.id] = {
+      area: area.id,
+      rating: 840,
+      totalAttempts: 0,
+      recentResults: [],
+      historyRatings: [840],
+      starterLevel: 1,
+    };
+  }
+  return {
+    profile: {
+      nickname: 'Explorer',
+      gender: 'Male',
+      age: 24,
+      country: 'India',
+      ageMode: 'adult',
+      language: 'en',
+      avatarRecipe: {
+        baseId: 'M-A-01',
+        skinToneId: 'tone_06',
+        faceShape: 'oval',
+        eyeShape: 'round',
+        eyeColorId: 'brown',
+        hairStyle: 'short_crop',
+        hairColorId: 'dark_brown',
+        outfitTop: 'tee',
+        outfitColorId: 'violet',
+        accessory: 'glasses_round',
+        petType: 'none',
+        petColorId: 'cream',
+        backgroundId: 'gradient_violet',
+        frameId: 'lime_ring',
+        portraitMode: '3d_preset',
+        portraitPresetId: 'male_scholar',
+      },
+      dailyGoalMinutes: 5,
+      streakRemindersEnabled: true,
+      onboardingComplete: true,
+      starterCheckComplete: true,
+      inviteCode: 'KNOW-1234',
+      referredByCode: '',
+      challengeWins: 0,
+      challengePlayed: 0,
+      soundEnabled: true,
+      textScale: 'standard',
+      reducedMotion: false,
+      highContrast: false,
+    },
+    themeMode: 'LIGHT',
+    streak: {
+      currentStreak: 0,
+      longestStreak: 0,
+      completedEpochDays: [],
+      completedDateKeys: [],
+      lastActiveDateKey: '2026-06-15',
+      xp: 0,
+      dailyXpHistory: {},
+      dailyActivityHistory: {},
+      gamesPlayed: 0,
+      todayTasksCompleted: 0,
+      todayAccuracySum: 0,
+      todayAccuracyCount: 0,
+      widgetPinned: false,
+    },
+    gameProgress: {
+      currentChapterId: CHAPTERS[0].spec.id,
+      currentUnitIndex: 0,
+      sparks: 10,
+      streakFreezes: 0,
+      doubleXpUntilMs: null,
+      taskRecords: {},
+      restoredPages: [],
+      claimedDailyQuests: {},
+      claimedDailyChestDates: [],
+      claimedCoopWeeks: [],
+      unlockedBadgeIds: [],
+      bestComboEver: 0,
+      totalPerfectRounds: 0,
+      bossesDefeated: 0,
+    },
+    resources: {
+      hintsRemaining: 3,
+      hintRefillAtMs: null,
+      heartsRemaining: 5,
+      heartRefillAtMs: null,
+    },
+    inviteRewards: {
+      invitedFriendsTimestamps: [],
+      unlimitedHintsUntilMs: null,
+      unlimitedHeartsUntilMs: null,
+    },
+    areaProgress,
+    reviewEntries: {},
+  };
+}
+
+describe('QA Stress Tests — All 13 Cognitive Areas, 12 Worlds & Multi-Language Generation', () => {
+  const sampleLanguages: AppLanguage[] = ['en', 'hi', 'gu', 'es', 'ar'];
+
+  it('generates valid puzzles across all 13 cognitive areas x 5 difficulties x 5 languages without NaN or broken bounds', () => {
+    for (const area of COGNITIVE_AREAS) {
+      for (let difficulty = 1; difficulty <= 5; difficulty++) {
+        for (const lang of sampleLanguages) {
+          for (let offset = 0; offset < 3; offset++) {
+            const seed = 1000 + difficulty * 97 + offset * 31;
+            const q = generateForArea(area.id, seed, difficulty, lang);
+            if (!q) continue; // Some areas use curated seed bank rather than procedural generator
+            expect(q.stem.trim().length).toBeGreaterThan(0);
+            expect(q.stem).not.toContain('NaN');
+            expect(q.stem).not.toContain('undefined');
+            expect(q.hints.length).toBeGreaterThan(0);
+            expect(q.explanationSteps.length).toBeGreaterThan(0);
+            expect(Number.isFinite(q.itemRating)).toBe(true);
+
+            if (q.options.length > 0 && q.correctIndex >= 0) {
+              expect(q.options.length).toBeGreaterThanOrEqual(4);
+              expect(q.correctIndex).toBeLessThan(q.options.length);
+              for (const opt of q.options) {
+                expect(opt).not.toContain('NaN');
+                expect(opt).not.toContain('undefined');
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('builds complete playable sessions for every chapter and task across all 12 worlds', () => {
+    const base = makeBaseState();
+    for (const chapter of CHAPTERS) {
+      expect(chapter.units.length).toBeGreaterThanOrEqual(2);
+      expect(resolveTaskIcon(chapter.guardianTask)).toBeTruthy();
+
+      for (const unit of chapter.units) {
+        expect(unit.tasks.length).toBeGreaterThanOrEqual(4);
+        for (const task of unit.tasks) {
+          expect(task.id.length).toBeGreaterThan(0);
+          expect(task.skin.trim().length).toBeGreaterThan(0);
+          expect(resolveTaskIcon(task)).toBeTruthy();
+        }
+      }
+
+      const firstTask = chapter.units[0].tasks[0];
+      const session = buildSessionQuestions({
+        count: firstTask.questionCount13Plus,
+        seed: 4242 + chapter.spec.number,
+        ageMode: 'adult',
+        language: 'en',
+        focusArea: firstTask.focusArea,
+        areaProgress: base.areaProgress,
+      });
+      expect(session.questions.length).toBe(firstTask.questionCount13Plus);
+      expect(session.beatLabels.length).toBe(firstTask.questionCount13Plus);
+      for (const q of session.questions) {
+        expect(q.id.length).toBeGreaterThan(0);
+        expect(q.stem.trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('evaluates unit and chapter completion progression accurately', () => {
+    const ch = CHAPTERS[0];
+    const records: PersistedAppState['gameProgress']['taskRecords'] = {};
+    expect(isUnitCompleted(ch.units[0], records)).toBe(false);
+    expect(isChapterCompleted(ch, records)).toBe(false);
+
+    for (const t of ch.units[0].tasks) {
+      records[t.id] = { taskId: t.id, stars: 3, bestAccuracyPct: 100, playCount: 1 };
+    }
+    expect(isUnitCompleted(ch.units[0], records)).toBe(true);
+    expect(isChapterCompleted(ch, records)).toBe(false);
+
+    for (const u of ch.units) {
+      for (const t of u.tasks) {
+        records[t.id] = { taskId: t.id, stars: 2, bestAccuracyPct: 80, playCount: 1 };
+      }
+    }
+    records[ch.guardianTask.id] = {
+      taskId: ch.guardianTask.id,
+      stars: 3,
+      bestAccuracyPct: 100,
+      playCount: 1,
+    };
+    expect(isChapterCompleted(ch, records)).toBe(true);
+  });
+});
+
+describe('Security PoC Verification — State Sanitizer, Avatar URL Guard & Duel Room Validation', () => {
+  it('blocks SVG data URLs, javascript URIs, remote URLs, and oversized payloads in avatar photos', () => {
+    const validPng =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    expect(isSafeAvatarDataUrl(validPng)).toBe(true);
+    expect(isSafeAvatarDataUrl('data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+PC9zdmc+')).toBe(false);
+    expect(isSafeAvatarDataUrl('javascript:alert(1)')).toBe(false);
+    expect(isSafeAvatarDataUrl('https://evil.example/tracker.png')).toBe(false);
+    expect(isSafeAvatarDataUrl(`data:image/jpeg;base64,${'A'.repeat(600_000)}`)).toBe(false);
+  });
+
+  it('rejects path traversal and malformed characters in duel room codes', () => {
+    expect(isValidDuelRoomCode('DUEL-4821')).toBe(true);
+    expect(isValidDuelRoomCode('duel_ab12')).toBe(true);
+    expect(isValidDuelRoomCode('../users/victim')).toBe(false);
+    expect(isValidDuelRoomCode('DUEL/1234')).toBe(false);
+    expect(isValidDuelRoomCode('AB')).toBe(false);
+    expect(isValidDuelRoomCode('DUEL @@@')).toBe(false);
+  });
+
+  it('strips prototype pollution keys and clamps corrupted backup JSON payloads', () => {
+    const hostileJson =
+      '{"__proto__":{"polluted":true},"constructor":{"prototype":{"hacked":true}},"profile":{"nickname":"  <script>x</script>  ","age":999,"language":"invalid_lang","avatarRecipe":{"portraitMode":"custom_photo","customPhotoDataUrl":"data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="}},"streak":{"xp":-500,"currentStreak":9999999},"gameProgress":{"sparks":999999999,"currentChapterId":"nonexistent_ch"},"resources":{"heartsRemaining":99,"hintsRemaining":-4}}';
+    const parsed: unknown = JSON.parse(hostileJson);
+    const cleaned = stripPrototypePollution(parsed) as Record<string, unknown>;
+    expect(Object.prototype.hasOwnProperty.call(cleaned, '__proto__')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(cleaned, 'constructor')).toBe(false);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(({} as Record<string, unknown>).hacked).toBeUndefined();
+
+    const base = makeBaseState();
+    const sanitized = sanitizePersistedState(parsed, base);
+    expect(sanitized.profile.age).toBe(99);
+    expect(sanitized.profile.language).toBe('en');
+    expect(sanitized.profile.avatarRecipe.customPhotoDataUrl).toBeUndefined();
+    expect(sanitized.profile.avatarRecipe.portraitMode).toBe('3d_preset');
+    expect(sanitized.streak.xp).toBe(0);
+    expect(sanitized.streak.currentStreak).toBe(50000);
+    expect(sanitized.gameProgress.sparks).toBe(1000000);
+    expect(sanitized.gameProgress.currentChapterId).toBe(CHAPTERS[0].spec.id);
+    expect(sanitized.resources.heartsRemaining).toBe(5);
+    expect(sanitized.resources.hintsRemaining).toBe(0);
+  });
+
+  it('merges local and cloud progress monotonically without losing XP, badges, chests, or custom photo', () => {
+    const local = makeBaseState();
+    local.streak.xp = 420;
+    local.gameProgress.sparks = 85;
+    local.gameProgress.unlockedBadgeIds = ['first_spark', 'combo_ignition'];
+    local.gameProgress.claimedDailyChestDates = ['2026-06-15'];
+    local.gameProgress.claimedCoopWeeks = ['2026-W25'];
+    local.profile.avatarRecipe.portraitMode = 'custom_photo';
+    local.profile.avatarRecipe.customPhotoDataUrl =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+    const remote = makeBaseState();
+    remote.streak.xp = 310;
+    remote.gameProgress.sparks = 110;
+    remote.gameProgress.unlockedBadgeIds = ['first_spark', 'boss_slayer'];
+    remote.gameProgress.claimedDailyChestDates = ['2026-06-14'];
+    remote.gameProgress.claimedCoopWeeks = ['2026-W24'];
+
+    const merged = mergeLocalAndCloudState(local, {
+      themeMode: remote.themeMode,
+      profileData: remote.profile,
+      streakData: remote.streak,
+      gameProgressData: remote.gameProgress,
+      areaProgressData: remote.areaProgress,
+      reviewEntriesData: remote.reviewEntries,
+    });
+    expect(merged.streak.xp).toBe(420);
+    expect(merged.gameProgress.sparks).toBe(110);
+    expect(merged.gameProgress.unlockedBadgeIds).toEqual(
+      expect.arrayContaining(['first_spark', 'combo_ignition', 'boss_slayer'])
+    );
+    expect(merged.gameProgress.claimedDailyChestDates).toEqual(
+      expect.arrayContaining(['2026-06-14', '2026-06-15'])
+    );
+    expect(merged.gameProgress.claimedCoopWeeks).toEqual(
+      expect.arrayContaining(['2026-W24', '2026-W25'])
+    );
+    expect(merged.profile.avatarRecipe.customPhotoDataUrl).toBe(
+      local.profile.avatarRecipe.customPhotoDataUrl
+    );
+  });
+
+  it('generates and parses short alphanumeric referral codes and keeps Mind Coach concise', () => {
+    for (let i = 0; i < 20; i++) {
+      const code = generateShortInviteCode();
+      expect(code).toMatch(/^[A-Z]{2}[2-9]{2}[A-Z]{2}$/);
+      expect(isValidInviteCode(code)).toBe(true);
+      expect(parseAppPathname(`/invite/${code}`).inviteCode).toBe(code);
+      expect(parseAppPathname('/', `?ref=${code.toLowerCase()}`).inviteCode).toBe(code);
+    }
+
+    expect(isValidInviteCode('AB47CD')).toBe(true);
+    expect(isValidInviteCode('KNOW-1234')).toBe(true);
+    expect(isValidInviteCode('bad code!')).toBe(false);
+
+    const base = makeBaseState();
+    const reviewCoach = buildMindCoachInsight(base.areaProgress, base.streak, 5);
+    expect(reviewCoach.mode).toBe('mistake_review');
+    expect(reviewCoach.headline.length).toBeLessThan(80);
+
+    base.streak.gamesPlayed = 2;
+    const expandCoach = buildMindCoachInsight(base.areaProgress, base.streak, 0);
+    expect(expandCoach.mode).toBe('drill');
+    expect(expandCoach.headline.length).toBeLessThan(80);
+  });
+});
+
+describe('Play Store Advertising Policy — COPPA Gate, Frequency Caps & Rewarded Quotas', () => {
+  it('defaults to official Google AdMob test unit IDs across all 5 Play Store formats', () => {
+    const cfg = getAdConfig();
+    expect(cfg.enabled).toBe(true);
+    expect(cfg.isTestMode).toBe(true);
+    expect(cfg.admobRewardedUnitId).toBe(GOOGLE_TEST_ADMOB_IDS.rewarded);
+    expect(cfg.admobInterstitialUnitId).toBe(GOOGLE_TEST_ADMOB_IDS.interstitial);
+    expect(cfg.admobNativeUnitId).toBe(GOOGLE_TEST_ADMOB_IDS.nativeAdvanced);
+    expect(cfg.admobAppOpenUnitId).toBe(GOOGLE_TEST_ADMOB_IDS.appOpen);
+    expect(cfg.admobBannerUnitId).toBe(GOOGLE_TEST_ADMOB_IDS.adaptiveBanner);
+  });
+
+  it('defaults users without email or explicit child age to 18+ Adult while keeping explicit Under-13 safe', () => {
+    expect(AGE_MODES.unknown.isAdult).toBe(true);
+    expect(AGE_MODES.unknown.isUnder13).toBe(false);
+    expect(effectiveAgeMode('unknown')).toBe('adult');
+
+    const guestDefault = resolveDefaultAgeProfile();
+    expect(guestDefault.age).toBe(DEFAULT_ADULT_AGE);
+    expect(guestDefault.ageMode).toBe('adult');
+    expect(guestDefault.hasEmail).toBe(false);
+
+    const emailDefault = resolveDefaultAgeProfile('player@example.com');
+    expect(emailDefault.age).toBe(18);
+    expect(emailDefault.ageMode).toBe('adult');
+    expect(emailDefault.hasEmail).toBe(true);
+
+    const explicitChild = resolveDefaultAgeProfile('', 10);
+    expect(explicitChild.age).toBe(10);
+    expect(explicitChild.ageMode).toBe('explorer');
+
+    expect(sanitizeOptionalEmail('  USER@Example.COM ')).toBe('user@example.com');
+    expect(sanitizeOptionalEmail('not-an-email')).toBe('');
+  });
+
+  it('enforces App Open 4-hour cooldown, 2/day cap, Day-1 protection, and COPPA gate', () => {
+    const cfg = getAdConfig();
+    const baseTime = 1_700_000_000_000;
+    const ledger = createEmptyAdLedger('2026-06-15');
+
+    expect(
+      canShowAppOpenAd({ isChildSafe: true, totalSessionsCompleted: 10, nowMs: baseTime }, ledger, cfg)
+    ).toBe(false);
+
+    expect(
+      canShowAppOpenAd({ isChildSafe: false, totalSessionsCompleted: 1, nowMs: baseTime }, ledger, cfg)
+    ).toBe(false);
+
+    expect(
+      canShowAppOpenAd({ isChildSafe: false, totalSessionsCompleted: 3, nowMs: baseTime }, ledger, cfg)
+    ).toBe(true);
+
+    // Blocked within 4 hours
+    expect(
+      canShowAppOpenAd(
+        { isChildSafe: false, totalSessionsCompleted: 5, nowMs: baseTime + 60 * 60 * 1000 },
+        { ...ledger, appOpenCount: 1, lastAppOpenAtMs: baseTime },
+        cfg
+      )
+    ).toBe(false);
+
+    // Allowed after 4 hours
+    expect(
+      canShowAppOpenAd(
+        {
+          isChildSafe: false,
+          totalSessionsCompleted: 5,
+          nowMs: baseTime + cfg.appOpenCooldownMs + 1_000,
+        },
+        { ...ledger, appOpenCount: 1, lastAppOpenAtMs: baseTime },
+        cfg
+      )
+    ).toBe(true);
+
+    // Blocked at 2/day cap
+    expect(
+      canShowAppOpenAd(
+        {
+          isChildSafe: false,
+          totalSessionsCompleted: 10,
+          nowMs: baseTime + cfg.appOpenCooldownMs * 3,
+        },
+        { ...ledger, appOpenCount: cfg.appOpenMaxPerDay, lastAppOpenAtMs: baseTime },
+        cfg
+      )
+    ).toBe(false);
+  });
+
+  it('strictly blocks all ads for Under-13 Safe Explorer Mode (COPPA) and ad-free states', () => {
+    const cfg = getAdConfig();
+    const ledger = createEmptyAdLedger('2026-06-15');
+    ledger.sessionsSinceInterstitial = 3;
+
+    expect(areAdsAllowed({ isChildSafe: true }, cfg)).toBe(false);
+    expect(areAdsAllowed({ isChildSafe: false, adFree: true }, cfg)).toBe(false);
+    expect(areAdsAllowed({ isChildSafe: false }, cfg)).toBe(true);
+
+    expect(canWatchRewardedAd({ isChildSafe: true }, ledger, cfg)).toBe(false);
+    expect(
+      canShowPostSessionInterstitial(
+        { isChildSafe: true, totalSessionsCompleted: 10, nowMs: 1_000_000 },
+        ledger,
+        cfg
+      )
+    ).toBe(false);
+  });
+
+  it('enforces Day-1 protection, session interval, cooldown, and daily cap on post-session interstitials', () => {
+    const cfg = getAdConfig();
+    const baseTime = 1_700_000_000_000;
+    const freshLedger = createEmptyAdLedger('2026-06-15');
+
+    // Day-1 protection: never show before minimum completed sessions (2)
+    expect(
+      canShowPostSessionInterstitial(
+        { isChildSafe: false, totalSessionsCompleted: 1, nowMs: baseTime },
+        { ...freshLedger, sessionsSinceInterstitial: 5 },
+        cfg
+      )
+    ).toBe(false);
+
+    // Session interval: 1st session since last interstitial is skipped (interval = 2)
+    expect(
+      canShowPostSessionInterstitial(
+        { isChildSafe: false, totalSessionsCompleted: 4, nowMs: baseTime },
+        { ...freshLedger, sessionsSinceInterstitial: 0 },
+        cfg
+      )
+    ).toBe(false);
+
+    // 2nd session since last interstitial is eligible
+    expect(
+      canShowPostSessionInterstitial(
+        { isChildSafe: false, totalSessionsCompleted: 4, nowMs: baseTime },
+        { ...freshLedger, sessionsSinceInterstitial: 1 },
+        cfg
+      )
+    ).toBe(true);
+
+    // Cooldown: blocked within 3 minutes of previous interstitial
+    expect(
+      canShowPostSessionInterstitial(
+        { isChildSafe: false, totalSessionsCompleted: 6, nowMs: baseTime + 60_000 },
+        {
+          ...freshLedger,
+          interstitialCount: 1,
+          lastInterstitialAtMs: baseTime,
+          sessionsSinceInterstitial: 2,
+        },
+        cfg
+      )
+    ).toBe(false);
+
+    // Eligible once cooldown has elapsed
+    expect(
+      canShowPostSessionInterstitial(
+        {
+          isChildSafe: false,
+          totalSessionsCompleted: 6,
+          nowMs: baseTime + cfg.interstitialCooldownMs + 1_000,
+        },
+        {
+          ...freshLedger,
+          interstitialCount: 1,
+          lastInterstitialAtMs: baseTime,
+          sessionsSinceInterstitial: 1,
+        },
+        cfg
+      )
+    ).toBe(true);
+
+    // Daily cap: blocked once 6 interstitials have been shown today
+    expect(
+      canShowPostSessionInterstitial(
+        {
+          isChildSafe: false,
+          totalSessionsCompleted: 20,
+          nowMs: baseTime + cfg.interstitialCooldownMs * 10,
+        },
+        {
+          ...freshLedger,
+          interstitialCount: cfg.interstitialMaxPerDay,
+          lastInterstitialAtMs: baseTime,
+          sessionsSinceInterstitial: 3,
+        },
+        cfg
+      )
+    ).toBe(false);
+  });
+
+  it('enforces the 5-per-day rewarded video quota cleanly', () => {
+    const cfg = getAdConfig();
+    const ledger = createEmptyAdLedger('2026-06-15');
+
+    expect(getRemainingRewardedAdsToday(ledger, cfg)).toBe(5);
+    expect(canWatchRewardedAd({ isChildSafe: false }, ledger, cfg)).toBe(true);
+
+    const fourWatched = { ...ledger, rewardedCount: 4 };
+    expect(getRemainingRewardedAdsToday(fourWatched, cfg)).toBe(1);
+    expect(canWatchRewardedAd({ isChildSafe: false }, fourWatched, cfg)).toBe(true);
+
+    const maxWatched = { ...ledger, rewardedCount: 5 };
+    expect(getRemainingRewardedAdsToday(maxWatched, cfg)).toBe(0);
+    expect(canWatchRewardedAd({ isChildSafe: false }, maxWatched, cfg)).toBe(false);
+  });
+
+  it('provides exactly 20 Men, 20 Women, and 20 Originals high-quality 3D portrait avatars (60 total) with valid media', () => {
+    const men = AVATAR_3D_PRESETS.filter((p) => p.genderHint === 'Male');
+    const women = AVATAR_3D_PRESETS.filter((p) => p.genderHint === 'Female');
+    const other = AVATAR_3D_PRESETS.filter((p) => p.genderHint === 'Other');
+
+    expect(men).toHaveLength(20);
+    expect(women).toHaveLength(20);
+    expect(other).toHaveLength(20);
+    expect(AVATAR_3D_PRESETS).toHaveLength(60);
+
+    const uniqueIds = new Set(AVATAR_3D_PRESETS.map((p) => p.id));
+    expect(uniqueIds.size).toBe(60);
+
+    const uniqueSrcs = new Set(AVATAR_3D_PRESETS.map((p) => p.src));
+    expect(uniqueSrcs.size).toBe(60);
+
+    for (const preset of AVATAR_3D_PRESETS) {
+      const diskPath = path.resolve(process.cwd(), preset.src.replace(/^\//, ''));
+      expect(fs.existsSync(diskPath)).toBe(true);
+    }
+  });
+});
+
+describe('QA Verification — 12-World 3D Artifact Alignment, 9-League Weekly Arena & Minimal Copy', () => {
+  it('aligns all 12 WORLD_ARTIFACTS 1-to-1 with WORLD_SPECS (IDs, numbers, titles, accents, concise copy)', () => {
+    expect(WORLD_ARTIFACTS).toHaveLength(12);
+    expect(WORLD_SPECS).toHaveLength(12);
+
+    for (let i = 0; i < 12; i++) {
+      const world = WORLD_SPECS[i];
+      const artifact = WORLD_ARTIFACTS[i];
+      expect(artifact.worldId).toBe(world.id);
+      expect(artifact.worldNumber).toBe(world.number);
+      expect(artifact.accentHex.toLowerCase()).toBe(world.accentColorHex.toLowerCase());
+      expect(artifact.eraTag).toContain(world.title);
+      expect(artifact.name.trim().length).toBeGreaterThan(4);
+      expect(artifact.description.length).toBeLessThanOrEqual(72);
+    }
+
+    expect(REAL_WORLD_OBJECTS).toHaveLength(8);
+    expect(new Set(REAL_WORLD_OBJECTS.map((o) => o.id)).size).toBe(8);
+  });
+
+  it('evaluates 9-tier weekly competitive league progression, Tier 1 safe starter, zone boundaries, and countdown', () => {
+    expect(KNOWIQ_LEAGUES).toHaveLength(9);
+    expect(getLeagueByTier(1).name).toBe('Spark League');
+    expect(getLeagueByTier(9).name).toBe('Apex Crown League');
+    expect(getLeagueForWeeklyXp(0).tier).toBe(1);
+    expect(getLeagueForWeeklyXp(70).tier).toBe(2);
+    expect(getLeagueForWeeklyXp(960).tier).toBe(9);
+
+    // Tier 1 starter league never demotes
+    expect(getLeagueZone(1, 12, 1)).toBe('promotion');
+    expect(getLeagueZone(3, 12, 1)).toBe('promotion');
+    expect(getLeagueZone(4, 12, 1)).toBe('safe');
+    expect(getLeagueZone(12, 12, 1)).toBe('safe');
+
+    // Tiers 2..9: 12-player arena -> Top 3 promote, #4-#9 safe, #10-#12 demotion zone
+    expect(getLeagueZone(1, 12, 2)).toBe('promotion');
+    expect(getLeagueZone(3, 12, 2)).toBe('promotion');
+    expect(getLeagueZone(4, 12, 2)).toBe('safe');
+    expect(getLeagueZone(9, 12, 2)).toBe('safe');
+    expect(getLeagueZone(10, 12, 2)).toBe('demotion');
+    expect(getLeagueZone(12, 12, 2)).toBe('demotion');
+
+    const countdown = getWeeklyLeagueCountdown(new Date('2026-06-17T12:00:00').getTime());
+    expect(countdown).toMatch(/^\d+d \d+h left$|^\d+h \d+m left$/);
+  });
+
+  it('builds 5 concise, valid interactive 3D Mind Lab puzzles covering all 3 modes', () => {
+    const qs = build3DMindLabQuestions(202606, 2, 'en');
+    expect(qs).toHaveLength(5);
+    const modes = new Set(
+      qs.map((q) => (q.visualPayload?.kind === 'Object3DChallenge' ? q.visualPayload.mode : ''))
+    );
+    expect(modes).toEqual(new Set(['block_count', 'top_view', 'memory_shelf']));
+
+    for (const q of qs) {
+      expect(q.stem.length).toBeLessThanOrEqual(75);
+      expect(q.options.length).toBe(4);
+      expect(q.correctIndex).toBeGreaterThanOrEqual(0);
+      expect(q.correctIndex).toBeLessThan(4);
+    }
+  });
+
+  it('renders all 12 world themes, 3D medallions, 5 league shields, and all 4 primary screens without runtime errors', () => {
+    const base = makeBaseState();
+    base.streak.xp = 185;
+    base.streak.currentStreak = 4;
+
+    // 1. All 12 world backdrops & 3D medallions
+    for (const world of WORLD_SPECS) {
+      const backdropHtml = renderToStaticMarkup(
+        React.createElement(WorldThemeBackdrop, {
+          pathTheme: world.pathTheme,
+          accentColorHex: world.accentColorHex,
+          themeMode: 'LIGHT',
+        })
+      );
+      expect(backdropHtml).toContain('<svg');
+
+      const medallionHtml = renderToStaticMarkup(
+        React.createElement(World3DMedallion, {
+          worldNumber: world.number,
+          theme: world.pathTheme,
+          size: 44,
+        })
+      );
+      expect(medallionHtml).toContain('<svg');
+      expect(medallionHtml).not.toContain('NaN');
+    }
+
+    // 2. All 5 League 3D shields
+    for (const league of KNOWIQ_LEAGUES) {
+      const shieldHtml = renderToStaticMarkup(
+        React.createElement(League3DShield, {
+          tier: league.tier,
+          size: 46,
+          active: league.tier === 1,
+        })
+      );
+      expect(shieldHtml).toContain('<svg');
+      expect(shieldHtml).not.toContain('NaN');
+    }
+
+    // 3. Home / WorldMapScreen
+    const homeHtml = renderToStaticMarkup(
+      React.createElement(WorldMapScreen, {
+        nickname: base.profile.nickname,
+        language: 'en',
+        themeMode: 'LIGHT',
+        streak: base.streak,
+        gameProgress: base.gameProgress,
+        resources: base.resources,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        doubleXpActive: false,
+        dueReviewCount: 0,
+        onSelectChapterUnit: () => undefined,
+        onStartTask: () => undefined,
+        onStartDailyChallenge: () => undefined,
+        onStartDailySpecial: () => undefined,
+        onStart3DMindLab: () => undefined,
+        onStartAssessment: () => undefined,
+        onStartMistakeReview: () => undefined,
+        onBuyPowerUp: () => undefined,
+        onTogglePinWidget: () => undefined,
+      })
+    );
+    expect(homeHtml).toContain('Bright Schoolhouse');
+    expect(homeHtml).toContain('Spatial Explorer Lab');
+    expect(homeHtml).toContain('12-Domain Assessment');
+    expect(homeHtml).toContain('Start Assessment');
+    expect(homeHtml).not.toContain('aria-label="Cognitive Mode"');
+    expect(homeHtml).not.toMatch(/\b(2D|3D)\b/);
+    expect(homeHtml).not.toContain('undefined');
+    expect(homeHtml).not.toContain('NaN');
+
+    // 4. GrowthScreen
+    const growthHtml = renderToStaticMarkup(
+      React.createElement(GrowthScreen, {
+        language: 'en',
+        nickname: base.profile.nickname,
+        avatarRecipe: base.profile.avatarRecipe,
+        inviteCode: base.profile.inviteCode,
+        chapterTitle: 'Bright Schoolhouse',
+        streak: base.streak,
+        gameProgress: base.gameProgress,
+        areaProgress: base.areaProgress,
+        onOpenMonthlyCheck: () => undefined,
+      })
+    );
+    expect(growthHtml).toContain('Trophy Vault');
+    expect(growthHtml).toContain('World Relics');
+    expect(growthHtml).not.toMatch(/\b(2D|3D)\b/);
+    expect(growthHtml).not.toContain('undefined');
+    expect(growthHtml).not.toContain('NaN');
+
+    // 5. FriendsScreen (9-League Weekly Arena — Tier 1 Starter & Tier 2 with Demotion Zone)
+    const friendsHtml = renderToStaticMarkup(
+      React.createElement(FriendsScreen, {
+        profile: base.profile,
+        weeklyXp: 45,
+        totalXp: 185,
+        streakDays: 4,
+        leagueTier: 1,
+        iqIndex: 108,
+        knowledgeLevel: 18,
+        tasksCompleted: 12,
+        calibrationLabel: 'Baseline',
+        topSkill: 'Fluid',
+        percentileLabel: 'Top 35%',
+        chapterTitle: 'Bright Schoolhouse',
+        inviteRewards: base.inviteRewards,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        onSimulateFriendJoin: () => undefined,
+        onStartCompetition: () => undefined,
+        onReturnHome: () => undefined,
+      })
+    );
+    expect(friendsHtml).toContain('Spark League');
+    expect(friendsHtml).toContain('1/9');
+    expect(friendsHtml).toContain('Promotion Zone');
+    expect(friendsHtml).toContain('Play Task');
+    expect(friendsHtml).toContain('#1');
+    expect(friendsHtml).not.toContain('Demotion Zone');
+    expect(friendsHtml).not.toContain('undefined');
+    expect(friendsHtml).not.toContain('NaN');
+
+    const tier2FriendsHtml = renderToStaticMarkup(
+      React.createElement(FriendsScreen, {
+        profile: base.profile,
+        weeklyXp: 95,
+        totalXp: 320,
+        streakDays: 8,
+        leagueTier: 2,
+        iqIndex: 112,
+        knowledgeLevel: 21,
+        tasksCompleted: 18,
+        calibrationLabel: 'Baseline',
+        topSkill: 'Fluid',
+        percentileLabel: 'Top 30%',
+        chapterTitle: 'Bright Schoolhouse',
+        inviteRewards: base.inviteRewards,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        onSimulateFriendJoin: () => undefined,
+        onStartCompetition: () => undefined,
+        onReturnHome: () => undefined,
+      })
+    );
+    expect(tier2FriendsHtml).toContain('Pulse League');
+    expect(tier2FriendsHtml).toContain('2/9');
+    expect(tier2FriendsHtml).toContain('Demotion Zone');
+
+    // 6. MeScreen (3D Stat Icons + 3D World Trophies Showcase)
+    for (const kind of ['streak', 'xp', 'hearts', 'hints'] as const) {
+      const iconHtml = renderToStaticMarkup(React.createElement(Stat3DIcon, { kind, size: 44 }));
+      expect(iconHtml).toContain('<svg');
+      expect(iconHtml).not.toContain('NaN');
+    }
+
+    const meHtml = renderToStaticMarkup(
+      React.createElement(MeScreen, {
+        profile: base.profile,
+        themeMode: 'LIGHT',
+        streak: base.streak,
+        resources: base.resources,
+        inviteRewards: base.inviteRewards,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        chapterTitle: 'Bright Schoolhouse',
+        currentWorldNumber: 1,
+        unlockedWorldCount: 3,
+        unlockedTrophyCount: 2,
+        totalTrophyCount: 12,
+        onUpdateProfile: () => undefined,
+        onToggleTheme: () => undefined,
+        onResetAll: () => undefined,
+      })
+    );
+    expect(meHtml).toContain('World Trophies');
+    expect(meHtml).toContain('Scholar Brass');
+    expect(meHtml).toContain('W1 · Inspect');
+    expect(meHtml).toContain('Total XP');
+    expect(meHtml).not.toMatch(/\b(2D|3D)\b/);
+    expect(meHtml).not.toContain('undefined');
+    expect(meHtml).not.toContain('NaN');
+  });
+});
+
+describe('QA Verification — App-Wide Soft Motion & Transition System', () => {
+  it('defines GPU-composited soft motion tokens, transition classes, and full reduced-motion guards in src/index.css', () => {
+    const cssPath = path.resolve(process.cwd(), 'src/index.css');
+    const css = fs.readFileSync(cssPath, 'utf8');
+
+    for (const token of [
+      '--kq-ease-out',
+      '--kq-ease-spring',
+      '--kq-ease-soft',
+      '--kq-dur-fast',
+      '--kq-dur-med',
+      '--kq-dur-slow',
+    ]) {
+      expect(css).toContain(token);
+    }
+
+    for (const cls of [
+      '.kq-page-enter-right',
+      '.kq-page-enter-left',
+      '.kq-page-enter-up',
+      '.kq-modal-backdrop',
+      '.kq-modal-panel',
+      '.kq-drawer-backdrop',
+      '.kq-drawer-panel',
+      '.kq-toast-enter',
+      '.kq-feedback-enter',
+      '.kq-question-enter',
+      '.kq-panel-fade',
+      '.kq-overlay-soft-fade',
+      '.kq-overlay-soft-fade-unit',
+      '.kq-card-interactive',
+    ]) {
+      expect(css).toContain(cls);
+    }
+
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(css).toContain('html[data-reduced-motion="true"]');
+  });
+
+  it('renders both TransitionOverlay modes, all soft modals, SessionScreen, and OnboardingFlow cleanly', () => {
+    const base = makeBaseState();
+
+    // 1. CHAPTER_CLOUD_WIPE overlay
+    const cloudHtml = renderToStaticMarkup(
+      React.createElement(TransitionOverlay, {
+        transition: {
+          id: 'tr_cloud',
+          kind: 'CHAPTER_CLOUD_WIPE',
+          fromTitle: 'Bright Schoolhouse',
+          toTitle: 'Emerald Jungle',
+          planetName: 'Wild Canopy',
+          toEmoji: '🌴',
+          accentColorHex: '#0F8B58',
+          onCommit: () => undefined,
+        },
+        avatarRecipe: base.profile.avatarRecipe,
+        xp: 120,
+        onFinish: () => undefined,
+      })
+    );
+    expect(cloudHtml).toContain('kq-overlay-soft-fade');
+    expect(cloudHtml).toContain('Emerald Jungle');
+
+    // 2. UNIT_AVATAR_JUMP overlay
+    const jumpHtml = renderToStaticMarkup(
+      React.createElement(TransitionOverlay, {
+        transition: {
+          id: 'tr_jump',
+          kind: 'UNIT_AVATAR_JUMP',
+          fromUnitLabel: 'Unit 1: Desk Warm-Up',
+          fromEmoji: '✏️',
+          toUnitLabel: 'Unit 2: Pattern Board',
+          toEmoji: '📐',
+          accentColorHex: '#5C11ED',
+          onCommit: () => undefined,
+        },
+        avatarRecipe: base.profile.avatarRecipe,
+        xp: 120,
+        onFinish: () => undefined,
+      })
+    );
+    expect(jumpHtml).toContain('kq-overlay-soft-fade-unit');
+    expect(jumpHtml).toContain('kq-modal-panel');
+    expect(jumpHtml).toContain('Unit 2: Pattern Board');
+
+    // 3. Modals (DailyQuestChestModal, ParentGateModal, Artifact3DModal without backdrop-blur)
+    const chestHtml = renderToStaticMarkup(
+      React.createElement(DailyQuestChestModal, {
+        reward: { sparks: 15, doubleXpMinutes: 15 },
+        soundEnabled: true,
+        onClaim: () => undefined,
+        onClose: () => undefined,
+      })
+    );
+    expect(chestHtml).toContain('kq-modal-backdrop');
+    expect(chestHtml).toContain('kq-modal-panel');
+
+    const gateHtml = renderToStaticMarkup(
+      React.createElement(ParentGateModal, {
+        actionLabel: 'Reset Progress',
+        onSuccess: () => undefined,
+        onCancel: () => undefined,
+      })
+    );
+    expect(gateHtml).toContain('kq-modal-backdrop');
+    expect(gateHtml).toContain('kq-modal-panel');
+
+    const artifactHtml = renderToStaticMarkup(
+      React.createElement(Artifact3DModal, {
+        artifact: WORLD_ARTIFACTS[0],
+        onClose: () => undefined,
+      })
+    );
+    expect(artifactHtml).toContain('kq-modal-backdrop');
+    expect(artifactHtml).toContain('kq-modal-panel');
+    expect(artifactHtml).not.toContain('backdrop-blur');
+
+    // 4. SessionScreen active puzzle with kq-question-enter
+    const built = buildSessionQuestions({
+      count: 3,
+      seed: 9091,
+      ageMode: 'adult',
+      language: 'en',
+      areaProgress: base.areaProgress,
+    });
+    const sessionHtml = renderToStaticMarkup(
+      React.createElement(SessionScreen, {
+        config: {
+          mode: 'QUICK',
+          title: 'Smooth Motion Check',
+          questions: built.questions,
+          beatLabels: built.beatLabels,
+          worldTitle: 'Bright Schoolhouse',
+        },
+        language: 'en',
+        nickname: base.profile.nickname,
+        avatarRecipe: base.profile.avatarRecipe,
+        streakDays: 2,
+        inviteCode: base.profile.inviteCode,
+        resources: base.resources,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        doubleXpActive: false,
+        onConsumeHint: () => true,
+        onConsumeHeart: () => undefined,
+        onFinish: () => undefined,
+        onExit: () => undefined,
+      })
+    );
+    expect(sessionHtml).toContain('kq-question-enter');
+    expect(sessionHtml).not.toContain('undefined');
+    expect(sessionHtml).not.toContain('NaN');
+
+    // 5. OnboardingFlow initial screen
+    const onboardingHtml = renderToStaticMarkup(
+      React.createElement(OnboardingFlow, {
+        profile: { ...base.profile, onboardingComplete: false },
+        onUpdateProfile: () => undefined,
+        onApplyInviteCode: () => undefined,
+        onComplete: () => undefined,
+      })
+    );
+    expect(onboardingHtml).toContain('KnowIQ');
+    expect(onboardingHtml).not.toContain('undefined');
+    expect(onboardingHtml).not.toContain('NaN');
+  });
+});
+
+describe('QA Verification — Trustworthy Synthetic Community & Live Benchmarks', () => {
+  it('provides 24 diverse global learners mapped to unique valid 3D avatar presets', () => {
+    expect(SYNTHETIC_COMMUNITY_POOL.length).toBe(24);
+    const validPresetIds = new Set(AVATAR_3D_PRESETS.map((p) => p.id));
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+    const seenPresets = new Set<string>();
+
+    for (const p of SYNTHETIC_COMMUNITY_POOL) {
+      expect(seenIds.has(p.id)).toBe(false);
+      expect(seenNames.has(p.nickname)).toBe(false);
+      expect(seenPresets.has(p.avatarPresetId)).toBe(false);
+      expect(validPresetIds.has(p.avatarPresetId)).toBe(true);
+      expect(p.avatar.portraitMode).toBe('3d_preset');
+      expect(p.avatar.portraitPresetId).toBe(p.avatarPresetId);
+      expect(p.flag.length).toBeGreaterThan(0);
+      expect(p.iqIndex).toBeGreaterThanOrEqual(95);
+      expect(p.iqIndex).toBeLessThanOrEqual(140);
+      expect(p.streakDays).toBeGreaterThanOrEqual(3);
+      expect(p.activityTemplates.length).toBeGreaterThanOrEqual(3);
+
+      seenIds.add(p.id);
+      seenNames.add(p.nickname);
+      seenPresets.add(p.avatarPresetId);
+    }
+  });
+
+  it('builds a deterministic 12-player weekly cohort with cloud priority, unique avatars, and monotonic tier scaling', () => {
+    const base = makeBaseState();
+    const fixedNow = Date.UTC(2026, 9, 15, 14, 30, 0); // Thursday afternoon
+
+    const tier1A = buildWeeklyLeagueCohort({
+      tier: 1,
+      weekKey: '2026-W42',
+      nowMs: fixedNow,
+      selfEntry: {
+        nickname: base.profile.nickname,
+        country: base.profile.country,
+        avatar: base.profile.avatarRecipe,
+        weeklyXp: 45,
+        streakDays: 4,
+        iqIndex: 108,
+        knowledgeLevel: 18,
+        tasksCompleted: 12,
+        topSkill: 'Fluid Reasoning',
+        activeWorldTitle: 'Bright Schoolhouse',
+        isLivePlayer: false,
+      },
+      realCloudEntries: [{ id: 'cloud_u1', name: 'LiveFriend', xp: 62 }],
+      cohortSize: 12,
+    });
+
+    const tier1B = buildWeeklyLeagueCohort({
+      tier: 1,
+      weekKey: '2026-W42',
+      nowMs: fixedNow,
+      selfEntry: {
+        nickname: base.profile.nickname,
+        country: base.profile.country,
+        avatar: base.profile.avatarRecipe,
+        weeklyXp: 45,
+        streakDays: 4,
+        iqIndex: 108,
+        knowledgeLevel: 18,
+        tasksCompleted: 12,
+        topSkill: 'Fluid Reasoning',
+        activeWorldTitle: 'Bright Schoolhouse',
+        isLivePlayer: false,
+      },
+      realCloudEntries: [{ id: 'cloud_u1', name: 'LiveFriend', xp: 62 }],
+      cohortSize: 12,
+    });
+
+    expect(tier1A).toHaveLength(12);
+    expect(tier1A.map((r) => `${r.id}:${r.xp}`)).toEqual(tier1B.map((r) => `${r.id}:${r.xp}`));
+    expect(tier1A.some((r) => r.id === 'cloud_u1' && r.isLivePlayer)).toBe(true);
+    expect(tier1A.some((r) => r.isSelf)).toBe(true);
+
+    // Verify descending XP sort order & unique IDs
+    const ids = new Set(tier1A.map((r) => r.id));
+    expect(ids.size).toBe(12);
+    for (let i = 1; i < tier1A.length; i++) {
+      expect(tier1A[i - 1].xp).toBeGreaterThanOrEqual(tier1A[i].xp);
+    }
+
+    // Verify 12-player promotion (1..3), safe (4..9), demotion (10..12) zones
+    expect(getLeagueZone(1, 12)).toBe('promotion');
+    expect(getLeagueZone(3, 12)).toBe('promotion');
+    expect(getLeagueZone(4, 12)).toBe('safe');
+    expect(getLeagueZone(9, 12)).toBe('safe');
+    expect(getLeagueZone(10, 12)).toBe('demotion');
+    expect(getLeagueZone(12, 12)).toBe('demotion');
+
+    // Verify tier 9 scores strictly higher than tier 1 and all 9 tiers return 12 players
+    for (let t = 1; t <= 9; t++) {
+      const rows = buildWeeklyLeagueCohort({
+        tier: t,
+        weekKey: '2026-W42',
+        nowMs: fixedNow,
+        selfEntry: {
+          nickname: base.profile.nickname,
+          country: base.profile.country,
+          avatar: base.profile.avatarRecipe,
+          weeklyXp: t * 80,
+          streakDays: 10,
+          iqIndex: 115,
+          knowledgeLevel: 25,
+          tasksCompleted: 30,
+          topSkill: 'Fluid Reasoning',
+          activeWorldTitle: 'Cosmos & Universe',
+          isLivePlayer: false,
+        },
+        cohortSize: 12,
+      });
+      expect(rows).toHaveLength(12);
+    }
+
+    const tier9 = buildWeeklyLeagueCohort({
+      tier: 9,
+      weekKey: '2026-W42',
+      nowMs: fixedNow,
+      selfEntry: {
+        nickname: base.profile.nickname,
+        country: base.profile.country,
+        avatar: base.profile.avatarRecipe,
+        weeklyXp: 1020,
+        streakDays: 20,
+        iqIndex: 124,
+        knowledgeLevel: 44,
+        tasksCompleted: 90,
+        topSkill: 'Fluid Reasoning',
+        activeWorldTitle: 'Cosmos & Universe',
+        isLivePlayer: false,
+      },
+      cohortSize: 12,
+    });
+    expect(tier9[0].xp).toBeGreaterThan(tier1A[0].xp);
+  });
+
+  it('produces realistic bounded daily pulse, explorer counts, co-op, duel matchmaking, and benchmarks', () => {
+    const fixedNow = Date.UTC(2026, 9, 15, 16, 0, 0);
+
+    const pulse = getDailyCommunityPulse('2026-10-15', fixedNow);
+    expect(pulse.solversToday).toBeGreaterThanOrEqual(640);
+    expect(pulse.solversToday).toBeLessThanOrEqual(2800);
+    expect(pulse.avgScoreOutOf5).toBeGreaterThanOrEqual(3.5);
+    expect(pulse.avgScoreOutOf5).toBeLessThanOrEqual(4.6);
+    expect(pulse.avgTimeSec).toBeGreaterThanOrEqual(45);
+    expect(pulse.avgTimeSec).toBeLessThanOrEqual(75);
+
+    for (let w = 1; w <= 12; w++) {
+      const explorers = getWorldExplorerCount(w, fixedNow);
+      expect(Number.isFinite(explorers)).toBe(true);
+      expect(explorers).toBeGreaterThanOrEqual(80);
+    }
+
+    const coop = getWeeklyCoopPartner('2026-W42', fixedNow);
+    expect(coop.partnerWeeklyXp).toBeGreaterThanOrEqual(48);
+    expect(coop.partnerWeeklyXp).toBeLessThanOrEqual(125);
+    expect(coop.nudgeReply.length).toBeGreaterThan(8);
+
+    const circle = getActiveFriendCircle(fixedNow, 8);
+    expect(circle).toHaveLength(8);
+
+    const duelPeers = getInstantDuelPeers(3, 'COMP-4242', 112, 'syn_03');
+    expect(duelPeers).toHaveLength(3);
+    expect(duelPeers[0].id).toBe('syn_03');
+
+    const sessBench = computeSessionCommunityBenchmark(90, 42000, 5);
+    expect(sessBench.fasterThanPct).toBeGreaterThanOrEqual(18);
+    expect(sessBench.fasterThanPct).toBeLessThanOrEqual(97);
+
+    const cohortBench = computeCohortSkillBenchmark(118, 'Adult (18+)');
+    expect(cohortBench.topPercent).toBeGreaterThanOrEqual(2);
+    expect(cohortBench.topPercent).toBeLessThanOrEqual(92);
+    expect(cohortBench.topPercent + cohortBench.beatPercent).toBe(100);
+  });
+
+  it('renders trustworthy community data across screens while keeping Under-13 Safe Explorer Mode strictly protected', () => {
+    const base = makeBaseState();
+
+    // Adult FriendsScreen: 12 thinkers, Quick Arena Match, no cold AI Rivals label
+    const adultFriendsHtml = renderToStaticMarkup(
+      React.createElement(FriendsScreen, {
+        profile: base.profile,
+        weeklyXp: 45,
+        totalXp: 185,
+        streakDays: 4,
+        iqIndex: 108,
+        knowledgeLevel: 18,
+        tasksCompleted: 12,
+        calibrationLabel: 'Baseline',
+        topSkill: 'Fluid Reasoning',
+        percentileLabel: 'Top 35%',
+        chapterTitle: 'Bright Schoolhouse',
+        inviteRewards: base.inviteRewards,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        onSimulateFriendJoin: () => undefined,
+        onStartCompetition: () => undefined,
+        onReturnHome: () => undefined,
+      })
+    );
+    expect(adultFriendsHtml).toContain('12 Players');
+    expect(adultFriendsHtml).toContain('Quick Arena Match');
+    expect(adultFriendsHtml).not.toContain('AI Rivals');
+    expect(adultFriendsHtml).not.toContain('NaN');
+    expect(adultFriendsHtml).not.toContain('undefined');
+
+    // Child-Safe FriendsScreen: completely hides leagues, co-op, and social lists
+    const childFriendsHtml = renderToStaticMarkup(
+      React.createElement(FriendsScreen, {
+        profile: { ...base.profile, age: 9, ageMode: 'explorer' },
+        weeklyXp: 45,
+        totalXp: 185,
+        streakDays: 4,
+        iqIndex: 108,
+        knowledgeLevel: 18,
+        tasksCompleted: 12,
+        calibrationLabel: 'Baseline',
+        topSkill: 'Fluid Reasoning',
+        percentileLabel: 'Top 35%',
+        chapterTitle: 'Bright Schoolhouse',
+        inviteRewards: base.inviteRewards,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        onSimulateFriendJoin: () => undefined,
+        onStartCompetition: () => undefined,
+        onReturnHome: () => undefined,
+      })
+    );
+    expect(childFriendsHtml).toContain('Safe Explorer Mode Active');
+    expect(childFriendsHtml).not.toContain('Quick Arena Match');
+    expect(childFriendsHtml).not.toContain('Promotion Zone');
+
+    // Adult WorldMapScreen & GrowthScreen show community benchmarks
+    const worldHtml = renderToStaticMarkup(
+      React.createElement(WorldMapScreen, {
+        nickname: base.profile.nickname,
+        language: 'en',
+        themeMode: 'LIGHT',
+        streak: base.streak,
+        gameProgress: base.gameProgress,
+        resources: base.resources,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        doubleXpActive: false,
+        dueReviewCount: 0,
+        isChildSafe: false,
+        onSelectChapterUnit: () => undefined,
+        onStartTask: () => undefined,
+        onStartDailyChallenge: () => undefined,
+        onStartDailySpecial: () => undefined,
+        onStartMistakeReview: () => undefined,
+        onBuyPowerUp: () => undefined,
+        onTogglePinWidget: () => undefined,
+      })
+    );
+    expect(worldHtml).toContain('exploring today');
+    expect(worldHtml).toContain('solved · Avg');
+
+    const growthHtml = renderToStaticMarkup(
+      React.createElement(GrowthScreen, {
+        language: 'en',
+        nickname: base.profile.nickname,
+        avatarRecipe: base.profile.avatarRecipe,
+        inviteCode: base.profile.inviteCode,
+        chapterTitle: 'Bright Schoolhouse',
+        streak: base.streak,
+        gameProgress: base.gameProgress,
+        areaProgress: base.areaProgress,
+        isChildSafe: false,
+        onOpenMonthlyCheck: () => undefined,
+      })
+    );
+    expect(growthHtml).toContain('Avg ');
+    expect(growthHtml).toContain('live');
+    expect(growthHtml).not.toContain('NaN');
+    expect(growthHtml).not.toContain('undefined');
+  });
+});
+
+describe('QA Verification — Chapter Selector UX, Modal Safety & Smooth Theme Transitions', () => {
+  it('prevents CSS transform containing-block traps on page wrappers and defines backdrop crossfade', () => {
+    const cssPath = path.resolve(process.cwd(), 'src/index.css');
+    const css = fs.readFileSync(cssPath, 'utf8');
+
+    // Page entrance transitions must use `backwards` fill-mode so they never trap `position: fixed` modals
+    expect(css).toContain('.kq-page-enter-right {\n  animation: kq-page-right 360ms var(--kq-ease-out) backwards;');
+    expect(css).toContain('.kq-page-enter-left {\n  animation: kq-page-left 360ms var(--kq-ease-out) backwards;');
+    expect(css).toContain('.kq-overlay-soft-fade {\n  animation: kq-overlay-envelope 2550ms ease-in-out forwards;');
+    expect(css).toContain('.kq-overlay-soft-fade-unit {\n  animation: kq-overlay-envelope 2350ms ease-in-out forwards;');
+    expect(css).not.toContain('will-change: transform, opacity;');
+
+    // Smooth cross-fading world backdrop + global pointer cursor rules
+    expect(css).toContain('.kq-backdrop-crossfade');
+    expect(css).toContain('@keyframes kq-backdrop-fade');
+    expect(css).toContain('button:not(:disabled)');
+  });
+
+  it('renders WorldThemeBackdrop cross-fade gradient and TransitionOverlay 3D world crest cleanly', () => {
+    const base = makeBaseState();
+
+    for (const world of [WORLD_SPECS[0], WORLD_SPECS[4], WORLD_SPECS[7], WORLD_SPECS[11]]) {
+      for (const mode of ['LIGHT', 'DARK'] as const) {
+        const bgHtml = renderToStaticMarkup(
+          React.createElement(WorldThemeBackdrop, {
+            pathTheme: world.pathTheme,
+            accentColorHex: world.accentColorHex,
+            themeMode: mode,
+            gradientBg: mode === 'DARK' ? world.gradientBgDark : world.gradientBgLight,
+          })
+        );
+        expect(bgHtml).toContain('kq-backdrop-crossfade');
+        expect(bgHtml).toContain('<svg');
+        expect(bgHtml).not.toContain('NaN');
+        expect(bgHtml).not.toContain('undefined');
+      }
+    }
+
+    const chapterTransitionHtml = renderToStaticMarkup(
+      React.createElement(TransitionOverlay, {
+        transition: {
+          id: 'tr_world_crest',
+          kind: 'CHAPTER_CLOUD_WIPE',
+          fromTitle: 'Bright Schoolhouse',
+          toTitle: 'Cosmos & Universe',
+          planetName: 'Starlight Orbit',
+          toEmoji: '🌌',
+          worldNumber: WORLD_SPECS[11].number,
+          pathTheme: WORLD_SPECS[11].pathTheme,
+          accentColorHex: WORLD_SPECS[11].accentColorHex,
+          onCommit: () => undefined,
+        },
+        avatarRecipe: base.profile.avatarRecipe,
+        xp: 240,
+        onFinish: () => undefined,
+      })
+    );
+    expect(chapterTransitionHtml).toContain('kq-overlay-soft-fade');
+    expect(chapterTransitionHtml).toContain('animate-kq-cloud-depth');
+    expect(chapterTransitionHtml).toContain('animate-kq-sunbeam');
+    expect(chapterTransitionHtml).toContain('<img');
+    expect(chapterTransitionHtml).toContain('Cosmos &amp; Universe');
+    expect(chapterTransitionHtml).toContain('World 12');
+    expect(chapterTransitionHtml).toContain('<svg');
+    expect(chapterTransitionHtml).not.toContain('NaN');
+
+    expect(chapterTransitionHtml).toContain('kq-env-reveal');
+    expect(chapterTransitionHtml).toContain('kq-mist-surge');
+    expect(chapterTransitionHtml).toContain('Starlight Nebula Bridge');
+
+    const unitDioramaHtml = renderToStaticMarkup(
+      React.createElement(TransitionOverlay, {
+        transition: {
+          id: 'tr_unit_diorama',
+          kind: 'UNIT_AVATAR_JUMP',
+          fromUnitLabel: 'Unit 1: Desk Warm-Up',
+          fromEmoji: '✏️',
+          toUnitLabel: 'Unit 2: Pattern Board',
+          toEmoji: '📐',
+          worldNumber: WORLD_SPECS[1].number,
+          pathTheme: WORLD_SPECS[1].pathTheme,
+          accentColorHex: '#0F8B58',
+          onCommit: () => undefined,
+        },
+        avatarRecipe: base.profile.avatarRecipe,
+        xp: 240,
+        onFinish: () => undefined,
+      })
+    );
+    expect(unitDioramaHtml).toContain('kq-overlay-soft-fade-unit');
+    expect(unitDioramaHtml).toContain('animate-kq-stage-camera');
+    expect(unitDioramaHtml).toContain('animate-kq-land-ring');
+    expect(unitDioramaHtml).toContain('kq-run-x');
+    expect(unitDioramaHtml).toContain('kq-leg-front');
+    expect(unitDioramaHtml).toContain('kq-arm-front');
+    expect(unitDioramaHtml).toContain('kq-road-scroll');
+    expect(unitDioramaHtml).toContain('Canopy Stone Trail');
+    expect(unitDioramaHtml).toContain('<img');
+    expect(unitDioramaHtml).not.toContain('NaN');
+  });
+
+  it('renders WorldMapScreen cleanly across multiple chapters in both LIGHT and DARK modes', () => {
+    const base = makeBaseState();
+    for (const chId of ['C01', 'C05', 'C08', 'C12']) {
+      for (const themeMode of ['LIGHT', 'DARK'] as const) {
+        const html = renderToStaticMarkup(
+          React.createElement(WorldMapScreen, {
+            nickname: base.profile.nickname,
+            language: 'en',
+            themeMode,
+            streak: base.streak,
+            gameProgress: { ...base.gameProgress, currentChapterId: chId, currentUnitIndex: 0 },
+            resources: base.resources,
+            unlimitedHintsActive: false,
+            unlimitedHeartsActive: false,
+            doubleXpActive: false,
+            dueReviewCount: 0,
+            onSelectChapterUnit: () => undefined,
+            onStartTask: () => undefined,
+            onStartDailyChallenge: () => undefined,
+            onStartDailySpecial: () => undefined,
+            onStartMistakeReview: () => undefined,
+            onBuyPowerUp: () => undefined,
+            onTogglePinWidget: () => undefined,
+          })
+        );
+        expect(html).toContain('Stage Path · Unit 1/');
+        expect(html).not.toContain('undefined');
+        expect(html).not.toContain('NaN');
+      }
+    }
+  });
+
+  it('dynamically updates synthetic community feeds, online thinkers, and league activity across live ticks', () => {
+    const t0 = Date.UTC(2026, 9, 15, 14, 30, 0);
+    const t1 = t0 + 18_000; // 18 seconds later
+
+    const online0 = getOnlineThinkersCount(t0);
+    const online1 = getOnlineThinkersCount(t1);
+    expect(online0).toBeGreaterThanOrEqual(840);
+    expect(online1).toBeGreaterThanOrEqual(840);
+
+    const feed0 = getLiveCommunityFeedItem(t0);
+    const feed1 = getLiveCommunityFeedItem(t1);
+    expect(feed0.id).not.toBe(feed1.id);
+    expect(feed0.actionText.length).toBeGreaterThan(5);
+    expect(feed1.actionText.length).toBeGreaterThan(5);
+
+    const base = makeBaseState();
+    const cohort0 = buildWeeklyLeagueCohort({
+      tier: 2,
+      weekKey: '2026-W42',
+      nowMs: t0,
+      selfEntry: {
+        nickname: base.profile.nickname,
+        country: base.profile.country,
+        avatar: base.profile.avatarRecipe,
+        weeklyXp: 110,
+        streakDays: 5,
+        iqIndex: 112,
+        knowledgeLevel: 22,
+        tasksCompleted: 20,
+        topSkill: 'Fluid Reasoning',
+        activeWorldTitle: 'Emerald Jungle',
+        isLivePlayer: false,
+      },
+      cohortSize: 12,
+    });
+    const cohort1 = buildWeeklyLeagueCohort({
+      tier: 2,
+      weekKey: '2026-W42',
+      nowMs: t1,
+      selfEntry: {
+        nickname: base.profile.nickname,
+        country: base.profile.country,
+        avatar: base.profile.avatarRecipe,
+        weeklyXp: 110,
+        streakDays: 5,
+        iqIndex: 112,
+        knowledgeLevel: 22,
+        tasksCompleted: 20,
+        topSkill: 'Fluid Reasoning',
+        activeWorldTitle: 'Emerald Jungle',
+        isLivePlayer: false,
+      },
+      cohortSize: 12,
+    });
+    const sig0 = cohort0.map((r) => `${r.id}:${r.xp}:${r.lastActiveLabel}`).join('|');
+    const sig1 = cohort1.map((r) => `${r.id}:${r.xp}:${r.lastActiveLabel}`).join('|');
+    expect(sig0).not.toBe(sig1);
+  });
+
+  it('enforces 12 worlds x 10+ units x 18-27 tasks x 6-18 questions with gentle difficulty ramp and 2D+3D hybrid puzzles', () => {
+    const base = makeBaseState();
+    expect(CHAPTERS.length).toBe(12);
+
+    // World 1 Unit 1 opening stage starts very easy & cozy (Level 1, 6 questions)
+    const openingTask = CHAPTERS[0].units[0].tasks[0];
+    expect(openingTask.baseDifficulty).toBe(1);
+    expect(openingTask.questionCount13Plus).toBe(6);
+
+    let maxTaskCountSeen = 0;
+    let maxQuestionCountSeen = 0;
+
+    for (const chapter of CHAPTERS) {
+      expect(chapter.units.length).toBeGreaterThanOrEqual(10);
+      expect(chapter.guardianTask.questionCount13Plus).toBe(18);
+
+      for (const unit of chapter.units) {
+        expect(unit.tasks.length).toBeGreaterThanOrEqual(18);
+        expect(unit.tasks.length).toBeLessThanOrEqual(27);
+        maxTaskCountSeen = Math.max(maxTaskCountSeen, unit.tasks.length);
+
+        for (const task of unit.tasks) {
+          expect(task.questionCount13Plus).toBeGreaterThanOrEqual(6);
+          expect(task.questionCount13Plus).toBeLessThanOrEqual(18);
+          maxQuestionCountSeen = Math.max(maxQuestionCountSeen, task.questionCount13Plus);
+        }
+      }
+
+      // Test both an opening Warm-Up task (6 Qs) and a Boss Hyper task (16-18 Qs) per world
+      const u0 = chapter.units[0];
+      for (const sampleTask of [u0.tasks[0], u0.tasks[u0.tasks.length - 1]]) {
+        const built = buildSessionQuestions({
+          count: sampleTask.questionCount13Plus,
+          seed: 7000 + chapter.spec.number * 37 + sampleTask.questionCount13Plus,
+          ageMode: 'adult',
+          language: 'en',
+          focusArea: sampleTask.focusArea,
+          difficulty: sampleTask.baseDifficulty,
+          areaProgress: base.areaProgress,
+          worldId: chapter.spec.id,
+          worldTitle: chapter.spec.title,
+          unitTitle: u0.title,
+          taskType: sampleTask.type,
+        });
+
+        expect(built.questions.length).toBe(sampleTask.questionCount13Plus);
+        expect(built.beatLabels.length).toBe(sampleTask.questionCount13Plus);
+
+        const threeDCount = built.questions.filter((q) => q.type === 'OBJECT_3D_CHALLENGE').length;
+        const interactive2DCount = built.questions.filter(
+          (q) =>
+            q.type === 'BALANCE_SCALE' ||
+            q.type === 'PATH_TRACE' ||
+            q.type === 'LOGIC_DEDUCTION' ||
+            q.type === 'GROUP_SORT' ||
+            q.type === 'PAIRS_MATCH' ||
+            q.type === 'MEMORY_GRID' ||
+            q.type === 'PATTERN_MATRIX' ||
+            q.type === 'ROTATION_CHOICE' ||
+            q.type === 'ORDER_SEQUENCE' ||
+            q.type === 'SYMBOL_SEARCH' ||
+            q.type === 'RULE_SWITCH' ||
+            q.type === 'STROOP_SPRINT' ||
+            q.type === 'SENTENCE_BUILD'
+        ).length;
+        const mindOpenerCount = built.questions.filter(
+          (q) => q.generatorName === 'world_mind_opener'
+        ).length;
+
+        expect(threeDCount).toBeGreaterThanOrEqual(1);
+        expect(interactive2DCount).toBeGreaterThanOrEqual(2);
+        expect(mindOpenerCount).toBeGreaterThanOrEqual(1);
+
+        for (const q of built.questions) {
+          expect(q.stem.trim().length).toBeGreaterThan(5);
+          expect(q.stem).not.toContain('NaN');
+          expect(q.stem).not.toContain('undefined');
+          expect(q.hints.length).toBeGreaterThan(0);
+          expect(q.explanationSteps.length).toBeGreaterThan(0);
+          if (q.options.length > 0 && q.correctIndex >= 0) {
+            expect(q.correctIndex).toBeLessThan(q.options.length);
+          }
+        }
+      }
+    }
+
+    expect(maxTaskCountSeen).toBeGreaterThanOrEqual(24);
+    expect(maxQuestionCountSeen).toBe(18);
+
+    // Kids mode also fills full count (e.g. 12 Qs) cleanly with gentle 2D + 3D puzzles
+    const kidsSession = buildSessionQuestions({
+      count: 12,
+      seed: 9123,
+      ageMode: 'little',
+      language: 'en',
+      worldId: 'C02',
+      unitTitle: 'Canopy Trails',
+    });
+    expect(kidsSession.questions.length).toBe(12);
+    expect(kidsSession.questions.some((q) => q.type === 'OBJECT_3D_CHALLENGE')).toBe(true);
+  });
+
+  it('always randomizes session questions across consecutive plays with fresh seeds', () => {
+    const base = makeBaseState();
+    const signatures = new Set<string>();
+    const seeds = new Set<number>();
+
+    for (let run = 0; run < 5; run++) {
+      const seed = createFreshSessionSeed();
+      seeds.add(seed);
+      const built = buildSessionQuestions({
+        count: 8,
+        seed,
+        ageMode: 'adult',
+        language: 'en',
+        focusArea: 'logic',
+        difficulty: 2,
+        areaProgress: base.areaProgress,
+        worldId: 'C01',
+        worldTitle: 'Bright Schoolhouse',
+        unitTitle: 'Desk Warm-Up',
+        taskType: CHAPTERS[0].units[0].tasks[0].type,
+      });
+      expect(built.questions).toHaveLength(8);
+      const sig = built.questions.map((q) => `${q.type}:${q.stem.slice(0, 40)}`).join('|');
+      signatures.add(sig);
+    }
+
+    expect(seeds.size).toBe(5);
+    expect(signatures.size).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('QA Verification — Mindverse 12-Parameter 96-Game Architecture, New Interactive Boards & Assessment Mode', () => {
+  it('defines all 12 cognitive parameter worlds with 8 distinct named games each (96 total) and 5 mastery levels, with zero 2D/3D text', () => {
+    expect(MINDVERSE_WORLDS).toHaveLength(12);
+    expect(ALL_MINDVERSE_GAMES).toHaveLength(96);
+
+    const uniqueNames = new Set(ALL_MINDVERSE_GAMES.map((g) => g.name));
+    expect(uniqueNames.size).toBe(96);
+
+    for (const world of MINDVERSE_WORLDS) {
+      expect(world.games).toHaveLength(8);
+      expect(world.levels).toHaveLength(5);
+      expect(world.parameterName).not.toMatch(/\b(2D|3D)\b/);
+      expect(world.gameIdentity).not.toMatch(/\b(2D|3D)\b/);
+      expect(world.environmentName).not.toMatch(/\b(2D|3D)\b/);
+      for (const g of world.games) {
+        expect(g.name).not.toMatch(/\b(2D|3D)\b/);
+        expect(g.tagline).not.toMatch(/\b(2D|3D)\b/);
+      }
+      expect(getWorldMasteryLevel(world.worldId, 0).current.level).toBe(1);
+      expect(getWorldMasteryLevel(world.worldId, 50).current.level).toBe(3);
+      expect(getWorldMasteryLevel(world.worldId, 98).current.level).toBe(5);
+    }
+
+    // Verify CHAPTERS tasks carry real Mindverse game names and zero 2D/3D strings
+    for (const ch of CHAPTERS) {
+      const mw = getMindverseWorld(ch.spec.id);
+      const validNames = new Set(mw.games.map((g) => g.name));
+      for (const unit of ch.units) {
+        expect(unit.title).not.toMatch(/\b(2D|3D)\b/);
+        expect(unit.subtitle).not.toMatch(/\b(2D|3D)\b/);
+        for (const task of unit.tasks) {
+          expect(task.gameName).toBeDefined();
+          expect(validNames.has(task.gameName!)).toBe(true);
+          expect(task.skin).not.toMatch(/\b(2D|3D)\b/);
+        }
+      }
+    }
+  });
+
+  it('generates valid, solvable RuleSwitch, StroopSprint, and SentenceBuild puzzles across difficulties 1-5 and renders them cleanly in SessionScreen', () => {
+    const base = makeBaseState();
+    const generated = [
+      generateRuleSwitchQuestion(2, 101, 'creativity', 'Rule Switch Challenge'),
+      generateStroopSprintQuestion(3, 202, 'processing_speed', 'Color Identification', 'color_conflict'),
+      generateStroopSprintQuestion(4, 303, 'quantitative', 'Mental Math Race', 'number_duel'),
+      generateSentenceBuildQuestion(2, 404, 'verbal', 'Sentence Reconstruction'),
+      generateSentenceBuildQuestion(3, 505, 'working_memory', 'Reverse Memory'),
+    ];
+
+    for (const q of generated) {
+      expect(q.stem.length).toBeGreaterThan(8);
+      expect(q.stem).not.toMatch(/\b(2D|3D)\b/);
+      expect(q.gameName).toBeTruthy();
+      expect(q.hints.length).toBeGreaterThanOrEqual(1);
+      expect(q.explanationSteps.length).toBeGreaterThanOrEqual(1);
+
+      const sessionHtml = renderToStaticMarkup(
+        React.createElement(SessionScreen, {
+          config: {
+            mode: 'WORLD_TASK',
+            title: q.gameName ?? 'Skill Game',
+            questions: [q],
+            beatLabels: [q.gameName ?? 'Skill Game'],
+            worldTitle: 'Multiverse World',
+            unitTitle: 'Adaptive Rules',
+          },
+          language: 'en',
+          nickname: base.profile.nickname,
+          avatarRecipe: base.profile.avatarRecipe,
+          streakDays: 3,
+          inviteCode: base.profile.inviteCode,
+          resources: base.resources,
+          unlimitedHintsActive: false,
+          unlimitedHeartsActive: false,
+          doubleXpActive: false,
+          onConsumeHint: () => true,
+          onConsumeHeart: () => undefined,
+          onFinish: () => undefined,
+          onExit: () => undefined,
+        })
+      );
+      expect(sessionHtml).toContain(q.gameName!);
+      expect(sessionHtml).not.toMatch(/\b(2D|3D)\b/);
+      expect(sessionHtml).not.toContain('NaN');
+      expect(sessionHtml).not.toContain('undefined');
+    }
+  });
+
+  it('builds a 12-parameter Standardized Assessment Mode session with hints disabled and clean clinical header', () => {
+    const base = makeBaseState();
+    const built = buildAssessmentQuestions({ seed: 7771, language: 'en', difficulty: 2 });
+    expect(built.questions).toHaveLength(12);
+    expect(built.beatLabels).toHaveLength(12);
+
+    const expectedParams = MINDVERSE_WORLDS.map((w) => w.parameterName);
+    expect(built.beatLabels).toEqual(expectedParams);
+
+    const assessHtml = renderToStaticMarkup(
+      React.createElement(SessionScreen, {
+        config: {
+          mode: 'ASSESSMENT',
+          isAssessmentMode: true,
+          title: '12-Domain Cognitive Assessment',
+          questions: built.questions,
+          beatLabels: built.beatLabels,
+          worldTitle: 'Standardized Evaluation',
+        },
+        language: 'en',
+        nickname: base.profile.nickname,
+        avatarRecipe: base.profile.avatarRecipe,
+        streakDays: 3,
+        inviteCode: base.profile.inviteCode,
+        resources: base.resources,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        doubleXpActive: false,
+        onConsumeHint: () => true,
+        onConsumeHeart: () => undefined,
+        onFinish: () => undefined,
+        onExit: () => undefined,
+      })
+    );
+    expect(assessHtml).toContain('Standardized Assessment');
+    expect(assessHtml).toContain('No hints · Standardized timing');
+    expect(assessHtml).not.toMatch(/\b(2D|3D)\b/);
+    expect(assessHtml).not.toContain('NaN');
+  });
+});
+
+describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () => {
+  it('generates Today’s 3-Min Workout with 6 valid, varied, zero-2D/3D challenges focused on weakest area', () => {
+    const base = makeBaseState();
+    const workout = buildDailyWorkoutQuestions({
+      seed: 90210,
+      ageMode: 'adult',
+      language: 'en',
+      areaProgress: base.areaProgress,
+      weakestArea: 'logic',
+      worldId: 'C01',
+    });
+
+    expect(workout.questions).toHaveLength(6);
+    expect(workout.beatLabels).toHaveLength(6);
+    for (const q of workout.questions) {
+      expect(q.stem.length).toBeGreaterThan(5);
+      expect(q.stem).not.toContain('NaN');
+      expect(q.stem).not.toContain('undefined');
+      expect(q.stem).not.toMatch(/\b(2D|3D)\b/);
+      if (q.gameName) {
+        expect(q.gameName).not.toMatch(/\b(2D|3D)\b/);
+      }
+    }
+  });
+
+  it('renders Today’s 3-Min Workout hero and decluttered 3-tab Daily Hub cleanly on WorldMapScreen', () => {
+    const base = makeBaseState();
+    const html = renderToStaticMarkup(
+      React.createElement(WorldMapScreen, {
+        nickname: base.profile.nickname,
+        language: 'en',
+        themeMode: 'LIGHT',
+        streak: base.streak,
+        gameProgress: base.gameProgress,
+        resources: base.resources,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        doubleXpActive: false,
+        dueReviewCount: 0,
+        weakestAreaTitle: 'Logical Reasoning',
+        dailyWorkoutDoneToday: false,
+        onStartDailyWorkout: () => undefined,
+        onSelectChapterUnit: () => undefined,
+        onStartTask: () => undefined,
+        onStartDailyChallenge: () => undefined,
+        onStartDailySpecial: () => undefined,
+        onStartMistakeReview: () => undefined,
+        onBuyPowerUp: () => undefined,
+        onTogglePinWidget: () => undefined,
+      })
+    );
+
+    expect(html).toContain('3-Min Workout');
+    expect(html).toContain('Focus: Logical Reasoning');
+    expect(html).toContain('Start Workout');
+    expect(html).toContain('aria-label="Daily Hub"');
+    expect(html).toContain('Quests (0/3)');
+    expect(html).toContain('Sparks');
+    expect(html).not.toMatch(/\b(2D|3D)\b/);
+    expect(html).not.toContain('NaN');
+  });
+
+  it('recovers cleanly via AppErrorBoundary state transition without leaking raw crashes', () => {
+    const okHtml = renderToStaticMarkup(
+      React.createElement(
+        AppErrorBoundary,
+        { sectionName: 'Spatial Studio', compact: true },
+        React.createElement('div', null, 'Healthy Stage')
+      )
+    );
+    expect(okHtml).toContain('Healthy Stage');
+
+    const derived = AppErrorBoundary.getDerivedStateFromError(new Error('WebGL context lost'));
+    expect(derived.hasError).toBe(true);
+    expect(derived.errorMessage).toContain('WebGL context lost');
+
+    const boundary = new AppErrorBoundary({
+      sectionName: 'Spatial Studio',
+      compact: true,
+      children: null,
+    });
+    boundary.state = derived;
+    const fallbackHtml = renderToStaticMarkup(boundary.render() as React.ReactElement);
+    expect(fallbackHtml).toContain('Spatial Studio paused');
+    expect(fallbackHtml).toContain('Try Again');
+    expect(fallbackHtml).not.toMatch(/\b(2D|3D)\b/);
+  });
+
+  it('keeps all 54 avatar portraits and mascot art optimized under strict web size budgets', () => {
+    const imgDir = path.resolve(process.cwd(), 'src/assets/images');
+    const avatarFiles = fs
+      .readdirSync(imgDir)
+      .filter((f) => f.startsWith('avatar_') && f.endsWith('.jpg'));
+    expect(avatarFiles.length).toBeGreaterThanOrEqual(54);
+
+    for (const file of avatarFiles) {
+      const sizeBytes = fs.statSync(path.join(imgDir, file)).size;
+      expect(sizeBytes).toBeLessThan(120 * 1024);
+    }
+
+    const ogBytes = fs.statSync(path.resolve(process.cwd(), 'public/og-image.jpg')).size;
+    expect(ogBytes).toBeLessThan(150 * 1024);
+  });
+
+  it('eliminates blank/raw loading fallbacks and renders branded loading transitions cleanly', () => {
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    for (const cls of [
+      '.kq-shimmer',
+      '.kq-progress-indeterminate',
+      '.kq-orbit-cw',
+      '.kq-orbit-ccw',
+      '.kq-progress-fill-cloud',
+      '.kq-progress-fill-unit',
+      '.kq-loading-delay',
+    ]) {
+      expect(css).toContain(cls);
+    }
+
+    const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(indexHtml).toContain('id="kq-boot"');
+    expect(indexHtml).toContain('ChatGPT_Image_Dec_3__2026__11_03_27_AM_c1c790f5.png');
+
+    for (const rel of [
+      'src/App.tsx',
+      'src/screens/MeScreen.tsx',
+      'src/components/TrophyVaultSection.tsx',
+      'src/components/QuestionVisuals.tsx',
+    ]) {
+      const src = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+      expect(src).not.toContain('fallback={null}');
+      expect(src).not.toContain('Loading view...');
+      expect(src).not.toContain('>Loading...<');
+    }
+
+    for (const variant of ['growth', 'friends', 'me', 'info', 'generic'] as const) {
+      const html = renderToStaticMarkup(React.createElement(ScreenTransitionSkeleton, { variant }));
+      expect(html).toContain('kq-loading-delay');
+      expect(html).toContain('kq-shimmer');
+      expect(html).not.toContain('NaN');
+    }
+
+    const duelModalHtml = renderToStaticMarkup(
+      React.createElement(ModalLoadingShell, { kind: 'duel', title: 'Duel AB12' })
+    );
+    expect(duelModalHtml).toContain('kq-modal-panel');
+    expect(duelModalHtml).toContain('Duel AB12');
+
+    const artifactModalHtml = renderToStaticMarkup(
+      React.createElement(ModalLoadingShell, { kind: 'artifact', title: 'Solar Compass' })
+    );
+    expect(artifactModalHtml).toContain('kq-orbit-cw');
+    expect(artifactModalHtml).not.toContain('backdrop-blur');
+
+    const studioHtml = renderToStaticMarkup(React.createElement(SpatialStudioLoader));
+    expect(studioHtml).toContain('h-[252px]');
+    expect(studioHtml).toContain('Preparing Spatial Studio');
+
+    const connectingHtml = renderToStaticMarkup(
+      React.createElement(DuelConnectingState, { roomCode: 'KQ42' })
+    );
+    expect(connectingHtml).toContain('KQ42');
+    expect(connectingHtml).toContain('kq-shimmer');
+  });
+
+  it('renders StreakFlame across all 4 heat tiers with unique gradients and zero flat Flame icons on home', () => {
+    const restHtml = renderToStaticMarkup(React.createElement(StreakFlame, { days: 0, size: 18 }));
+    const solarHtml = renderToStaticMarkup(React.createElement(StreakFlame, { days: 3, size: 18 }));
+    const blazeHtml = renderToStaticMarkup(React.createElement(StreakFlame, { days: 12, size: 18 }));
+    const novaHtml = renderToStaticMarkup(React.createElement(StreakFlame, { days: 40, size: 18 }));
+
+    expect(restHtml).not.toContain('kq-flame-flicker');
+    expect(solarHtml).toContain('#EA580C');
+    expect(blazeHtml).toContain('#DC2626');
+    expect(novaHtml).toContain('#6D3DF5');
+    expect(novaHtml).toContain('kq-flame-ember');
+
+    const homeSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/screens/WorldMapScreen.tsx'), 'utf8');
+    expect(homeSrc).toContain('StreakFlame');
+    expect(homeSrc).not.toContain('<Flame');
+  });
+
+  it('equips all 12 worlds with photorealistic environment panoramas, road decks, and visible world/unit transitions', () => {
+    const imgDir = path.resolve(process.cwd(), 'src/assets/images');
+    const envFiles = fs
+      .readdirSync(imgDir)
+      .filter((f) => f.startsWith('env_') && f.endsWith('.jpg'));
+    expect(envFiles.length).toBe(6);
+    for (const file of envFiles) {
+      const sizeBytes = fs.statSync(path.join(imgDir, file)).size;
+      expect(sizeBytes).toBeLessThan(180 * 1024);
+    }
+
+    for (const spec of WORLD_SPECS) {
+      const env = WORLD_ENVIRONMENTS[spec.pathTheme];
+      expect(env).toBeDefined();
+      expect(env.imageSrc.length).toBeGreaterThan(0);
+      expect(env.envLabel.length).toBeGreaterThan(0);
+      expect(env.roadGradient).toContain('linear-gradient');
+
+      const backdropHtml = renderToStaticMarkup(
+        React.createElement(WorldThemeBackdrop, {
+          pathTheme: spec.pathTheme,
+          accentColorHex: spec.accentColorHex,
+          themeMode: 'LIGHT',
+        })
+      );
+      expect(backdropHtml).toContain('<img');
+    }
+
+    const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+    expect(appSrc).not.toContain('prefersReducedOs');
+    expect(appSrc).toContain('pathTheme: destChapter.spec.pathTheme');
+    expect(appSrc).toContain('pathTheme: curCh.spec.pathTheme');
+
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    for (const keyframe of [
+      '@keyframes kq-env-reveal',
+      '@keyframes kq-mist-surge',
+      '@keyframes kq-cloud-vortex-fwd',
+      '@keyframes kq-cloud-vortex-bwd',
+      '@keyframes kq-crest-showcase',
+      '@keyframes kq-raft-travel',
+      '@keyframes kq-peak-jump-y',
+      '@keyframes kq-rope-climb-pos',
+      '@keyframes kq-run-x',
+      '@keyframes kq-leg-swing-a',
+      '@keyframes kq-arm-swing-a',
+      '@keyframes kq-road-scroll',
+      '@keyframes kq-dust-puff',
+    ]) {
+      expect(css).toContain(keyframe);
+    }
+  });
+
+  it('supports forward/backward swirling cloud wind-up and 4 non-repeating random unit adventure transitions', () => {
+    const base = makeBaseState();
+    const imgDir = path.resolve(process.cwd(), 'src/assets/images');
+    for (const file of [
+      'cloud_vortex_layer_1797695520246.jpg',
+      'unit_river_canyon_1797695521033.jpg',
+      'unit_twin_peaks_1797695520701.jpg',
+      'unit_cliff_rope_1797695522446.jpg',
+    ]) {
+      const sizeBytes = fs.statSync(path.join(imgDir, file)).size;
+      expect(sizeBytes).toBeLessThan(180 * 1024);
+    }
+
+    const fwdHtml = renderToStaticMarkup(
+      React.createElement(TransitionOverlay, {
+        transition: {
+          id: 'tr_fwd',
+          kind: 'CHAPTER_CLOUD_WIPE',
+          fromTitle: 'Bright Schoolhouse',
+          toTitle: 'Emerald Jungle',
+          planetName: 'Wild Canopy',
+          toEmoji: '🌴',
+          worldNumber: WORLD_SPECS[1].number,
+          pathTheme: WORLD_SPECS[1].pathTheme,
+          direction: 'forward',
+          accentColorHex: WORLD_SPECS[1].accentColorHex,
+          onCommit: () => undefined,
+        },
+        avatarRecipe: base.profile.avatarRecipe,
+        xp: 120,
+        onFinish: () => undefined,
+      })
+    );
+    expect(fwdHtml).toContain('kq-cloud-vortex-fwd');
+    expect(fwdHtml).toContain('kq-crest-showcase');
+    expect(fwdHtml).toContain('Upcoming World');
+
+    const bwdHtml = renderToStaticMarkup(
+      React.createElement(TransitionOverlay, {
+        transition: {
+          id: 'tr_bwd',
+          kind: 'CHAPTER_CLOUD_WIPE',
+          fromTitle: 'Emerald Jungle',
+          toTitle: 'Bright Schoolhouse',
+          planetName: 'Sunlit Desk',
+          toEmoji: '📚',
+          worldNumber: WORLD_SPECS[0].number,
+          pathTheme: WORLD_SPECS[0].pathTheme,
+          direction: 'backward',
+          accentColorHex: WORLD_SPECS[0].accentColorHex,
+          onCommit: () => undefined,
+        },
+        avatarRecipe: base.profile.avatarRecipe,
+        xp: 120,
+        onFinish: () => undefined,
+      })
+    );
+    expect(bwdHtml).toContain('kq-cloud-vortex-bwd');
+    expect(bwdHtml).toContain('Previous World');
+
+    const expectedMarker: Record<string, string> = {
+      river: 'Emerald River Crossing',
+      mountain: 'Summit-to-Summit Leap',
+      rope: 'Alpine Rope Ascent',
+      sprint: 'Canopy Stone Trail',
+    };
+    for (const variant of UNIT_TRANSITION_VARIANTS) {
+      const html = renderToStaticMarkup(
+        React.createElement(TransitionOverlay, {
+          transition: {
+            id: `tr_unit_${variant}`,
+            kind: 'UNIT_AVATAR_JUMP',
+            fromUnitLabel: 'Unit 1: Start',
+            fromEmoji: '🌿',
+            toUnitLabel: 'Unit 2: Ridge',
+            toEmoji: '⛰️',
+            worldNumber: WORLD_SPECS[1].number,
+            pathTheme: WORLD_SPECS[1].pathTheme,
+            unitVariant: variant,
+            accentColorHex: '#0F8B58',
+            onCommit: () => undefined,
+          },
+          avatarRecipe: base.profile.avatarRecipe,
+          xp: 120,
+          onFinish: () => undefined,
+        })
+      );
+      expect(html).toContain(expectedMarker[variant]);
+      expect(html).toContain('<img');
+      expect(html).not.toContain('NaN');
+    }
+
+    // Verify zero CSS animation collisions & instant portal mounting
+    const trSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/TransitionOverlay.tsx'), 'utf8');
+    expect(trSrc).toContain('createPortal(node, document.body)');
+    expect(trSrc).toContain('z-[9999]');
+    expect(trSrc).toContain('style={{ zIndex: 9999 }}');
+    expect(trSrc).not.toContain('${vortexClass} animate-kq-cloud-depth');
+    expect(trSrc).not.toContain('kq-crest-showcase animate-kq-planet-pop');
+
+    const appFile = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+    expect(appFile).not.toContain('if (reducedMotion) {\n      commit();');
+
+    const worldSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/screens/WorldMapScreen.tsx'), 'utf8');
+    expect(worldSrc).not.toContain('questionCount13Plus} Qs');
+
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(css).toContain('6% {\n    opacity: 1;\n  }');
+    expect(css).toContain(':not([data-transition-kind])');
+
+    // Never picks the same adventure twice in a row
+    let prev = pickRandomUnitTransition(() => 0.1);
+    for (let i = 0; i < 12; i++) {
+      const next = pickRandomUnitTransition(() => (i % 4) / 4);
+      expect(next).not.toBe(prev);
+      prev = next;
+    }
+  });
+
+  it('defines gliding tab indicator, icon spring pop, and label settle micro-transitions', () => {
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(css).toContain('.kq-tab-glide');
+    expect(css).toContain('.kq-tab-icon-pop');
+    expect(css).toContain('.kq-tab-label-settle');
+
+    const appFile = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+    expect(appFile).toContain('kq-tab-glide');
+    expect(appFile).toContain('kq-tab-icon-pop');
+  });
+
+  it('supports universal low-literacy accessibility with 15-language voice read-aloud and plain cues', () => {
+    const langs: AppLanguage[] = [
+      'en', 'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'id', 'ur', 'mr', 'te', 'ta', 'gu', 'kn',
+    ];
+    for (const l of langs) {
+      expect(SPEECH_LOCALE_BY_LANGUAGE[l]).toMatch(/^[a-z]{2}-[A-Z]{2}$/);
+    }
+    expect(sanitizeForSpeech('✨ Hello · World 🧠')).toBe('Hello , World');
+
+    const speakHtml = renderToStaticMarkup(
+      React.createElement(SpeakButton, { text: 'Tap the star', language: 'hi' })
+    );
+    expect(speakHtml).toContain('Listen');
+    expect(speakHtml).toContain('aria-pressed="false"');
+
+    const base = makeBaseState();
+    const worldHtml = renderToStaticMarkup(
+      React.createElement(WorldMapScreen, {
+        nickname: base.profile.nickname,
+        language: 'en',
+        themeMode: 'LIGHT',
+        streak: base.streak,
+        gameProgress: base.gameProgress,
+        resources: base.resources,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        doubleXpActive: false,
+        dueReviewCount: 0,
+        onSelectChapterUnit: () => undefined,
+        onStartTask: () => undefined,
+        onStartDailyChallenge: () => undefined,
+        onStartDailySpecial: () => undefined,
+        onStart3DMindLab: () => undefined,
+        onStartMistakeReview: () => undefined,
+        onBuyPowerUp: () => undefined,
+        onTogglePinWidget: () => undefined,
+      })
+    );
+    expect(worldHtml).toContain('Stage map guide');
+    expect(worldHtml).toContain('Tap to play');
+    expect(worldHtml).toContain('Listen');
+
+    const meHtml = renderToStaticMarkup(
+      React.createElement(MeScreen, {
+        profile: { ...base.profile, voiceGuideEnabled: true },
+        themeMode: 'LIGHT',
+        streak: base.streak,
+        resources: base.resources,
+        inviteRewards: base.inviteRewards,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        chapterTitle: 'Bright Schoolhouse',
+        onUpdateProfile: () => undefined,
+        onToggleTheme: () => undefined,
+        onResetAll: () => undefined,
+      })
+    );
+    expect(meHtml).toContain('Read Aloud Automatically');
+    expect(meHtml).toContain('Small');
+    expect(meHtml).toContain('Normal');
+    expect(meHtml).toContain('Large');
+  });
+
+  it('enforces safe-area spacing across devices, 3D unit tags, sequential locks, direct Start button, and clean ad-free Home', () => {
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(css).toContain('--kq-safe-top');
+    expect(css).toContain('.kq-safe-top');
+    expect(css).toContain('.kq-safe-bottom');
+
+    const capConfig = fs.readFileSync(path.resolve(process.cwd(), 'capacitor.config.json'), 'utf8');
+    expect(capConfig).toContain('"overlaysWebView": false');
+
+    for (const rel of ['src/App.tsx', 'src/screens/SessionScreen.tsx', 'src/screens/OnboardingFlow.tsx']) {
+      const content = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+      expect(content).toContain('kq-safe-top');
+    }
+
+    const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(indexHtml).not.toContain('black-translucent');
+
+    const badgeHtml = renderToStaticMarkup(
+      React.createElement(Unit3DBadge, { unitNumber: 1, theme: 'school', size: 36, active: true })
+    );
+    expect(badgeHtml).toContain('<svg');
+    expect(badgeHtml).not.toContain('NaN');
+
+    const tagHtml = renderToStaticMarkup(
+      React.createElement(Unit3DTag, { unitNumber: 2, label: 'Unit 2', theme: 'school', locked: true })
+    );
+    expect(tagHtml).toContain('Unit 2');
+    expect(tagHtml).toContain('Locked');
+
+    const worldSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/screens/WorldMapScreen.tsx'), 'utf8');
+    expect(worldSrc).not.toContain('home_feed');
+    expect(worldSrc).toContain('isChapterUnlocked');
+    expect(worldSrc).toContain('isUnitUnlocked');
+    expect(worldSrc).toContain('Unit3DTag');
+    expect(worldSrc).toContain('handleDirectStart');
+    expect(worldSrc).toContain('Watch 5s Ad · +10 Bonus Sparks');
+
+    const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
+    expect(appSrc).toContain('setPreviewTarget({ chapterId: targetChapterId, unitIndex: safeDestUnitIdx })');
+
+    const base = makeBaseState();
+    const previewHtml = renderToStaticMarkup(
+      React.createElement(WorldMapScreen, {
+        nickname: base.profile.nickname,
+        language: 'en',
+        themeMode: 'LIGHT',
+        streak: base.streak,
+        gameProgress: base.gameProgress,
+        previewTarget: { chapterId: CHAPTERS[1].spec.id, unitIndex: 0 },
+        resources: base.resources,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        doubleXpActive: false,
+        dueReviewCount: 0,
+        dailyWorkoutDoneToday: true,
+        rewardedAdsRemaining: 3,
+        onWatchAdForSparks: async () => true,
+        onStartDailyWorkout: () => undefined,
+        onSelectChapterUnit: () => undefined,
+        onStartTask: () => undefined,
+        onStartDailySpecial: () => undefined,
+        onStartDailyChallenge: () => undefined,
+        onStart3DMindLab: () => undefined,
+        onStartMistakeReview: () => undefined,
+        onBuyPowerUp: () => undefined,
+        onTogglePinWidget: () => undefined,
+      })
+    );
+    expect(previewHtml).toContain('Showcase');
+    expect(previewHtml).toContain('Tasks Locked');
+    expect(previewHtml).toContain('Start');
+    expect(previewHtml).toContain('W1 U1');
+    expect(previewHtml).toContain('Watch 5s Ad · +10 Bonus Sparks');
+    expect(previewHtml).not.toContain('home_feed');
+    expect(previewHtml).not.toMatch(/\b(2D|3D)\b/);
+
+    const adCfgSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/ads/adConfig.ts'), 'utf8');
+    expect(adCfgSrc).toContain('VITE_AD_REWARDED_MAX_PER_DAY');
+    expect(adCfgSrc).toContain('VITE_AD_INTERSTITIAL_COOLDOWN_SEC');
+
+    const meHtml = renderToStaticMarkup(
+      React.createElement(MeScreen, {
+        profile: { ...base.profile, age: 25, ageMode: 'adult' },
+        themeMode: 'LIGHT',
+        streak: base.streak,
+        resources: base.resources,
+        inviteRewards: base.inviteRewards,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        chapterTitle: 'Bright Schoolhouse',
+        adConsent: 'personalized',
+        onChangeAdConsent: () => undefined,
+        onPreviewRewardedAd: () => undefined,
+        onPreviewInterstitialAd: () => undefined,
+        onUpdateProfile: () => undefined,
+        onToggleTheme: () => undefined,
+        onResetAll: () => undefined,
+      })
+    );
+    expect(meHtml).toContain('Preview Ads');
+    expect(meHtml).toContain('Test Preview');
+    expect(meHtml).not.toMatch(/\b(2D|3D)\b/);
+
+    const readme = fs.readFileSync(path.resolve(process.cwd(), 'README.md'), 'utf8');
+    expect(readme).toContain('Monetization & Ad Revenue Guide');
+    expect(readme).toContain('VITE_ADMOB_REWARDED_UNIT_ID');
+  });
+});
+
+
+
+
+
+

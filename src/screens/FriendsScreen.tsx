@@ -1,0 +1,1716 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Award,
+  Check,
+  Clock,
+  Cloud,
+  Copy,
+  Crown,
+  Gift,
+  Heart,
+  Lightbulb,
+  Link2,
+  Lock,
+  LogIn,
+  Play,
+  RefreshCw,
+  Share2,
+  ShieldCheck,
+  Swords,
+  Ticket,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import {
+  AGE_MODES,
+  AvatarRecipe,
+  CompetitionParticipant,
+  CompetitionRoom,
+  InviteRewardState,
+  LeagueWeekOutcome,
+  UserProfile,
+  effectiveAgeMode,
+} from '../types/knowiq';
+import {
+  CloudChallengeRoom,
+  CloudLeagueEntry,
+  fetchMyRecentDuels,
+  fetchWeeklyCohortLeague,
+  getIsoWeekKey,
+} from '../cloud/knowiqCloud';
+import {
+  LeagueCohortRow,
+  buildWeeklyLeagueCohort,
+  countryToFlag,
+  getActiveFriendCircle,
+  getInstantDuelPeers,
+  getOnlineThinkersCount,
+  getWeeklyCoopPartner,
+} from '../engine/syntheticCommunity';
+import { AvatarPortrait } from '../components/AvatarRenderer';
+import { League3DShield } from '../components/RealWorld3DBadge';
+import { ShareStoryModal } from '../components/ShareStoryModal';
+import { NativeFeedAdCard } from '../components/NativeFeedAdCard';
+import { formatCountdown } from './SessionScreen';
+import { getCopyDeck } from '../data/i18n';
+import { copyTextSafely } from '../utils/clipboard';
+import { isValidDuelRoomCode } from '../utils/stateSanitizer';
+
+export interface LeagueSpec {
+  tier: number;
+  name: string;
+  emoji: string;
+  minWeeklyXp: number;
+  tagline: string;
+  accentHex: string;
+  arenaGradient: string;
+}
+
+export const KNOWIQ_LEAGUES: LeagueSpec[] = [
+  {
+    tier: 1,
+    name: 'Spark League',
+    emoji: '🌱',
+    minWeeklyXp: 0,
+    tagline: 'Starter Arena · No Demotion',
+    accentHex: '#D97706',
+    arenaGradient: 'linear-gradient(145deg, #2C1810 0%, #161820 60%, #0F1115 100%)',
+  },
+  {
+    tier: 2,
+    name: 'Pulse League',
+    emoji: '⚡',
+    minWeeklyXp: 70,
+    tagline: 'Rising Rhythm',
+    accentHex: '#94A3B8',
+    arenaGradient: 'linear-gradient(145deg, #162238 0%, #161820 60%, #0F1115 100%)',
+  },
+  {
+    tier: 3,
+    name: 'Amber League',
+    emoji: '🔶',
+    minWeeklyXp: 150,
+    tagline: 'Golden Stride',
+    accentHex: '#F59E0B',
+    arenaGradient: 'linear-gradient(145deg, #3B2208 0%, #161820 60%, #0F1115 100%)',
+  },
+  {
+    tier: 4,
+    name: 'Emerald League',
+    emoji: '💚',
+    minWeeklyXp: 240,
+    tagline: 'Sharp Focus',
+    accentHex: '#10B981',
+    arenaGradient: 'linear-gradient(145deg, #092F24 0%, #161820 60%, #170E38 100%)',
+  },
+  {
+    tier: 5,
+    name: 'Sapphire League',
+    emoji: '💎',
+    minWeeklyXp: 350,
+    tagline: 'Deep Clarity',
+    accentHex: '#38BDF8',
+    arenaGradient: 'linear-gradient(145deg, #0A2547 0%, #161820 60%, #0F1115 100%)',
+  },
+  {
+    tier: 6,
+    name: 'Ruby League',
+    emoji: '❤️‍🔥',
+    minWeeklyXp: 470,
+    tagline: 'Crimson Drive',
+    accentHex: '#F43F5E',
+    arenaGradient: 'linear-gradient(145deg, #3E0F24 0%, #161820 60%, #0F1115 100%)',
+  },
+  {
+    tier: 7,
+    name: 'Orbit League',
+    emoji: '🪐',
+    minWeeklyXp: 610,
+    tagline: 'High Velocity',
+    accentHex: '#A855F7',
+    arenaGradient: 'linear-gradient(145deg, #161820 0%, #161820 60%, #0F1115 100%)',
+  },
+  {
+    tier: 8,
+    name: 'Nova League',
+    emoji: '🌟',
+    minWeeklyXp: 780,
+    tagline: 'Starlight Elite',
+    accentHex: '#22D3EE',
+    arenaGradient: 'linear-gradient(145deg, #082F3F 0%, #161820 60%, #0F1115 100%)',
+  },
+  {
+    tier: 9,
+    name: 'Apex Crown League',
+    emoji: '👑',
+    minWeeklyXp: 960,
+    tagline: 'Grand Summit',
+    accentHex: '#FACC15',
+    arenaGradient: 'linear-gradient(145deg, #2F2107 0%, #161820 60%, #0F1115 100%)',
+  },
+];
+
+export function getLeagueByTier(tier: number): LeagueSpec {
+  const safeTier = Math.max(1, Math.min(KNOWIQ_LEAGUES.length, Math.round(tier || 1)));
+  return KNOWIQ_LEAGUES[safeTier - 1] ?? KNOWIQ_LEAGUES[0];
+}
+
+export function getLeagueForWeeklyXp(weeklyXp: number): LeagueSpec {
+  let active = KNOWIQ_LEAGUES[0];
+  for (const l of KNOWIQ_LEAGUES) {
+    if (weeklyXp >= l.minWeeklyXp) active = l;
+  }
+  return active;
+}
+
+export type LeagueZone = 'promotion' | 'safe' | 'demotion';
+
+export function getLeagueZone(rank: number, totalRows: number, tier?: number): LeagueZone {
+  if (rank <= 3) return 'promotion';
+  // Bottom starter league (Tier 1) never demotes
+  if (tier === 1) return 'safe';
+  if (totalRows >= 9 && rank >= totalRows - 2) return 'demotion';
+  if (totalRows >= 6 && rank >= totalRows - 1) return 'demotion';
+  return 'safe';
+}
+
+export function getWeeklyLeagueCountdown(nowMs: number): string {
+  const now = new Date(nowMs);
+  const daysUntilSunday = (7 - now.getDay()) % 7;
+  const endOfWeek = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + daysUntilSunday,
+    23,
+    59,
+    59,
+    999
+  );
+  const diffMs = Math.max(0, endOfWeek.getTime() - nowMs);
+  const totalHours = Math.floor(diffMs / 3600000);
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+  const mins = Math.floor((diffMs % 3600000) / 60000);
+  if (days > 0) return `${days}d ${hours}h left`;
+  return `${hours}h ${mins}m left`;
+}
+
+interface ScorecardData {
+  isSelf: boolean;
+  peerId?: string;
+  nickname: string;
+  country: string;
+  flag?: string;
+  avatar: AvatarRecipe;
+  iqIndex: number;
+  knowledgeLevel: number;
+  tasksCompleted: number;
+  streakDays: number;
+  weeklyXp: number;
+  totalXp: number;
+  league: LeagueSpec;
+  topSkill?: string;
+  activeWorldTitle?: string;
+  recentActivity?: string;
+}
+
+export const FriendsScreen: React.FC<{
+  profile: UserProfile;
+  weeklyXp: number;
+  totalXp: number;
+  streakDays: number;
+  leagueTier?: number;
+  lastLeagueOutcome?: LeagueWeekOutcome | null;
+  onDismissLeagueOutcome?: () => void;
+  iqIndex: number;
+  knowledgeLevel: number;
+  tasksCompleted: number;
+  calibrationLabel: string;
+  topSkill: string;
+  percentileLabel: string;
+  chapterTitle: string;
+  inviteRewards: InviteRewardState;
+  unlimitedHintsActive: boolean;
+  unlimitedHeartsActive: boolean;
+  cloudUid?: string | null;
+  claimedCoopWeeks?: string[];
+  onClaimWeeklyCoop?: (weekKey: string, sparks: number, doubleXpMinutes: number) => void;
+  onSignInGoogle?: () => Promise<void>;
+  onCreateCloudDuel?: (questionCount: 5 | 8 | 10) => Promise<void>;
+  onOpenCloudDuel?: (roomCode: string) => void;
+  onSimulateFriendJoin: () => void;
+  onStartCompetition: (room: CompetitionRoom) => void;
+  onReturnHome?: () => void;
+}> = ({
+  profile,
+  weeklyXp,
+  totalXp,
+  streakDays,
+  leagueTier = 1,
+  lastLeagueOutcome = null,
+  onDismissLeagueOutcome,
+  iqIndex,
+  knowledgeLevel,
+  tasksCompleted,
+  calibrationLabel,
+  topSkill,
+  percentileLabel,
+  chapterTitle,
+  inviteRewards,
+  unlimitedHintsActive,
+  unlimitedHeartsActive,
+  cloudUid,
+  claimedCoopWeeks = [],
+  onClaimWeeklyCoop,
+  onSignInGoogle,
+  onCreateCloudDuel,
+  onOpenCloudDuel,
+  onSimulateFriendJoin,
+  onStartCompetition,
+  onReturnHome,
+}) => {
+  const [copiedInvite, setCopiedInvite] = useState(false);
+  const [copiedCodeOnly, setCopiedCodeOnly] = useState(false);
+  const [copiedComp, setCopiedComp] = useState(false);
+  const [joinCodeInput, setJoinCodeInput] = useState('');
+  const [cloudDuelCodeInput, setCloudDuelCodeInput] = useState('');
+  const [joinMessage, setJoinMessage] = useState<string | null>(null);
+  const [nudgedId, setNudgedId] = useState<string | null>(null);
+  const [selectedScorecard, setSelectedScorecard] = useState<ScorecardData | null>(null);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [nowMs, setNowMs] = useState(Date.now());
+  const [cloudLeague, setCloudLeague] = useState<CloudLeagueEntry[]>([]);
+  const [loadingLeague, setLoadingLeague] = useState(false);
+  const [recentDuels, setRecentDuels] = useState<CloudChallengeRoom[]>([]);
+  const [creatingCloudDuel, setCreatingCloudDuel] = useState(false);
+  const [cloudQuestionCount, setCloudQuestionCount] = useState<5 | 8 | 10>(5);
+  const [duelError, setDuelError] = useState<string | null>(null);
+  const [previewLeagueTier, setPreviewLeagueTier] = useState<number | null>(null);
+  const [lockedLeagueNotice, setLockedLeagueNotice] = useState<string | null>(null);
+
+  const [compCode, setCompCode] = useState(() => `COMP-${Math.floor(1000 + Math.random() * 9000)}`);
+  const [questionCount, setQuestionCount] = useState<5 | 8 | 10>(5);
+  const [playerCount, setPlayerCount] = useState<number>(4);
+
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedScorecard) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedScorecard(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedScorecard]);
+
+  const effMode = effectiveAgeMode(profile.ageMode);
+  const isChildSafe = AGE_MODES[effMode].isUnder13;
+  const copy = getCopyDeck(profile.language);
+
+  const loadCloudSocial = async () => {
+    if (!cloudUid || isChildSafe) return;
+    setLoadingLeague(true);
+    try {
+      const [entries, duels] = await Promise.all([
+        fetchWeeklyCohortLeague(getIsoWeekKey()),
+        fetchMyRecentDuels(cloudUid),
+      ]);
+      setCloudLeague(entries);
+      setRecentDuels(duels);
+    } catch {
+      // Offline or permission fallback — local practice cohort remains available
+    } finally {
+      setLoadingLeague(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadCloudSocial();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cloudUid, isChildSafe]);
+
+  const oneWeekAgo = nowMs - 7 * 24 * 3600 * 1000;
+  const weeklyInvites = inviteRewards.invitedFriendsTimestamps.filter((t) => t >= oneWeekAgo).length;
+  const totalInvites = inviteRewards.invitedFriendsTimestamps.length;
+
+  // Every newcomer starts at Tier 1 (Spark League) and promotes/demotes at week's end based on Top 3 / Bottom 3 finish
+  const currentLeague = getLeagueByTier(leagueTier);
+  const nextLeague = KNOWIQ_LEAGUES.find((l) => l.tier === currentLeague.tier + 1) ?? null;
+  const currentWeekKey = getIsoWeekKey();
+
+  const realCloudOthers = cloudLeague
+    .filter((entry) => entry.userId !== cloudUid)
+    .map((entry) => ({
+      id: `cloud_${entry.userId}`,
+      name: `${entry.nickname}`,
+      xp: entry.weeklyXp,
+    }));
+
+  const leagueRows: LeagueCohortRow[] = buildWeeklyLeagueCohort({
+    tier: currentLeague.tier,
+    weekKey: currentWeekKey,
+    nowMs,
+    selfEntry: {
+      nickname: profile.nickname || 'You',
+      country: profile.country,
+      avatar: profile.avatarRecipe,
+      weeklyXp,
+      streakDays,
+      iqIndex,
+      knowledgeLevel,
+      tasksCompleted,
+      topSkill,
+      activeWorldTitle: chapterTitle,
+      isLivePlayer: Boolean(cloudUid),
+    },
+    realCloudEntries: realCloudOthers,
+    cohortSize: 12,
+  });
+
+  const selfRankIndex = leagueRows.findIndex((r) => r.isSelf);
+  const selfRank = selfRankIndex >= 0 ? selfRankIndex + 1 : leagueRows.length;
+  const selfZone = getLeagueZone(selfRank, leagueRows.length, currentLeague.tier);
+  const rowAbove = selfRankIndex > 0 ? leagueRows[selfRankIndex - 1] : null;
+  const xpToOvertake = rowAbove ? Math.max(1, rowAbove.xp - weeklyXp + 1) : 0;
+  const promoCutoffRow = leagueRows[2] ?? null;
+  const xpToPromote =
+    selfRank <= 3 || !promoCutoffRow ? 0 : Math.max(1, promoCutoffRow.xp - weeklyXp + 1);
+  const promoBarPct =
+    selfRank <= 3
+      ? 100
+      : promoCutoffRow && promoCutoffRow.xp > 0
+        ? Math.max(6, Math.min(96, Math.round((weeklyXp / (promoCutoffRow.xp + 1)) * 100)))
+        : 10;
+  const safePreviewTier =
+    previewLeagueTier !== null && previewLeagueTier <= currentLeague.tier
+      ? previewLeagueTier
+      : currentLeague.tier;
+  const viewedLeague =
+    KNOWIQ_LEAGUES.find((l) => l.tier === safePreviewTier) ?? currentLeague;
+  const leagueCountdown = getWeeklyLeagueCountdown(nowMs);
+  const onlineThinkers = getOnlineThinkersCount(nowMs);
+
+  const openScorecardForLeagueRow = (row: LeagueCohortRow) => {
+    if (row.isSelf) {
+      setSelectedScorecard(selfScorecard);
+      return;
+    }
+    setSelectedScorecard({
+      isSelf: false,
+      peerId: row.id.startsWith('syn_') ? row.id : undefined,
+      nickname: row.name,
+      country: row.country,
+      flag: row.flag,
+      avatar: row.avatar,
+      iqIndex: row.iqIndex,
+      knowledgeLevel: row.knowledgeLevel,
+      tasksCompleted: row.tasksCompleted,
+      streakDays: row.streakDays,
+      weeklyXp: row.xp,
+      totalXp: row.xp * 4 + row.tasksCompleted * 12,
+      league: getLeagueForWeeklyXp(row.xp),
+      topSkill: row.topSkill,
+      activeWorldTitle: row.activeWorldTitle,
+      recentActivity: row.recentActivity,
+    });
+  };
+
+  const coopSnapshot = getWeeklyCoopPartner(currentWeekKey, nowMs);
+  const activeCircle = getActiveFriendCircle(nowMs, 8);
+  const duelPreviewPeers = getInstantDuelPeers(Math.max(1, playerCount - 1), compCode, iqIndex);
+
+  const coopTarget = 180;
+  const coopProgress = Math.min(coopTarget, weeklyXp + coopSnapshot.partnerWeeklyXp);
+  const coopReady = coopProgress >= coopTarget;
+  const coopClaimed = claimedCoopWeeks.includes(currentWeekKey);
+  const inviteUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/invite/${profile.inviteCode}`
+      : `https://knowiq.app/invite/${profile.inviteCode}`;
+
+  const selfScorecard: ScorecardData = {
+    isSelf: true,
+    nickname: profile.nickname || 'Explorer',
+    country: profile.country,
+    flag: countryToFlag(profile.country),
+    avatar: profile.avatarRecipe,
+    iqIndex,
+    knowledgeLevel,
+    tasksCompleted,
+    streakDays,
+    weeklyXp,
+    totalXp,
+    league: currentLeague,
+    topSkill,
+    activeWorldTitle: chapterTitle,
+  };
+
+  const regenerateCompCode = () => {
+    setCompCode(`COMP-${Math.floor(1000 + Math.random() * 9000)}`);
+  };
+
+  const launchCompetitionExam = (overrideCode?: string, pinnedPeerId?: string) => {
+    const count = Math.max(2, Math.min(10, playerCount));
+    const roomCode = overrideCode || compCode;
+    const matchedPeers = getInstantDuelPeers(count - 1, roomCode, iqIndex, pinnedPeerId);
+    const participants: CompetitionParticipant[] = [
+      {
+        id: 'self',
+        name: profile.nickname || 'You',
+        isSelf: true,
+        score: 0,
+        correctCount: 0,
+        answeredCount: 0,
+        finished: false,
+        elapsedMs: 0,
+        country: profile.country,
+        flag: countryToFlag(profile.country),
+        avatar: profile.avatarRecipe,
+        iqIndex,
+      },
+      ...matchedPeers.map((peer) => ({
+        id: peer.id,
+        name: peer.nickname,
+        isSelf: false,
+        score: 0,
+        correctCount: 0,
+        answeredCount: 0,
+        finished: false,
+        elapsedMs: 0,
+        country: peer.country,
+        flag: peer.flag,
+        avatar: peer.avatar,
+        iqIndex: peer.iqIndex,
+        duelAccuracy: peer.duelAccuracy,
+        duelPaceFactor: peer.duelPaceFactor,
+      })),
+    ];
+
+    onStartCompetition({
+      code: roomCode,
+      title: `Arena Match (${count} Players)`,
+      questionCount,
+      maxPlayers: 10,
+      status: 'RUNNING',
+      participants,
+    });
+  };
+
+  if (isChildSafe) {
+    return (
+      <div className="max-w-xl mx-auto space-y-4">
+        <div className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-lg font-display font-bold text-[var(--kq-text)]">
+                Safe Explorer Mode Active
+              </h1>
+              <p className="text-xs text-[var(--kq-muted)]">
+                Protected learning space for ages under 13
+              </p>
+            </div>
+          </div>
+
+          <p className="text-sm text-[var(--kq-text)] leading-relaxed">
+            Social duels stay hidden under 13 🛡️
+          </p>
+
+          <div className="rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] p-3.5 space-y-1 text-xs text-[var(--kq-muted)]">
+            <p className="font-bold text-[var(--kq-text)]">Included</p>
+            <p>12 Worlds · Daily Puzzle · Spatial Lab · Growth &amp; Avatars</p>
+          </div>
+
+          {onReturnHome && (
+            <button
+              onClick={onReturnHome}
+              className="w-full min-h-[44px] rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b font-bold text-sm transition-colors"
+            >
+              Back to Worlds
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {showShareModal && (
+        <ShareStoryModal
+          nickname={selfScorecard.nickname}
+          avatarRecipe={selfScorecard.avatar}
+          xp={selfScorecard.totalXp}
+          streakDays={selfScorecard.streakDays}
+          chapterTitle={chapterTitle}
+          inviteCode={profile.inviteCode}
+          iqIndex={selfScorecard.iqIndex}
+          knowledgeLevel={selfScorecard.knowledgeLevel}
+          tasksCompleted={selfScorecard.tasksCompleted}
+          leagueName={`${currentLeague.emoji} ${currentLeague.name}`}
+          calibrationLabel={calibrationLabel}
+          topSkill={topSkill}
+          percentileLabel={percentileLabel}
+          headline={`${currentLeague.emoji} ${currentLeague.name}`}
+          language={profile.language}
+          onClose={() => setShowShareModal(false)}
+        />
+      )}
+
+      {/* Detailed Friend / Player Scorecard Modal */}
+      {selectedScorecard && (
+        <div
+          className="kq-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50  p-3 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedScorecard.isSelf ? copy.myScorecard : selectedScorecard.nickname}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedScorecard(null);
+          }}
+        >
+          <div className="kq-modal-panel w-full max-w-md rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[var(--kq-text)]">
+                {selectedScorecard.isSelf ? copy.myScorecard : `${selectedScorecard.nickname}`}
+              </h2>
+              <button
+                onClick={() => setSelectedScorecard(null)}
+                className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]"
+                aria-label={copy.closeLabel}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl p-4 bg-gradient-to-br from-[#2B126E] to-[#111318] text-white space-y-4 border border-[#6D3DF5]">
+              <div className="flex items-center gap-3">
+                <AvatarPortrait
+                  recipe={selectedScorecard.avatar}
+                  size={54}
+                  roundedSquare
+                  xp={selectedScorecard.totalXp}
+                  showLevelBadge
+                />
+                <div className="min-w-0">
+                  <p className="text-base font-bold truncate">
+                    {selectedScorecard.flag ? `${selectedScorecard.flag} ` : ''}
+                    {selectedScorecard.nickname}{' '}
+                    <span className="text-xs font-normal text-white/75">({selectedScorecard.country})</span>
+                  </p>
+                  <p className="text-xs font-bold text-violet-300">
+                    {selectedScorecard.league.emoji} {selectedScorecard.league.name} · {selectedScorecard.league.tier}/9
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="p-2.5 rounded-xl bg-white/10">
+                  <p className="text-base font-bold tabular-nums">{selectedScorecard.iqIndex}</p>
+                  <p className="text-[10px] text-white/75">Skill Index</p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white/10">
+                  <p className="text-base font-bold tabular-nums">{selectedScorecard.knowledgeLevel}</p>
+                  <p className="text-[10px] text-white/75">{copy.knowledgeLabel}</p>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white/10">
+                  <p className="text-base font-bold tabular-nums">{selectedScorecard.tasksCompleted}</p>
+                  <p className="text-[10px] text-white/75">{copy.tasksDoneLabel}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-white/80 pt-1 border-t border-white/15 tabular-nums">
+                <span>
+                  {selectedScorecard.isSelf
+                    ? calibrationLabel
+                    : `🔥 ${selectedScorecard.streakDays}d Streak`}
+                </span>
+                <span>
+                  {selectedScorecard.isSelf
+                    ? `${topSkill} · ${percentileLabel}`
+                    : `⚡ ${selectedScorecard.weeklyXp} XP/wk`}
+                </span>
+              </div>
+
+              {!selectedScorecard.isSelf && (selectedScorecard.topSkill || selectedScorecard.recentActivity) && (
+                <div className="text-[11px] text-white/75 space-y-0.5 pt-1 border-t border-white/10">
+                  {selectedScorecard.topSkill && (
+                    <p>
+                      Top Skill: <span className="font-bold text-white">{selectedScorecard.topSkill}</span>
+                      {selectedScorecard.activeWorldTitle ? ` · ${selectedScorecard.activeWorldTitle}` : ''}
+                    </p>
+                  )}
+                  {selectedScorecard.recentActivity && (
+                    <p className="text-violet-300">{selectedScorecard.recentActivity}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-2">
+              {selectedScorecard.isSelf ? (
+                <button
+                  onClick={() => {
+                    setSelectedScorecard(null);
+                    setShowShareModal(true);
+                  }}
+                  className="flex-1 min-h-[44px] rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-xs sm:text-sm font-bold flex items-center justify-center gap-2"
+                >
+                  <Share2 className="w-4 h-4" /> {copy.shareScorecard}
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    const targetPeerId = selectedScorecard.peerId;
+                    setSelectedScorecard(null);
+                    launchCompetitionExam(undefined, targetPeerId);
+                  }}
+                  className="flex-1 min-h-[44px] rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-xs sm:text-sm font-bold flex items-center justify-center gap-2"
+                >
+                  <Swords className="w-4 h-4" /> Challenge {selectedScorecard.nickname}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Weekly League Settlement Verdict Banner */}
+      {lastLeagueOutcome && (() => {
+        const destLeague = getLeagueByTier(lastLeagueOutcome.toTier);
+        const isPromo = lastLeagueOutcome.status === 'promoted';
+        const isDemote = lastLeagueOutcome.status === 'demoted';
+        return (
+          <div
+            className={`rounded-2xl p-4 border flex items-center justify-between gap-3 shadow-sm ${
+              isPromo
+                ? 'bg-emerald-500/12 border-emerald-500/40'
+                : isDemote
+                  ? 'bg-rose-500/10 border-rose-500/35'
+                  : 'bg-[#6D3DF5]/10 border-[#6D3DF5]/30'
+            }`}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <League3DShield tier={destLeague.tier} size={44} active />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[var(--kq-text)] truncate">
+                  {isPromo
+                    ? `Promoted to ${destLeague.name}!`
+                    : isDemote
+                      ? `Moved to ${destLeague.name}`
+                      : `Stayed in ${destLeague.name}`}
+                </p>
+                <p className="text-xs text-[var(--kq-muted)] tabular-nums">
+                  Finished #{lastLeagueOutcome.rank}/12 · {lastLeagueOutcome.weeklyXp} XP · New week live
+                </p>
+              </div>
+            </div>
+            {onDismissLeagueOutcome && (
+              <button
+                type="button"
+                onClick={onDismissLeagueOutcome}
+                className="min-h-[36px] min-w-[36px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)] cursor-pointer shrink-0"
+                aria-label="Dismiss weekly result"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* 9-League Weekly Arena World */}
+      <section className="rounded-2xl overflow-hidden border border-[var(--kq-border)] bg-[var(--kq-surface)] shadow-md">
+        {/* Arena Top Stage: 9-Shield Progression Rail + Countdown + Top 3 Podium */}
+        <div
+          className="p-4 sm:p-6 text-white space-y-4 relative overflow-hidden"
+          style={{ background: viewedLeague.arenaGradient }}
+        >
+          {/* Header Row */}
+          <div
+            key={`league-hdr-${viewedLeague.tier}`}
+            className="kq-panel-fade flex flex-wrap items-center justify-between gap-2"
+          >
+            <div className="flex items-center gap-2.5">
+              <League3DShield tier={viewedLeague.tier} size={48} active />
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-lg sm:text-xl font-display font-bold tracking-tight leading-tight">
+                    {viewedLeague.name}
+                  </h1>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-white/14 text-violet-300 tabular-nums">
+                    {viewedLeague.tier}/9
+                  </span>
+                </div>
+                <p className="text-xs text-white/85 font-semibold tabular-nums">
+                  {viewedLeague.tier === currentLeague.tier
+                    ? nextLeague
+                      ? `Top 3 → ${nextLeague.name}`
+                      : 'Top Summit · Defend #1–#3'
+                    : viewedLeague.tagline}
+                  {` · ${onlineThinkers.toLocaleString()} live`}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/12 text-violet-300 tabular-nums">
+                <Clock className="w-3.5 h-3.5" /> {leagueCountdown}
+              </span>
+              {cloudUid && (
+                <button
+                  type="button"
+                  onClick={() => void loadCloudSocial()}
+                  className="min-h-[34px] min-w-[34px] rounded-xl bg-white/12 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+                  aria-label="Refresh league standings"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingLeague ? 'animate-spin' : ''}`} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* 9-League Horizontal Shield Progression Rail (Higher leagues truly locked) */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 overflow-x-auto py-1.5 px-1 snap-x">
+              {KNOWIQ_LEAGUES.map((tierSpec) => {
+                const isCurrent = tierSpec.tier === currentLeague.tier;
+                const isCleared = tierSpec.tier < currentLeague.tier;
+                const isViewed = tierSpec.tier === viewedLeague.tier;
+                const isLocked = tierSpec.tier > currentLeague.tier;
+                return (
+                  <button
+                    key={tierSpec.tier}
+                    type="button"
+                    aria-disabled={isLocked}
+                    onClick={() => {
+                      if (isLocked) {
+                        const prevTierName =
+                          KNOWIQ_LEAGUES[tierSpec.tier - 2]?.name ?? currentLeague.name;
+                        setLockedLeagueNotice(
+                          `Finish Top 3 in ${prevTierName} to unlock ${tierSpec.name} 🔒`
+                        );
+                        setTimeout(() => setLockedLeagueNotice(null), 3200);
+                        return;
+                      }
+                      setLockedLeagueNotice(null);
+                      setPreviewLeagueTier(tierSpec.tier === currentLeague.tier ? null : tierSpec.tier);
+                    }}
+                    className={`relative snap-center flex flex-col items-center gap-1 px-2.5 py-2 rounded-2xl transition-all shrink-0 min-w-[68px] ${
+                      isLocked
+                        ? 'bg-white/4 opacity-50 cursor-not-allowed'
+                        : isViewed
+                          ? 'bg-white/18 ring-2 ring-violet-400 scale-105 cursor-pointer'
+                          : isCurrent
+                            ? 'bg-white/12 ring-1 ring-white/40 cursor-pointer'
+                            : 'bg-white/8 hover:bg-white/14 opacity-90 cursor-pointer'
+                    }`}
+                    aria-label={
+                      isLocked
+                        ? `${tierSpec.name} (Locked)`
+                        : `Tier ${tierSpec.tier}: ${tierSpec.name}`
+                    }
+                  >
+                    <div className="relative">
+                      <League3DShield
+                        tier={tierSpec.tier}
+                        size={isCurrent ? 44 : 36}
+                        active={isCurrent}
+                        locked={isLocked}
+                      />
+                      {isLocked && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#111318] border border-white/25 text-white/85 flex items-center justify-center"
+                        >
+                          <Lock className="w-2.5 h-2.5" />
+                        </span>
+                      )}
+                      {isCleared && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center"
+                        >
+                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] font-bold tracking-wide whitespace-nowrap">
+                      {tierSpec.name.replace(' League', '').replace(' Crown', '')}
+                    </span>
+                    <span
+                      className={`text-[9px] font-bold tabular-nums ${
+                        isCurrent
+                          ? 'text-violet-300'
+                          : isCleared
+                            ? 'text-emerald-300'
+                            : 'text-white/55'
+                      }`}
+                    >
+                      {isCurrent ? 'HERE' : isCleared ? 'DONE' : 'LOCKED'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {lockedLeagueNotice && (
+              <div className="kq-feedback-enter rounded-xl bg-black/45 border border-white/15 px-3 py-2 text-[11px] font-semibold text-white/95 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 min-w-0">
+                  <Lock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <span className="truncate">{lockedLeagueNotice}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLockedLeagueNotice(null)}
+                  className="text-white/60 hover:text-white shrink-0"
+                  aria-label="Dismiss notice"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Elevated Top 3 Podium Stage */}
+          {leagueRows.length >= 3 && (
+            <div className="grid grid-cols-3 items-end gap-2 sm:gap-4 pt-1 max-w-md mx-auto">
+              {[
+                { row: leagueRows[1], rank: 2, height: 'h-16', medal: '#CBD5E1', label: '#2' },
+                { row: leagueRows[0], rank: 1, height: 'h-22', medal: '#FACC15', label: '#1' },
+                { row: leagueRows[2], rank: 3, height: 'h-13', medal: '#F59E0B', label: '#3' },
+              ].map(({ row, rank, height, medal, label }) => (
+                <button
+                  key={row.id}
+                  type="button"
+                  onClick={() => openScorecardForLeagueRow(row)}
+                  className="flex flex-col items-center text-center group cursor-pointer focus:outline-none"
+                >
+                  {rank === 1 && (
+                    <Crown className="w-5 h-5 text-[#FACC15] fill-[#FACC15] mb-1" />
+                  )}
+                  <div
+                    className={`rounded-2xl p-0.5 mb-1.5 transition-transform group-hover:scale-105 ${
+                      row.isSelf ? 'ring-2 ring-violet-400' : ''
+                    }`}
+                  >
+                    <AvatarPortrait
+                      recipe={row.avatar}
+                      size={rank === 1 ? 52 : 42}
+                      roundedSquare
+                    />
+                  </div>
+                  <p className="text-xs font-bold truncate max-w-[96px]">
+                    {row.isSelf ? 'You' : `${row.flag} ${row.name}`}
+                  </p>
+                  <p className="text-[11px] font-bold text-violet-300 tabular-nums mb-1.5">
+                    {row.xp} XP
+                  </p>
+                  <div
+                    className={`w-full ${height} rounded-t-2xl flex items-start justify-center pt-2 font-display font-bold text-sm text-[#140D33] shadow-inner`}
+                    style={{
+                      background: `linear-gradient(180deg, ${medal} 0%, ${medal}99 100%)`,
+                    }}
+                  >
+                    {label}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Addictive Personal Chase & Promotion Spotlight */}
+          <div className="rounded-2xl bg-black/32 border border-white/15 px-3.5 py-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b font-display font-bold text-sm flex items-center justify-center tabular-nums shrink-0">
+                  #{selfRank}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold truncate">
+                    {selfZone === 'promotion'
+                      ? nextLeague
+                        ? `Promotion Zone · Heading to ${nextLeague.name}`
+                        : 'Champion Zone · Top 3 of Apex Crown'
+                      : selfZone === 'demotion'
+                        ? 'Demotion Risk · Climb out of Bottom 3'
+                        : `Safe Zone · +${xpToPromote} XP to Top 3`}
+                  </p>
+                  <p className="text-[11px] text-white/75 tabular-nums truncate">
+                    {rowAbove
+                      ? `+${xpToOvertake} XP to pass ${rowAbove.name} (#${selfRank - 1})`
+                      : `#1 Leader · ${weeklyXp} XP this week`}
+                  </p>
+                </div>
+              </div>
+              {onReturnHome && (
+                <button
+                  type="button"
+                  onClick={onReturnHome}
+                  className="kq-btn-primary min-h-[38px] px-3.5 text-xs inline-flex items-center gap-1.5 shrink-0"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" /> Play Task
+                </button>
+              )}
+            </div>
+
+            {/* Live Promotion Cutoff Progress Bar */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[10px] font-bold text-white/75 tabular-nums">
+                <span>Weekly Promotion Bar</span>
+                <span>
+                  {selfRank <= 3 ? 'Qualified for Promotion ✓' : `${weeklyXp} / ${(promoCutoffRow?.xp ?? 0) + 1} XP`}
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    selfZone === 'promotion'
+                      ? 'bg-[#6D3DF5]'
+                      : selfZone === 'demotion'
+                        ? 'bg-rose-400'
+                        : 'bg-sky-400'
+                  }`}
+                  style={{ width: `${promoBarPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 12-Player Weekly Standings with Promotion / Demotion Dividers */}
+        <div className="p-4 sm:p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-bold text-[var(--kq-muted)] px-1">
+            <span className="flex items-center gap-1.5">
+              {cloudUid && <Cloud className="w-3.5 h-3.5 text-emerald-500" />}
+              12 Players · Top 3 ↑
+              {currentLeague.tier > 1 ? ' · Bottom 3 ↓' : ' · Starter Safe'}
+            </span>
+            <span className="tabular-nums">{weeklyXp} XP</span>
+          </div>
+
+          <div className="space-y-1.5">
+            {leagueRows.map((row, idx) => {
+              const rank = idx + 1;
+              const zone = getLeagueZone(rank, leagueRows.length, currentLeague.tier);
+              const showPromoDivider = rank === 4;
+              const demotionStartRank =
+                currentLeague.tier > 1 && leagueRows.length >= 9
+                  ? leagueRows.length - 2
+                  : currentLeague.tier > 1 && leagueRows.length >= 6
+                    ? leagueRows.length - 1
+                    : -1;
+              const showDemoteDivider = demotionStartRank > 0 && rank === demotionStartRank;
+
+              return (
+                <React.Fragment key={row.id}>
+                  {showPromoDivider && (
+                    <div className="flex items-center gap-2 py-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                      <div className="h-px flex-1 bg-emerald-500/40" />
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        <ArrowUp className="w-3.5 h-3.5" /> Promotion Zone (Top 3)
+                      </span>
+                      <div className="h-px flex-1 bg-emerald-500/40" />
+                    </div>
+                  )}
+
+                  {showDemoteDivider && (
+                    <div className="flex items-center gap-2 py-1 text-[11px] font-bold text-rose-500">
+                      <div className="h-px flex-1 bg-rose-500/40" />
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        <ArrowDown className="w-3.5 h-3.5" /> Demotion Zone (Bottom 3)
+                      </span>
+                      <div className="h-px flex-1 bg-rose-500/40" />
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => openScorecardForLeagueRow(row)}
+                    className={`w-full text-left px-3 py-2.5 rounded-2xl flex items-center justify-between gap-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                      row.isSelf
+                        ? 'bg-[#6D3DF5] text-white ring-2 ring-violet-400 shadow-sm'
+                        : zone === 'promotion'
+                          ? 'bg-emerald-500/8 border border-emerald-500/25 hover:border-emerald-500/50 text-[var(--kq-text)]'
+                          : zone === 'demotion'
+                            ? 'bg-rose-500/8 border border-rose-500/25 hover:border-rose-500/50 text-[var(--kq-text)]'
+                            : 'bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[#6D3DF5]/40 text-[var(--kq-text)]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-6 text-center font-display font-bold tabular-nums shrink-0 ${
+                          row.isSelf
+                            ? 'text-violet-300'
+                            : rank === 1
+                              ? 'text-amber-500'
+                              : rank === 2
+                                ? 'text-slate-400'
+                                : rank === 3
+                                  ? 'text-amber-600'
+                                  : 'text-[var(--kq-muted)]'
+                        }`}
+                      >
+                        {rank}
+                      </span>
+                      <AvatarPortrait
+                        recipe={row.avatar}
+                        size={34}
+                        roundedSquare
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate leading-tight">
+                          {row.flag} {row.name}
+                          {row.isSelf && (
+                            <span className="ml-1.5 text-[10px] font-bold text-violet-300">
+                              YOU
+                            </span>
+                          )}
+                          {!row.isSelf && row.isLivePlayer && (
+                            <span className="ml-1.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                              · Cloud
+                            </span>
+                          )}
+                        </p>
+                        <p
+                          className={`text-[11px] font-medium truncate tabular-nums ${
+                            row.isSelf ? 'text-white/75' : 'text-[var(--kq-muted)]'
+                          }`}
+                        >
+                          🔥 {row.streakDays}d · {row.lastActiveLabel}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`tabular-nums font-bold shrink-0 ${
+                        row.isSelf ? 'text-violet-300' : 'text-[var(--kq-text)]'
+                      }`}
+                    >
+                      {row.xp} XP
+                    </span>
+                  </button>
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Second Row: Golden Ratio 38.2% Scorecard / 61.8% Weekly Friend Quest */}
+      <div className="kq-phi-grid-reverse items-stretch">
+        <div className="min-w-0">
+          <section className="h-full rounded-2xl bg-gradient-to-br from-[#2B126E] to-[#111318] text-white p-4 sm:p-[var(--phi-space-lg)] space-y-3 border border-[#6D3DF5] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <AvatarPortrait recipe={profile.avatarRecipe} size={46} roundedSquare xp={totalXp} showLevelBadge />
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-violet-300">
+                    {copy.myScorecard}
+                  </p>
+                  <h3 className="text-base font-bold truncate">{profile.nickname}</h3>
+                </div>
+              </div>
+              <Award className="w-5 h-5 text-violet-300 shrink-0" />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="p-2.5 rounded-xl bg-white/10">
+                <p className="text-base font-bold tabular-nums">{iqIndex}</p>
+                <p className="text-[10px] text-white/75">Skill Index</p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-white/10">
+                <p className="text-base font-bold tabular-nums">{knowledgeLevel}</p>
+                <p className="text-[10px] text-white/75">{copy.knowledgeLabel}</p>
+              </div>
+              <div className="p-2.5 rounded-xl bg-white/10">
+                <p className="text-base font-bold tabular-nums">{tasksCompleted}</p>
+                <p className="text-[10px] text-white/75">{copy.tasksDoneLabel}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] text-white/80 px-1">
+              <span>{calibrationLabel}</span>
+              <span className="font-bold text-violet-300">
+                {topSkill} · {percentileLabel}
+              </span>
+            </div>
+
+            <button
+              onClick={() => setShowShareModal(true)}
+              className="w-full min-h-[42px] rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Share2 className="w-4 h-4" /> {copy.shareScorecard}
+            </button>
+          </section>
+        </div>
+
+        <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-[var(--phi-space-lg)] flex flex-col justify-between space-y-4 min-w-0">
+          <div className="space-y-2">
+            <span className="text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300">
+              {copy.weeklyFriendQuest}
+            </span>
+            <div className="flex items-center gap-3">
+              <AvatarPortrait recipe={coopSnapshot.partner.avatar} size={46} roundedSquare />
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-[var(--kq-text)] truncate">
+                  Co-Op with {coopSnapshot.partner.flag} {coopSnapshot.partner.nickname}
+                </h2>
+                <p className="text-xs text-[var(--kq-muted)] tabular-nums truncate">
+                  +{coopSnapshot.partnerWeeklyXp} XP contributed · 🔥 {coopSnapshot.partner.streakDays}d · {coopSnapshot.lastActiveLabel}
+                </p>
+              </div>
+            </div>
+            <p className="text-xs text-[var(--kq-muted)]">
+              Hit {coopTarget} combined XP · Reward: +15 Sparks &amp; 15m 2× XP
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex justify-between text-xs font-bold tabular-nums">
+              <span className="text-[var(--kq-muted)]">
+                You ({weeklyXp}) + {coopSnapshot.partner.nickname.split(' ')[0]} ({coopSnapshot.partnerWeeklyXp})
+              </span>
+              <span className="text-[#6D3DF5] dark:text-violet-300">
+                {coopProgress}/{coopTarget} XP
+              </span>
+            </div>
+            <div className="h-2.5 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
+              <div
+                className="h-full bg-[#6D3DF5] rounded-full transition-all"
+                style={{ width: `${Math.round((coopProgress / coopTarget) * 100)}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-[var(--kq-muted)] truncate">
+              Latest: {coopSnapshot.recentActivity}
+            </p>
+          </div>
+
+          {coopClaimed ? (
+            <div className="w-full min-h-[42px] rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1.5">
+              <Check className="w-4 h-4" /> Weekly Co-Op Reward Claimed (+15 Sparks &amp; 2× XP)
+            </div>
+          ) : coopReady && onClaimWeeklyCoop ? (
+            <button
+              onClick={() => onClaimWeeklyCoop(currentWeekKey, 15, 15)}
+              className="w-full min-h-[42px] rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Gift className="w-4 h-4" /> Claim +15 Sparks &amp; 15m 2× XP
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                setNudgedId(coopSnapshot.partner.id);
+                setTimeout(() => setNudgedId(null), 2600);
+              }}
+              className="w-full min-h-[42px] rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-xs font-bold text-[var(--kq-text)] flex items-center justify-center gap-1.5 px-3 cursor-pointer"
+            >
+              {nudgedId === coopSnapshot.partner.id
+                ? `✓ ${coopSnapshot.nudgeReply}`
+                : `👋 Nudge ${coopSnapshot.partner.nickname} to Play`}
+            </button>
+          )}
+        </section>
+      </div>
+
+      {/* Live Cloud 1v1 Seeded Duels */}
+      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] flex items-center gap-2">
+              <Link2 className="w-5 h-5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+              Live 1v1 Duel
+            </h2>
+            <p className="text-xs text-[var(--kq-muted)] mt-0.5">
+              Share a /duel/ link — identical puzzles, live scores.
+            </p>
+          </div>
+          {cloudUid && (
+            <span className="px-2.5 py-1 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
+              Cloud Connected
+            </span>
+          )}
+        </div>
+
+        {!cloudUid ? (
+          <div className="p-4 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs text-[var(--kq-muted)]">
+              Sign in with Google for live duels and synced league cohorts.
+            </p>
+            {onSignInGoogle && (
+              <button
+                onClick={() => void onSignInGoogle()}
+                className="min-h-[42px] px-4 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-xs font-bold flex items-center justify-center gap-1.5 shrink-0"
+              >
+                <LogIn className="w-4 h-4 text-violet-300" /> Sign in with Google
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-4 rounded-2xl bg-[var(--kq-surface-tint)] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[var(--kq-text)]">Puzzle Count</span>
+                <div className="flex gap-1.5">
+                  {([5, 8, 10] as const).map((q) => (
+                    <button
+                      key={q}
+                      onClick={() => setCloudQuestionCount(q)}
+                      className={`px-3 py-1 rounded-lg text-xs font-bold tabular-nums ${
+                        cloudQuestionCount === q
+                          ? 'bg-[#6D3DF5] text-white'
+                          : 'bg-[var(--kq-surface)] text-[var(--kq-text)]'
+                      }`}
+                    >
+                      {q}Q
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button
+                disabled={creatingCloudDuel}
+                onClick={async () => {
+                  if (!onCreateCloudDuel) return;
+                  setCreatingCloudDuel(true);
+                  setDuelError(null);
+                  try {
+                    await onCreateCloudDuel(cloudQuestionCount);
+                  } catch (err) {
+                    setDuelError(
+                      err instanceof Error
+                        ? err.message
+                        : 'Could not create duel room. Please check your connection and try again.'
+                    );
+                  } finally {
+                    setCreatingCloudDuel(false);
+                  }
+                }}
+                className="w-full min-h-[44px] rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b font-bold text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <Swords className="w-4 h-4 text-violet-300" />
+                {creatingCloudDuel ? 'Creating Room...' : `Create Shareable Duel (${cloudQuestionCount}Q)`}
+              </button>
+              {duelError && (
+                <p className="text-xs font-semibold text-rose-500">{duelError}</p>
+              )}
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-2.5">
+              <p className="text-xs font-bold text-[var(--kq-text)]">Join a Friend&apos;s Duel Code</p>
+              <div className="flex items-center gap-2">
+                <input
+                  value={cloudDuelCodeInput}
+                  onChange={(e) => {
+                    setCloudDuelCodeInput(e.target.value.toUpperCase());
+                    if (duelError) setDuelError(null);
+                  }}
+                  placeholder="DUEL-XXXX"
+                  maxLength={24}
+                  className="flex-1 min-w-0 min-h-[42px] px-3 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] text-sm font-bold text-[var(--kq-text)]"
+                />
+                <button
+                  disabled={!cloudDuelCodeInput.trim()}
+                  onClick={() => {
+                    const code = cloudDuelCodeInput.trim().toUpperCase();
+                    if (!isValidDuelRoomCode(code)) {
+                      setDuelError('Invalid room code. Use letters, numbers, or dashes (e.g. DUEL-4821).');
+                      return;
+                    }
+                    setDuelError(null);
+                    if (onOpenCloudDuel) {
+                      onOpenCloudDuel(code);
+                      setCloudDuelCodeInput('');
+                    }
+                  }}
+                  className="min-h-[42px] px-4 rounded-xl bg-[#111318] text-violet-300 disabled:opacity-40 text-xs font-bold shrink-0"
+                >
+                  Open Room
+                </button>
+              </div>
+              {recentDuels.length > 0 && (
+                <div className="pt-1 space-y-1">
+                  <p className="text-[11px] font-bold text-[var(--kq-muted)]">Your Recent Cloud Duels</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {recentDuels.slice(0, 4).map((d) => (
+                      <button
+                        key={d.roomCode}
+                        onClick={() => onOpenCloudDuel?.(d.roomCode)}
+                        className="px-2.5 py-1 rounded-lg bg-[var(--kq-surface)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-[11px] font-bold text-[var(--kq-text)] tabular-nums"
+                      >
+                        {d.roomCode} · {d.status === 'FINISHED' ? `🏆 ${d.winnerName}` : d.status}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Scroll-Feed Native Ad (between Live Duels/Leagues and Invite/Practice Duel) */}
+      <NativeFeedAdCard placement="friends_feed" isChildSafe={isChildSafe} />
+
+      {/* Third Row: Golden Ratio 61.8% Invite & Referral / 38.2% Quick Arena Match */}
+      <div className="kq-phi-grid items-stretch">
+        {/* Invite a Friend & Mini Militia-Style Short Referral Code */}
+        <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-[var(--phi-space-lg)] space-y-4 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-lg sm:text-xl font-bold text-[var(--kq-text)]">
+              <span className="emoji-3d mr-1">🎁</span> {copy.inviteFriend}
+            </h1>
+            <span className="text-xs font-semibold text-[var(--kq-muted)]">+15 Sparks each</span>
+          </div>
+
+          {/* Short Alphanumeric Referral Code Display */}
+          <div className="p-4 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-bold text-[var(--kq-muted)]">
+                Your Referral Code
+              </span>
+              <span className="text-[11px] font-semibold text-[var(--kq-muted)] truncate max-w-[190px]">
+                {inviteUrl.replace(/^https?:\/\//, '')}
+              </span>
+            </div>
+
+            <div
+              className="flex items-center justify-center gap-1.5 sm:gap-2 py-1"
+              aria-label={`Referral code ${profile.inviteCode}`}
+            >
+              {profile.inviteCode.split('').map((char, idx) => (
+                <span
+                  key={`${char}-${idx}`}
+                  className="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-[var(--kq-surface)] border border-[#6D3DF5]/30 flex items-center justify-center text-base sm:text-lg font-display font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums"
+                >
+                  {char}
+                </span>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void copyTextSafely(profile.inviteCode);
+                  setCopiedCodeOnly(true);
+                  setTimeout(() => setCopiedCodeOnly(false), 1800);
+                }}
+                className="min-h-[42px] px-3 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-[var(--kq-text)] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                {copiedCodeOnly ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                {copiedCodeOnly ? copy.copiedLabel : 'Copy Code'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const shareText = `Train your mind with me on KnowIQ! Open the link and use my referral code ${profile.inviteCode} for +15 Welcome Sparks:`;
+                  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                    try {
+                      await navigator.share({
+                        title: 'Join me on KnowIQ',
+                        text: shareText,
+                        url: inviteUrl,
+                      });
+                      setCopiedInvite(true);
+                      setTimeout(() => setCopiedInvite(false), 1800);
+                      return;
+                    } catch {
+                      // Fall back to copying invite link
+                    }
+                  }
+                  void copyTextSafely(`${shareText} ${inviteUrl}`);
+                  setCopiedInvite(true);
+                  setTimeout(() => setCopiedInvite(false), 1800);
+                }}
+                className="min-h-[42px] px-3 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                {copiedInvite ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                {copiedInvite ? 'Link Copied' : 'Share Link'}
+              </button>
+            </div>
+            <p className="text-[11px] text-[var(--kq-muted)] text-center">
+              Friends using{' '}
+              <span className="font-bold text-[var(--kq-text)]">{profile.inviteCode}</span> get
+              +15 Sparks on first start.
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                <span className="flex items-center gap-1.5 text-[var(--kq-text)] min-w-0">
+                  <Lightbulb className="w-4 h-4 text-[#FFB020] shrink-0" />
+                  <span className="truncate">1 Friend → 1d {copy.hintLabel}</span>
+                </span>
+                <span className="text-[#6D3DF5] dark:text-violet-300 tabular-nums shrink-0">
+                  {Math.min(1, totalInvites)}/1
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
+                <div
+                  className="h-full bg-[#6D3DF5] rounded-full"
+                  style={{ width: `${Math.min(100, totalInvites * 100)}%` }}
+                />
+              </div>
+              {unlimitedHintsActive && (
+                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  {copy.activeLabel}: ∞ ({formatCountdown(inviteRewards.unlimitedHintsUntilMs, nowMs)})
+                </p>
+              )}
+            </div>
+
+            <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                <span className="flex items-center gap-1.5 text-[var(--kq-text)] min-w-0">
+                  <Heart className="w-4 h-4 text-rose-500 fill-rose-500 shrink-0" />
+                  <span className="truncate">5 / 1w → 3d ∞</span>
+                </span>
+                <span className="text-[#6D3DF5] dark:text-violet-300 tabular-nums shrink-0">
+                  {Math.min(5, weeklyInvites)}/5
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
+                <div
+                  className="h-full bg-rose-500 rounded-full"
+                  style={{ width: `${Math.min(100, (weeklyInvites / 5) * 100)}%` }}
+                />
+              </div>
+              {unlimitedHeartsActive && (
+                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  {copy.activeLabel}: ∞ ({formatCountdown(inviteRewards.unlimitedHeartsUntilMs, nowMs)})
+                </p>
+              )}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onSimulateFriendJoin}
+            className="w-full min-h-[42px] px-3.5 rounded-xl border border-[var(--kq-border)] hover:border-[#6D3DF5] text-xs font-bold text-[var(--kq-text)] flex items-center justify-center gap-2 transition-colors"
+          >
+            <UserPlus className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+            +1 {copy.inviteFriend}
+          </button>
+        </section>
+
+        {/* Quick Arena Match (Instant Skill-Matched Timed Duel) */}
+        <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-[var(--phi-space-lg)] space-y-4 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] flex items-center gap-2">
+                <Swords className="w-5 h-5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+                Quick Arena Match
+              </h2>
+              <p className="text-xs text-[var(--kq-muted)] mt-0.5">
+                Skill-matched timed duel · Works online or offline
+              </p>
+            </div>
+          </div>
+
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--kq-surface-tint)] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-bold text-[var(--kq-muted)]">{copy.inviteCodeLabel}</p>
+                <p className="text-base sm:text-lg font-bold text-[var(--kq-text)] tabular-nums">{compCode}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    void copyTextSafely(compCode);
+                    setCopiedComp(true);
+                    setTimeout(() => setCopiedComp(false), 1800);
+                  }}
+                  className="min-h-[38px] px-3 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1"
+                >
+                  {copiedComp ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedComp ? copy.copiedLabel : copy.copyLabel}
+                </button>
+                <button
+                  onClick={regenerateCompCode}
+                  className="min-h-[38px] px-3 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] text-xs font-bold text-[var(--kq-text)]"
+                  aria-label="Refresh match opponents"
+                >
+                  ↻
+                </button>
+              </div>
+            </div>
+
+            {/* Matched Opponents Preview */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+              {duelPreviewPeers.slice(0, 5).map((peer) => (
+                <div
+                  key={peer.id}
+                  className="flex items-center gap-1.5 pr-2 py-1 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] shrink-0"
+                >
+                  <AvatarPortrait recipe={peer.avatar} size={26} roundedSquare />
+                  <span className="text-[11px] font-bold text-[var(--kq-text)] whitespace-nowrap">
+                    {peer.flag} {peer.nickname.split(' ')[0]}
+                  </span>
+                </div>
+              ))}
+              {duelPreviewPeers.length > 5 && (
+                <span className="text-[11px] font-bold text-[var(--kq-muted)] tabular-nums shrink-0">
+                  +{duelPreviewPeers.length - 5} more
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label className="block text-[11px] font-bold text-[var(--kq-muted)] mb-1">
+                  Players (2–10)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="range"
+                    min={2}
+                    max={10}
+                    value={playerCount}
+                    onChange={(e) => setPlayerCount(Number(e.target.value))}
+                    className="flex-1 min-w-0 accent-[#6D3DF5]"
+                  />
+                  <span className="text-sm font-bold text-[var(--kq-text)] tabular-nums w-6 text-right">
+                    {playerCount}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[var(--kq-muted)] mb-1">
+                  Questions
+                </label>
+                <div className="flex gap-1.5">
+                  {([5, 8, 10] as const).map((q) => (
+                    <button
+                      key={q}
+                      onClick={() => setQuestionCount(q)}
+                      className={`flex-1 py-1.5 rounded-lg text-xs font-bold tabular-nums ${
+                        questionCount === q
+                          ? 'bg-[#6D3DF5] text-white'
+                          : 'bg-[var(--kq-surface)] text-[var(--kq-text)]'
+                      }`}
+                    >
+                      {q}Q
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={() => launchCompetitionExam()}
+              className="w-full min-h-[46px] rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b font-bold text-sm flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Users className="w-4 h-4 text-violet-300" /> Start Arena Match ({playerCount} Players)
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              value={joinCodeInput}
+              onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
+              placeholder="COMP..."
+              className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] text-sm font-bold text-[var(--kq-text)]"
+            />
+            <button
+              disabled={!joinCodeInput.trim()}
+              onClick={() => {
+                const c = joinCodeInput.trim();
+                setJoinMessage(`Joined ${c}`);
+                launchCompetitionExam(c);
+              }}
+              className="min-h-[44px] px-4 rounded-xl bg-[#111318] text-violet-300 disabled:opacity-40 text-xs font-bold shrink-0"
+            >
+              {copy.joinBtn}
+            </button>
+          </div>
+          {joinMessage && <p className="text-xs font-bold text-emerald-500">{joinMessage}</p>}
+        </section>
+      </div>
+
+      {/* Active Friend Circle & Tap-to-View Scorecards */}
+      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-[var(--kq-text)]">
+              {copy.friendScorecards} ({activeCircle.length})
+            </h2>
+            <p className="text-xs text-[var(--kq-muted)]">
+              Tap to inspect or start a 1-tap duel
+            </p>
+          </div>
+          <button
+            onClick={() => setSelectedScorecard(selfScorecard)}
+            className="text-xs font-bold text-[#6D3DF5] dark:text-violet-300 flex items-center gap-1 shrink-0 cursor-pointer"
+          >
+            <Gift className="w-3.5 h-3.5" /> {copy.myScorecard}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {activeCircle.map(({ profile: f, weeklyXp: friendWeeklyXp, lastActiveLabel, recentActivity }) => {
+            const friendLeague = getLeagueForWeeklyXp(friendWeeklyXp);
+            const cardData: ScorecardData = {
+              isSelf: false,
+              peerId: f.id,
+              nickname: f.nickname,
+              country: f.country,
+              flag: f.flag,
+              avatar: f.avatar,
+              iqIndex: f.iqIndex,
+              knowledgeLevel: f.knowledgeLevel,
+              tasksCompleted: f.tasksCompleted,
+              streakDays: f.streakDays,
+              weeklyXp: friendWeeklyXp,
+              totalXp: friendWeeklyXp * 4 + f.tasksCompleted * 12,
+              league: friendLeague,
+              topSkill: f.topSkill,
+              activeWorldTitle: f.activeWorldTitle,
+              recentActivity,
+            };
+
+            return (
+              <div
+                key={f.id}
+                className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[#6D3DF5]/35 transition-colors flex items-center justify-between gap-2.5"
+              >
+                <button
+                  onClick={() => setSelectedScorecard(cardData)}
+                  className="flex items-center gap-2.5 min-w-0 text-left flex-1 cursor-pointer"
+                >
+                  <AvatarPortrait recipe={f.avatar} size={44} roundedSquare />
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm text-[var(--kq-text)] truncate">
+                      {f.flag} {f.nickname}{' '}
+                      <span className="text-xs font-normal text-[var(--kq-muted)]">
+                        · 🔥 {f.streakDays}d
+                      </span>
+                    </p>
+                    <p className="text-xs text-[var(--kq-muted)] tabular-nums truncate">
+                      {friendLeague.emoji} Index {f.iqIndex} · {lastActiveLabel}
+                    </p>
+                    <p className="text-[11px] text-[#6D3DF5] dark:text-violet-300 truncate mt-0.5">
+                      {recentActivity}
+                    </p>
+                  </div>
+                </button>
+                <button
+                  onClick={() => launchCompetitionExam(undefined, f.id)}
+                  className="min-h-[38px] px-3 rounded-xl bg-[#6D3DF5]/10 hover:bg-[#6D3DF5]/20 text-[#6D3DF5] dark:text-violet-300 text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <Ticket className="w-3.5 h-3.5" /> Duel
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+};
