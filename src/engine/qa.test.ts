@@ -2323,6 +2323,23 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     const readme = fs.readFileSync(path.resolve(process.cwd(), 'README.md'), 'utf8');
     expect(readme).toContain('Monetization & Ad Revenue Guide');
     expect(readme).toContain('VITE_ADMOB_REWARDED_UNIT_ID');
+    expect(readme).toContain('Building the Latest Android APK');
+
+    const viteCfg = fs.readFileSync(path.resolve(process.cwd(), 'vite.config.ts'), 'utf8');
+    expect(viteCfg).toContain('isCapacitorBuild');
+    expect(viteCfg).toContain('cleanupOutdatedCaches: true');
+
+    const wf = fs.readFileSync(
+      path.resolve(process.cwd(), '.github/workflows/build-android-apk.yml'),
+      'utf8'
+    );
+    expect(wf).not.toContain('npm ci');
+    expect(wf).not.toContain("cache: 'npm'");
+    expect(wf).toContain('build:apk-web');
+    expect(wf).toContain('KnowIQ-latest-debug.apk');
+
+    expect(fs.existsSync(path.resolve(process.cwd(), 'scripts/build-apk.sh'))).toBe(true);
+    expect(fs.existsSync(path.resolve(process.cwd(), 'scripts/build-apk.bat'))).toBe(true);
   });
 });
 

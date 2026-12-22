@@ -18,7 +18,30 @@ KnowIQ is a fast, offline-ready, multi-language cognitive-skills training applic
 - [Firebase Sync & Live Social Competition](#firebase-sync--live-social-competition)
 - [Monetization & Ad Revenue Guide](#monetization--ad-revenue-guide)
 - [Child Safety & Privacy](#child-safety--privacy)
+- [Building the Latest Android APK](#building-the-latest-android-apk)
 - [PWA & Android Release Checklist](#pwa--android-release-checklist)
+
+---
+
+## Building the Latest Android APK
+
+> **Why did an older APK show old code?** This repository contains two separate projects:
+> - **`app/` (root `gradlew` / `settings.gradle.kts`):** Legacy Kotlin/Jetpack Compose project — **do NOT build this folder**. Opening the repo root directly in Android Studio or running `./gradlew assembleDebug` at the root compiles the old code.
+> - **`src/` (React/Vite + Capacitor):** The **real, latest KnowIQ app** shown in preview.
+
+Build the **latest** APK from the extracted ZIP using either option below (requires Node.js 20+, Java 17, and Android SDK):
+
+- **Mac / Linux (1 command):**
+  ```bash
+  npm run build:apk
+  ```
+- **Windows (1 command):**
+  ```bat
+  scripts\build-apk.bat
+  ```
+- **GitHub Actions (zero local setup):** Push to `main` (or open **Actions → Build KnowIQ Android APK → Run workflow**) and download **`KnowIQ-latest-debug.apk`**.
+
+Always **uninstall any previous KnowIQ APK** from your phone before installing the new one so old WebView data/cache is cleared. Capacitor APK builds automatically disable the PWA service worker (`VITE_BUILD_TARGET=capacitor`) so stale cached code never returns.
 
 ---
 

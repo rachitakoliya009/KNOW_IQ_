@@ -10,7 +10,16 @@ jobs:
   build-android-apk:
     runs-on: ubuntu-latest
     env:
+      VITE_BUILD_TARGET: capacitor
       ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID || 'ca-app-pub-3940256099942544~3347511713' }}
+      VITE_ADMOB_TEST_MODE: ${{ vars.VITE_ADMOB_TEST_MODE || 'true' }}
+      VITE_ADMOB_REWARDED_UNIT_ID: ${{ secrets.VITE_ADMOB_REWARDED_UNIT_ID || '' }}
+      VITE_ADMOB_INTERSTITIAL_UNIT_ID: ${{ secrets.VITE_ADMOB_INTERSTITIAL_UNIT_ID || '' }}
+      VITE_ADMOB_NATIVE_UNIT_ID: ${{ secrets.VITE_ADMOB_NATIVE_UNIT_ID || '' }}
+      VITE_ADMOB_APP_OPEN_UNIT_ID: ${{ secrets.VITE_ADMOB_APP_OPEN_UNIT_ID || '' }}
+      VITE_ADMOB_BANNER_UNIT_ID: ${{ secrets.VITE_ADMOB_BANNER_UNIT_ID || '' }}
+      VITE_ADSENSE_CLIENT_ID: ${{ secrets.VITE_ADSENSE_CLIENT_ID || '' }}
+      VITE_ADSENSE_NATIVE_SLOT_ID: ${{ secrets.VITE_ADSENSE_NATIVE_SLOT_ID || '' }}
 
     steps:
       - name: Checkout repository
@@ -20,50 +29,52 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
 
-      - name: Set up Java 21 (Temurin)
+      - name: Set up Java 17 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
 
       - name: Install web dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
-      - name: Build KnowIQ production web bundle
-        run: npm run build
+      - name: Clean old web build and build latest KnowIQ bundle (no stale SW)
+        run: |
+          rm -rf dist
+          npm run build:apk-web
 
       - name: Install Capacitor Android & AdMob bridge
         run: |
           npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/admob@6
 
-      - name: Generate Capacitor Android project
+      - name: Generate fresh Capacitor Android project (replaces old /app Kotlin APK target)
         run: |
           rm -rf android
           npx cap add android
           npx cap sync android
 
-      - name: Configure AdMob App ID in AndroidManifest.xml
+      - name: Configure AdMob App ID & clean app label in AndroidManifest.xml
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           if ! grep -q "com.google.android.gms.ads.APPLICATION_ID" "$MANIFEST"; then
             sed -i "s|</application>|    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"${ADMOB_APP_ID}\" />\n    </application>|" "$MANIFEST"
           fi
 
-      - name: Build Debug APK
+      - name: Build latest Debug APK inside android/ (NOT root /app/)
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew clean assembleDebug
 
       - name: Rename APK for easy installation
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk KnowIQ-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk KnowIQ-latest-debug.apk
+          ls -lh KnowIQ-latest-debug.apk
 
-      - name: Upload KnowIQ Android APK artifact
+      - name: Upload latest KnowIQ Android APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KnowIQ-debug-apk
-          path: KnowIQ-debug.apk
+          name: KnowIQ-latest-debug-apk
+          path: KnowIQ-latest-debug.apk
           retention-days: 30
