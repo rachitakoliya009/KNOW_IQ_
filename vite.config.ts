@@ -28,8 +28,8 @@ export default defineConfig(() => {
           short_name: 'KnowIQ',
           description:
             'Daily 5-minute cognitive skills training across 12 themed worlds, 13 cognitive skills, seeded duels, and the Global Daily Puzzle.',
-          theme_color: '#6D3DF5',
-          background_color: '#F9F9FB',
+          theme_color: '#5B3CF5',
+          background_color: '#F6F5FB',
           display: 'standalone',
           orientation: 'portrait-primary',
           scope: '/',
@@ -139,6 +139,7 @@ export default defineConfig(() => {
       },
     ],
     build: {
+      target: 'es2020',
       rollupOptions: {
         output: {
           manualChunks(id) {
@@ -148,8 +149,39 @@ export default defineConfig(() => {
             if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
               return 'firebase-vendor';
             }
-            if (id.includes('node_modules/react') || id.includes('node_modules/lucide-react')) {
+            if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
+              return 'motion-vendor';
+            }
+            if (id.includes('node_modules/lucide-react')) {
+              return 'lucide-vendor';
+            }
+            if (
+              id.includes('node_modules/react/') ||
+              id.includes('node_modules/react-dom/') ||
+              id.includes('node_modules/scheduler/')
+            ) {
               return 'react-vendor';
+            }
+            if (
+              id.includes('/src/data/i18n') ||
+              id.includes('/src/data/uiStrings') ||
+              id.includes('/src/data/simpleEnglish') ||
+              id.includes('/src/data/localesAndCountries') ||
+              id.includes('/src/data/hindiCharacters')
+            ) {
+              return 'i18n-data';
+            }
+            if (
+              id.includes('/src/engine/seedBank') ||
+              id.includes('/src/engine/generators') ||
+              id.includes('/src/engine/themePuzzles') ||
+              id.includes('/src/engine/generatorLocales') ||
+              id.includes('/src/engine/object3dGenerators') ||
+              id.includes('/src/engine/interactiveGenerators') ||
+              id.includes('/src/engine/mindverseGenerators') ||
+              id.includes('/src/engine/mindverseCatalog')
+            ) {
+              return 'puzzle-engine';
             }
             return undefined;
           },

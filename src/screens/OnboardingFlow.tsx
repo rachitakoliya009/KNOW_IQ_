@@ -34,6 +34,7 @@ import {
 } from '../types/knowiq';
 import { VIDEO_COUNTRIES, VIDEO_LANGUAGES } from '../data/localesAndCountries';
 import { getCopyDeck, isRtlLanguage } from '../data/i18n';
+import { getUiStrings } from '../data/uiStrings';
 import {
   generateMatrix,
   generateMemoryGrid,
@@ -42,7 +43,6 @@ import {
 import {
   areaLevelFromRating,
   computeCalibratedIqTelemetry,
-  updateAreaElo,
 } from '../engine/eloEngine';
 import { QuoMascot } from '../components/QuoMascot';
 import {
@@ -60,9 +60,18 @@ import { playFeedbackSound } from '../utils/feedbackAudio';
 import { sanitizeOptionalEmail } from '../utils/stateSanitizer';
 import { computeCohortSkillBenchmark } from '../engine/syntheticCommunity';
 import { SpeakButton } from '../components/SpeakButton';
+import {
+  OnboardingCalibrationPayload,
+  StarterCalibrationOutcome,
+  applyStarterCalibration,
+} from '../utils/onboardingCalibration';
+
+export type { OnboardingCalibrationPayload, StarterCalibrationOutcome };
+export { applyStarterCalibration };
 
 type Step =
   | 'WELCOME'
+  | 'QUICK_SETUP'
   | 'TEASER_PUZZLE'
   | 'MIND_GOAL'
   | 'WHO_ARE_YOU'
@@ -119,20 +128,6 @@ const MIND_GOALS: MindGoalOption[] = [
     icon: <Swords className="w-5 h-5" />,
   },
 ];
-
-export interface StarterCalibrationOutcome {
-  item: QuestionItem;
-  correct: boolean;
-  timeTakenMs: number;
-}
-
-export interface OnboardingCalibrationPayload {
-  outcomes: StarterCalibrationOutcome[];
-  xpEarned: number;
-  sparksEarned: number;
-  teaserSolved: boolean;
-  widgetPinned?: boolean;
-}
 
 const EMPTY_ANSWER: QuestionAnswerState = {
   selectedMcqIndex: null,
@@ -290,46 +285,6 @@ function evaluateAnswer(question: QuestionItem, answer: QuestionAnswerState): bo
   return answer.selectedMcqIndex === question.correctIndex;
 }
 
-export function applyStarterCalibration(
-  baseAreas: Record<CognitiveAreaId, AreaProgress>,
-  outcomes: StarterCalibrationOutcome[]
-): Record<CognitiveAreaId, AreaProgress> {
-  const next: Record<CognitiveAreaId, AreaProgress> = { ...baseAreas };
-  for (const outcome of outcomes) {
-    const areaId = outcome.item.area;
-    const prev = next[areaId] ?? {
-      area: areaId,
-      rating: 840,
-      totalAttempts: 0,
-      recentResults: [],
-      historyRatings: [840],
-      starterLevel: 1,
-    };
-    const optionCount =
-      outcome.item.type === 'MEMORY_GRID' ? 0 : Math.max(0, outcome.item.options.length);
-    const nextRating = Math.round(
-      updateAreaElo(
-        prev.rating,
-        prev.totalAttempts,
-        outcome.item.itemRating,
-        outcome.correct,
-        optionCount,
-        areaId,
-        outcome.timeTakenMs
-      )
-    );
-    next[areaId] = {
-      ...prev,
-      rating: nextRating,
-      totalAttempts: prev.totalAttempts + 1,
-      recentResults: [...prev.recentResults, outcome.correct].slice(-20),
-      historyRatings: [...prev.historyRatings, nextRating].slice(-30),
-      starterLevel: areaLevelFromRating(nextRating),
-    };
-  }
-  return next;
-}
-
 function createBaselineAreas(): Record<CognitiveAreaId, AreaProgress> {
   const rec = {} as Record<CognitiveAreaId, AreaProgress>;
   for (const area of COGNITIVE_AREAS) {
@@ -404,6 +359,7 @@ export const OnboardingFlow: React.FC<{
   const flashTimerRef = useRef<number | null>(null);
 
   const copy = getCopyDeck(language);
+  const ui = getUiStrings(language);
   const soundEnabled = profile.soundEnabled ?? true;
   const reducedMotion = prefersReducedMotion();
   const activeGoal = useMemo(
@@ -690,8 +646,18 @@ export const OnboardingFlow: React.FC<{
               )}
             </div>
 
-            {/* Dominant Thumb-Zone Primary Action */}
-            <div className="space-y-3 pt-1">
+            {/* Dominant Thumb-Zone Primary Action: 2-Step Express Start */}
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setStep('QUICK_SETUP')}
+                className="w-full min-h-[56px] px-5 rounded-2xl bg-[#6D3DF5] hover:bg-[#490CC2] text-white font-display font-bold text-base sm:text-lg tracking-wide flex items-center justify-center gap-2 shadow-[0_4px_0_#5E2FE0] active:translate-y-[2px] active:shadow-[0_2px_0_#5E2FE0] transition-all cursor-pointer"
+              >
+                <Sparkles className="w-5 h-5 text-violet-300 shrink-0" />
+                <span>{ui.getStartedFast}</span>
+                <ArrowRight className="w-5 h-5 shrink-0" />
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -701,16 +667,12 @@ export const OnboardingFlow: React.FC<{
                   setTeaserFireworks(false);
                   setStep('TEASER_PUZZLE');
                 }}
-                className="w-full min-h-[56px] px-5 rounded-2xl bg-[#6D3DF5] hover:bg-[#490CC2] text-white font-display font-bold text-base sm:text-lg tracking-wide flex items-center justify-center gap-2 shadow-[0_4px_0_#5E2FE0] active:translate-y-[2px] active:shadow-[0_2px_0_#5E2FE0] transition-all cursor-pointer"
+                className="w-full min-h-[38px] text-xs font-semibold text-[var(--kq-accent-ink)] hover:underline cursor-pointer"
               >
-                <Sparkles className="w-5 h-5 text-violet-300 shrink-0" />
-                <span>Play 15-Second Brain Warm-Up</span>
-                <ArrowRight className="w-5 h-5 shrink-0" />
+                {ui.tryWarmUpLink}
               </button>
 
-              <p className="text-xs text-[var(--kq-muted)]">
-                Zero sign-up wall · Feel your first spark immediately
-              </p>
+              <p className="text-xs text-[var(--kq-muted)]">{ui.zeroSignUpNote}</p>
             </div>
           </motion.div>
         </main>
@@ -906,6 +868,151 @@ export const OnboardingFlow: React.FC<{
         )}
 
         <AnimatePresence mode="wait">
+          {/* ── EXPRESS STEP 2/2: QUICK SETUP (Name, Age, Language, Daily Goal -> Start Playing!) ── */}
+          {step === 'QUICK_SETUP' && (
+            <motion.div key="quick-setup" {...cardMotionProps} className="space-y-4">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setStep('WELCOME')}
+                  className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)] cursor-pointer"
+                  aria-label="Back"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+                <div className="flex-1 h-2 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
+                  <div className="h-full w-full bg-gradient-to-r from-[#6D3DF5] to-[#8C45FF] rounded-full" />
+                </div>
+                <span className="text-xs font-bold text-[var(--kq-muted)] tabular-nums shrink-0">
+                  {ui.stepLabel}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-3.5">
+                <AvatarPortrait
+                  recipe={previewAvatar}
+                  size={56}
+                  roundedSquare
+                  xp={teaserCorrect ? 10 : 0}
+                />
+                <div className="min-w-0">
+                  <h2 className="text-xl font-display font-bold text-[var(--kq-text)] leading-tight">
+                    {ui.quickSetupTitle}
+                  </h2>
+                  <p className="text-xs text-[var(--kq-muted)]">{ui.quickSetupSubtitle}</p>
+                </div>
+              </div>
+
+              <div className="relative">
+                <User className="w-4 h-4 text-[var(--kq-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={copy.yourNamePlaceholder}
+                  maxLength={28}
+                  className="w-full min-h-[46px] pl-10 pr-4 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] focus:border-[#6D3DF5] text-[var(--kq-text)] font-semibold focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="p-2.5 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-1">
+                  <span className="text-[11px] font-bold text-[var(--kq-muted)]">Age</span>
+                  <div className="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setAge((v) => Math.max(3, v - 1))}
+                      aria-label="Decrease age"
+                      className="w-8 h-8 rounded-lg bg-[var(--kq-surface)] border border-[var(--kq-border)] flex items-center justify-center text-[var(--kq-text)]"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="text-base font-display font-bold text-[var(--kq-text)] tabular-nums">
+                      {age}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setAge((v) => Math.min(99, v + 1))}
+                      aria-label="Increase age"
+                      className="w-8 h-8 rounded-lg bg-[var(--kq-surface)] border border-[var(--kq-border)] flex items-center justify-center text-[var(--kq-text)]"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-1">
+                  <span className="text-[11px] font-bold text-[var(--kq-muted)]">
+                    {copy.languageLabel}
+                  </span>
+                  <select
+                    value={language}
+                    onChange={(e) => {
+                      const nextLang = e.target.value as AppLanguage;
+                      setLanguage(nextLang);
+                      onUpdateProfile({ language: nextLang });
+                    }}
+                    className="w-full h-8 px-1.5 rounded-lg bg-[var(--kq-surface)] border border-[var(--kq-border)] text-xs font-bold text-[var(--kq-text)]"
+                  >
+                    {VIDEO_LANGUAGES.map((l) => (
+                      <option key={l.code} value={l.code}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {age < 13 && (
+                <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  Child Safe Mode active (ad-free &amp; private)
+                </p>
+              )}
+
+              <div className="space-y-1.5">
+                <p className="text-xs font-bold text-[var(--kq-muted)]">{copy.dailyPracticeGoal}</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { mins: 2, label: '2 min' },
+                    { mins: 5, label: '5 min' },
+                    { mins: 15, label: '15 min' },
+                  ].map((g) => (
+                    <button
+                      key={g.mins}
+                      type="button"
+                      onClick={() => setGoalMinutes(g.mins)}
+                      className={`min-h-[42px] rounded-xl border-2 text-xs font-bold transition-colors cursor-pointer ${
+                        goalMinutes === g.mins
+                          ? 'border-[#6D3DF5] bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300'
+                          : 'border-[var(--kq-border)] bg-[var(--kq-bg)] text-[var(--kq-muted)]'
+                      }`}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {profile.referredByCode && (
+                <div className="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                  <Ticket className="w-4 h-4 shrink-0" />
+                  <span>
+                    Invite {profile.referredByCode} active · +15 Sparks
+                  </span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => finishOnboarding(false)}
+                className="w-full min-h-[54px] px-5 rounded-2xl bg-[#6D3DF5] hover:bg-[#490CC2] text-white font-display font-bold text-base shadow-[0_4px_0_#5E2FE0] active:translate-y-[2px] active:shadow-[0_2px_0_#5E2FE0] flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <span>{ui.startPlayingNow}</span>
+                <ArrowRight className="w-5 h-5 shrink-0" />
+              </button>
+            </motion.div>
+          )}
+
           {/* ── STEP 1/6: PERSONAL MIND GOAL (Commitment & Consistency) ── */}
           {step === 'MIND_GOAL' && (
             <motion.div key="mind-goal" {...cardMotionProps} className="space-y-4">

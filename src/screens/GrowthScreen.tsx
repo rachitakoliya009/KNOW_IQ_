@@ -34,6 +34,7 @@ import { ShareStoryModal } from '../components/ShareStoryModal';
 import { TrophyVaultSection } from '../components/TrophyVaultSection';
 import { NativeFeedAdCard } from '../components/NativeFeedAdCard';
 import { SpeakButton } from '../components/SpeakButton';
+import { getUiStrings } from '../data/uiStrings';
 
 type WindowFilter = 'Daily' | 'Weekly' | 'Monthly' | 'Annual';
 
@@ -131,6 +132,7 @@ export const GrowthScreen: React.FC<{
   onDrillArea,
 }) => {
   const copy = getCopyDeck(language);
+  const ui = getUiStrings(language);
   const [skillView, setSkillView] = useState<'radar' | 'pillars' | 'all'>('radar');
   const [windowTab, setWindowTab] = useState<WindowFilter>('Daily');
   const [showShareModal, setShowShareModal] = useState(false);
@@ -360,6 +362,7 @@ export const GrowthScreen: React.FC<{
                 Top {cohortBenchmark.topPercent}% · Avg {cohortBenchmark.cohortAvgIndex} · {onlineThinkers.toLocaleString()} live
               </p>
             )}
+            <p className="text-[11px] text-[var(--kq-muted)] pt-0.5">{ui.mindProfileNote}</p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">

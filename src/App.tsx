@@ -68,18 +68,11 @@ import {
 import { AvatarPortrait } from './components/AvatarRenderer';
 import { KnowIQBrandMark } from './components/KnowIQBrandMark';
 import { WorldThemeBackdrop } from './components/WorldThemeBackdrop';
-import {
-  ActiveTransitionState,
-  TransitionOverlay,
-  pickRandomUnitTransition,
-} from './components/TransitionOverlay';
+import { ActiveTransitionState, pickRandomUnitTransition } from './utils/transitionTypes';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { ModalLoadingShell, ScreenTransitionSkeleton } from './components/LoadingTransitions';
 import { StreakFlame } from './components/StreakFlame';
-import { AdOverlayModal } from './components/AdOverlayModal';
-import { ComebackBonusModal } from './components/ComebackBonusModal';
-import { StreakMilestoneModal } from './components/StreakMilestoneModal';
 import {
   StreakMilestoneSpec,
   findNewlyCrossedMilestone,
@@ -124,20 +117,37 @@ import {
 } from './ads/adManager';
 import { AppTabId, InfoPageId, tabToPath, useAppRouter } from './hooks/useAppRouter';
 import { CloudChallengeRoom, PersistedAppState, getIsoWeekKey } from './cloud/cloudTypes';
+import {
+  OnboardingCalibrationPayload,
+  applyStarterCalibration,
+} from './utils/onboardingCalibration';
+import { formatCountdown } from './utils/formatCountdown';
+import { build3DMindLabQuestions } from './engine/object3dGenerators';
+import type { SessionCompletionPayload } from './screens/SessionScreen';
+import { QuoAccessoryId, setGlobalQuoAccessory } from './components/QuoMascot';
+import { WorldMapScreen } from './screens/WorldMapScreen';
 
 const CloudDuelLobbyModal = lazy(() =>
   import('./components/CloudDuelLobbyModal').then((m) => ({ default: m.CloudDuelLobbyModal }))
 );
-import {
-  OnboardingCalibrationPayload,
-  OnboardingFlow,
-  applyStarterCalibration,
-} from './screens/OnboardingFlow';
-import { build3DMindLabQuestions } from './engine/object3dGenerators';
-import { QuoAccessoryId, setGlobalQuoAccessory } from './components/QuoMascot';
-import { SessionCompletionPayload, SessionScreen, formatCountdown } from './screens/SessionScreen';
-import { WorldMapScreen } from './screens/WorldMapScreen';
-
+const OnboardingFlow = lazy(() =>
+  import('./screens/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow }))
+);
+const SessionScreen = lazy(() =>
+  import('./screens/SessionScreen').then((m) => ({ default: m.SessionScreen }))
+);
+const TransitionOverlay = lazy(() =>
+  import('./components/TransitionOverlay').then((m) => ({ default: m.TransitionOverlay }))
+);
+const AdOverlayModal = lazy(() =>
+  import('./components/AdOverlayModal').then((m) => ({ default: m.AdOverlayModal }))
+);
+const ComebackBonusModal = lazy(() =>
+  import('./components/ComebackBonusModal').then((m) => ({ default: m.ComebackBonusModal }))
+);
+const StreakMilestoneModal = lazy(() =>
+  import('./components/StreakMilestoneModal').then((m) => ({ default: m.StreakMilestoneModal }))
+);
 const GrowthScreen = lazy(() =>
   import('./screens/GrowthScreen').then((m) => ({ default: m.GrowthScreen }))
 );
@@ -2044,91 +2054,107 @@ export default function App() {
           onFallbackAction={() => setActiveSession(null)}
           fallbackActionLabel="Back to Map"
         >
-          <SessionScreen
-            key={sessionKey}
-            config={activeSession}
-            language={appState.profile.language}
-            nickname={appState.profile.nickname}
-            avatarRecipe={appState.profile.avatarRecipe}
-            streakDays={appState.streak.currentStreak}
-            inviteCode={appState.profile.inviteCode}
-            iqIndex={iqIndex}
-            knowledgeLevel={knowledgeLevel}
-            tasksCompleted={tasksCompleted}
-            calibrationLabel={calibrationLabel}
-            topSkill={iqTelemetry.topSkillTitle}
-            percentileLabel={iqTelemetry.topPercentileLabel}
-            soundEnabled={appState.profile.soundEnabled ?? true}
-            onToggleSound={() =>
-              setAppState((prev) => ({
-                ...prev,
-                profile: {
-                  ...prev.profile,
-                  soundEnabled: !(prev.profile.soundEnabled ?? true),
-                },
-              }))
-            }
-            voiceGuideEnabled={Boolean(appState.profile.voiceGuideEnabled)}
-            onToggleVoiceGuide={() =>
-              setAppState((prev) => ({
-                ...prev,
-                profile: {
-                  ...prev.profile,
-                  voiceGuideEnabled: !Boolean(prev.profile.voiceGuideEnabled),
-                },
-              }))
-            }
-            isChildSafe={isChildSafe}
-            reducedMotion={reducedMotion}
-            resources={appState.resources}
-            unlimitedHintsActive={unlimitedHintsActive}
-            unlimitedHeartsActive={unlimitedHeartsActive}
-            doubleXpActive={doubleXpActive}
-            rewardedAdsRemaining={rewardedAdsRemaining}
-            ghostBestTimeMs={ghostBestTimeMs}
-            onConsumeHint={handleConsumeHint}
-            onConsumeHeart={handleConsumeHeart}
-            onWatchAdForHeart={handleWatchAdForHeart}
-            onWatchAdForHint={handleWatchAdForHint}
-            onWatchAdDoubleRewards={handleWatchAdDoubleSession}
-            onFinish={handleCompleteSession}
-            onRetryMissed={handleRetryMissed}
-            onExit={() => setActiveSession(null)}
-            ageMode={appState.profile.ageMode}
-            seenMechanicDemos={appState.profile.seenMechanicDemos ?? []}
-            timedPracticeEnabled={appState.profile.timedPracticeEnabled}
-            onMarkMechanicSeen={(key) =>
-              setAppState((prev) => {
-                const existing = prev.profile.seenMechanicDemos ?? [];
-                if (existing.includes(key)) return prev;
-                return {
+          <Suspense
+            fallback={<ScreenTransitionSkeleton variant="generic" label="Loading session" />}
+          >
+            <SessionScreen
+              key={sessionKey}
+              config={activeSession}
+              language={appState.profile.language}
+              nickname={appState.profile.nickname}
+              avatarRecipe={appState.profile.avatarRecipe}
+              streakDays={appState.streak.currentStreak}
+              inviteCode={appState.profile.inviteCode}
+              iqIndex={iqIndex}
+              knowledgeLevel={knowledgeLevel}
+              tasksCompleted={tasksCompleted}
+              calibrationLabel={calibrationLabel}
+              topSkill={iqTelemetry.topSkillTitle}
+              percentileLabel={iqTelemetry.topPercentileLabel}
+              soundEnabled={appState.profile.soundEnabled ?? true}
+              onToggleSound={() =>
+                setAppState((prev) => ({
                   ...prev,
                   profile: {
                     ...prev.profile,
-                    seenMechanicDemos: [...existing, key],
+                    soundEnabled: !(prev.profile.soundEnabled ?? true),
                   },
-                };
-              })
-            }
-            onToggleTimedPractice={(enabled) =>
-              setAppState((prev) => ({
-                ...prev,
-                profile: {
-                  ...prev.profile,
-                  timedPracticeEnabled: enabled,
-                },
-              }))
-            }
-          />
+                }))
+              }
+              voiceGuideEnabled={Boolean(appState.profile.voiceGuideEnabled)}
+              onToggleVoiceGuide={() =>
+                setAppState((prev) => ({
+                  ...prev,
+                  profile: {
+                    ...prev.profile,
+                    voiceGuideEnabled: !Boolean(prev.profile.voiceGuideEnabled),
+                  },
+                }))
+              }
+              showSecondaryEnglish={appState.profile.showSecondaryEnglish ?? true}
+              isChildSafe={isChildSafe}
+              reducedMotion={reducedMotion}
+              resources={appState.resources}
+              unlimitedHintsActive={unlimitedHintsActive}
+              unlimitedHeartsActive={unlimitedHeartsActive}
+              doubleXpActive={doubleXpActive}
+              rewardedAdsRemaining={rewardedAdsRemaining}
+              ghostBestTimeMs={ghostBestTimeMs}
+              onConsumeHint={handleConsumeHint}
+              onConsumeHeart={handleConsumeHeart}
+              onWatchAdForHeart={handleWatchAdForHeart}
+              onWatchAdForHint={handleWatchAdForHint}
+              onWatchAdDoubleRewards={handleWatchAdDoubleSession}
+              onFinish={handleCompleteSession}
+              onRetryMissed={handleRetryMissed}
+              onExit={() => setActiveSession(null)}
+              ageMode={appState.profile.ageMode}
+              seenMechanicDemos={appState.profile.seenMechanicDemos ?? []}
+              timedPracticeEnabled={appState.profile.timedPracticeEnabled}
+              onMarkMechanicSeen={(key) =>
+                setAppState((prev) => {
+                  const existing = prev.profile.seenMechanicDemos ?? [];
+                  if (existing.includes(key)) return prev;
+                  return {
+                    ...prev,
+                    profile: {
+                      ...prev.profile,
+                      seenMechanicDemos: [...existing, key],
+                    },
+                  };
+                })
+              }
+              onToggleTimedPractice={(enabled) =>
+                setAppState((prev) => ({
+                  ...prev,
+                  profile: {
+                    ...prev.profile,
+                    timedPracticeEnabled: enabled,
+                  },
+                }))
+              }
+            />
+          </Suspense>
         </AppErrorBoundary>
-        <AdOverlayModal
-          request={activeAdOverlay?.request ?? null}
-          onComplete={(earned) => {
-            const pending = activeAdOverlay;
-            setActiveAdOverlay(null);
-            pending?.resolve(earned);
-          }}
-        />
+        {activeAdOverlay && (
+          <Suspense
+            fallback={
+              <ModalLoadingShell
+                kind="duel"
+                title="Preparing Reward"
+              />
+            }
+          >
+            <AdOverlayModal
+              request={activeAdOverlay.request}
+              onComplete={(earned) => {
+                const pending = activeAdOverlay;
+                setActiveAdOverlay(null);
+                pending?.resolve(earned);
+              }}
+            />
+          </Suspense>
+        )}
       </div>
     );
   }
@@ -2286,14 +2312,16 @@ export default function App() {
 
   if (!appState.profile.onboardingComplete) {
     return (
-      <OnboardingFlow
-        profile={appState.profile}
-        onUpdateProfile={(patch) =>
-          setAppState((prev) => ({ ...prev, profile: { ...prev.profile, ...patch } }))
-        }
-        onApplyInviteCode={handleApplyInviteCode}
-        onComplete={handleOnboardingComplete}
-      />
+      <Suspense fallback={<ScreenTransitionSkeleton variant="generic" label="Loading KnowIQ" />}>
+        <OnboardingFlow
+          profile={appState.profile}
+          onUpdateProfile={(patch) =>
+            setAppState((prev) => ({ ...prev, profile: { ...prev.profile, ...patch } }))
+          }
+          onApplyInviteCode={handleApplyInviteCode}
+          onComplete={handleOnboardingComplete}
+        />
+      </Suspense>
     );
   }
 
@@ -2689,12 +2717,21 @@ export default function App() {
       </header>
 
       {activeTransition && (
-        <TransitionOverlay
-          transition={activeTransition}
-          avatarRecipe={appState.profile.avatarRecipe}
-          xp={appState.streak.xp}
-          onFinish={handleFinishTransition}
-        />
+        <Suspense
+          fallback={
+            <div
+              aria-hidden="true"
+              className="fixed inset-0 z-50 pointer-events-none bg-[var(--kq-bg)]/45 backdrop-blur-[2px]"
+            />
+          }
+        >
+          <TransitionOverlay
+            transition={activeTransition}
+            avatarRecipe={appState.profile.avatarRecipe}
+            xp={appState.streak.xp}
+            onFinish={handleFinishTransition}
+          />
+        </Suspense>
       )}
 
       <main id="main-content" className="relative z-10 max-w-[var(--phi-shell-max)] mx-auto px-3 sm:px-[var(--phi-space-lg)] py-[var(--phi-space-md)] sm:py-[var(--phi-space-lg)]">
@@ -3078,37 +3115,52 @@ export default function App() {
         </div>
       </nav>
 
-      <AdOverlayModal
-        request={activeAdOverlay?.request ?? null}
-        onComplete={(earned) => {
-          const pending = activeAdOverlay;
-          setActiveAdOverlay(null);
-          pending?.resolve(earned);
-        }}
-      />
+      {activeAdOverlay && (
+        <Suspense
+          fallback={<ModalLoadingShell kind="duel" title="Preparing Reward" />}
+        >
+          <AdOverlayModal
+            request={activeAdOverlay.request}
+            onComplete={(earned) => {
+              const pending = activeAdOverlay;
+              setActiveAdOverlay(null);
+              pending?.resolve(earned);
+            }}
+          />
+        </Suspense>
+      )}
 
       {comebackDaysAway !== null && !activeSession && !activeAdOverlay && !activeStreakMilestone && (
-        <ComebackBonusModal
-          daysAway={comebackDaysAway}
-          currentStreak={appState.streak.currentStreak}
-          canGrantFreeze={appState.gameProgress.streakFreezes < 2}
-          onClaim={handleClaimComebackBonus}
-          onClose={() => {
-            saveComebackClaimedDate(getLocalDateKey(new Date()));
-            setComebackDaysAway(null);
-          }}
-        />
+        <Suspense
+          fallback={<ModalLoadingShell kind="duel" title="Welcome Back" />}
+        >
+          <ComebackBonusModal
+            daysAway={comebackDaysAway}
+            currentStreak={appState.streak.currentStreak}
+            canGrantFreeze={appState.gameProgress.streakFreezes < 2}
+            onClaim={handleClaimComebackBonus}
+            onClose={() => {
+              saveComebackClaimedDate(getLocalDateKey(new Date()));
+              setComebackDaysAway(null);
+            }}
+          />
+        </Suspense>
       )}
 
       {activeStreakMilestone && !activeSession && !activeAdOverlay && !activeTransition && (
-        <StreakMilestoneModal
-          milestone={activeStreakMilestone.milestone}
-          freezeGranted={activeStreakMilestone.freezeGranted}
-          inviteCode={appState.profile.inviteCode}
-          skillIndex={iqIndex}
-          isChildSafe={isChildSafe}
-          onClose={() => setActiveStreakMilestone(null)}
-        />
+        <Suspense
+          fallback={<ModalLoadingShell kind="duel" title="Streak Milestone" />}
+        >
+          <StreakMilestoneModal
+            milestone={activeStreakMilestone.milestone}
+            freezeGranted={activeStreakMilestone.freezeGranted}
+            inviteCode={appState.profile.inviteCode}
+            skillIndex={iqIndex}
+            language={appState.profile.language}
+            isChildSafe={isChildSafe}
+            onClose={() => setActiveStreakMilestone(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

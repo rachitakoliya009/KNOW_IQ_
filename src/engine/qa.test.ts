@@ -71,6 +71,21 @@ import {
   findNewlyCrossedMilestone,
   getNextStreakMilestone,
 } from './streakMilestones';
+import { getUiStrings } from '../data/uiStrings';
+import { resolveQuestionDisplayCopy, simplifyEnglishPhrase } from '../data/simpleEnglish';
+import {
+  buildChallengeShareText,
+  buildEmailShareUrl,
+  buildFacebookShareUrl,
+  buildInviteShareText,
+  buildInviteUrl,
+  buildSmsShareUrl,
+  buildTelegramShareUrl,
+  buildWhatsAppShareUrl,
+  buildXShareUrl,
+  triggerThreeTierShare,
+} from '../utils/shareLoop';
+import { ShareAnywhereModal } from '../components/ShareAnywhereModal';
 import {
   REMINDER_HOUR_OPTIONS,
   getDaysSinceLastPlay,
@@ -1797,7 +1812,7 @@ describe('QA Verification — Mindverse 12-Parameter 96-Game Architecture, New I
         onExit: () => undefined,
       })
     );
-    expect(assessHtml).toContain('Standardized Assessment');
+    expect(assessHtml).toContain('12-Domain Assessment');
     expect(assessHtml).toContain('No hints · Standardized timing');
     expect(assessHtml).not.toMatch(/\b(2D|3D)\b/);
     expect(assessHtml).not.toContain('NaN');
@@ -2266,7 +2281,8 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     expect(worldSrc).toContain('isUnitUnlocked');
     expect(worldSrc).toContain('Unit3DTag');
     expect(worldSrc).toContain('handleDirectStart');
-    expect(worldSrc).toContain('Watch 5s Ad · +10 Bonus Sparks');
+    expect(worldSrc).toContain('ui.watchBonusAd');
+    expect(getUiStrings('en').watchBonusAd).toBe('Watch 5s Ad · +10 Bonus Sparks');
 
     const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
     expect(appSrc).toContain('setPreviewTarget({ chapterId: targetChapterId, unitIndex: safeDestUnitIdx })');
@@ -2551,6 +2567,340 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     expect(homeHtml).toContain('Next: 7-day Week Warrior');
     expect(homeHtml).toContain('3d · +35 Sparks');
     expect(homeHtml).not.toMatch(/\b(2D|3D)\b/);
+  });
+
+  it('delivers 2-step onboarding, calmer Home layout, 15-language UI strings, and COPPA-safe viral share loop', () => {
+    const base = makeBaseState();
+
+    // All 15 languages return non-empty core UI strings
+    const allLangs: AppLanguage[] = [
+      'en', 'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'id', 'ur', 'mr', 'te', 'ta', 'gu', 'kn',
+    ];
+    for (const lang of allLangs) {
+      const ui = getUiStrings(lang);
+      expect(ui.getStartedFast.length).toBeGreaterThan(0);
+      expect(ui.todayWorkoutTitle.length).toBeGreaterThan(0);
+      expect(ui.morePracticeTitle.length).toBeGreaterThan(0);
+      expect(ui.challengeFriend.length).toBeGreaterThan(0);
+      expect(ui.inviteShareBody).toContain('{CODE}');
+    }
+
+    // Viral share loop helpers
+    expect(buildInviteUrl('ab12cd')).toContain('/invite/AB12CD');
+    expect(buildInviteShareText('es', 'ab12cd')).toContain('AB12CD');
+    expect(buildChallengeShareText('en', 88, 'xyz999')).toContain('88%');
+    expect(buildWhatsAppShareUrl('hello world')).toBe('https://wa.me/?text=hello%20world');
+
+    // Onboarding Welcome offers 2-step express CTA + optional 15s warm-up link
+    const obEn = renderToStaticMarkup(
+      React.createElement(OnboardingFlow, {
+        profile: base.profile,
+        onUpdateProfile: () => undefined,
+        onApplyInviteCode: () => ({ ok: true, message: 'ok' }),
+        onComplete: () => undefined,
+      })
+    );
+    expect(obEn).toContain('Get Started');
+    expect(obEn).toContain('Try a 15-second warm-up first');
+
+    const obHi = renderToStaticMarkup(
+      React.createElement(OnboardingFlow, {
+        profile: { ...base.profile, language: 'hi' },
+        onUpdateProfile: () => undefined,
+        onApplyInviteCode: () => ({ ok: true, message: 'ok' }),
+        onComplete: () => undefined,
+      })
+    );
+    expect(obHi).toContain('शुरू करें');
+
+    // Calmer Home consolidates Spatial Lab + 12-Domain Assessment under More Practice & Benchmark
+    const homeEs = renderToStaticMarkup(
+      React.createElement(WorldMapScreen, {
+        nickname: base.profile.nickname,
+        language: 'es',
+        themeMode: 'LIGHT',
+        streak: base.streak,
+        gameProgress: base.gameProgress,
+        resources: base.resources,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        doubleXpActive: false,
+        dueReviewCount: 0,
+        onStartDailyWorkout: () => undefined,
+        onStart3DMindLab: () => undefined,
+        onStartAssessment: () => undefined,
+        onStartDailyMindOpener: () => undefined,
+        onSelectChapterUnit: () => undefined,
+        onStartTask: () => undefined,
+        onStartDailyChallenge: () => undefined,
+        onStartDailySpecial: () => undefined,
+        onStartMistakeReview: () => undefined,
+        onBuyPowerUp: () => undefined,
+        onTogglePinWidget: () => undefined,
+      })
+    );
+    expect(homeEs).toContain('Entreno de 3 min de hoy');
+    expect(homeEs).toContain('Más práctica y prueba');
+    expect(homeEs).toContain('Laboratorio espacial');
+    expect(homeEs).toContain('Evaluación de 12 áreas');
+
+    // FriendsScreen shows localized WhatsApp invite for 13+ and hides it for Under-13
+    const friendsAdult = renderToStaticMarkup(
+      React.createElement(FriendsScreen, {
+        profile: { ...base.profile, age: 25, ageMode: 'adult', language: 'es' },
+        weeklyXp: 45,
+        totalXp: 185,
+        streakDays: 4,
+        leagueTier: 1,
+        iqIndex: 108,
+        knowledgeLevel: 18,
+        tasksCompleted: 12,
+        calibrationLabel: 'Baseline',
+        topSkill: 'Fluid',
+        percentileLabel: 'Top 35%',
+        chapterTitle: 'Bright Schoolhouse',
+        inviteRewards: base.inviteRewards,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        onSimulateFriendJoin: () => undefined,
+        onStartCompetition: () => undefined,
+        onReturnHome: () => undefined,
+      })
+    );
+    expect(friendsAdult).toContain('Copiar código');
+    expect(friendsAdult).toContain('wa.me');
+
+    const friendsChild = renderToStaticMarkup(
+      React.createElement(FriendsScreen, {
+        profile: { ...base.profile, age: 9, ageMode: 'explorer', language: 'en' },
+        weeklyXp: 45,
+        totalXp: 185,
+        streakDays: 4,
+        leagueTier: 1,
+        iqIndex: 108,
+        knowledgeLevel: 18,
+        tasksCompleted: 12,
+        calibrationLabel: 'Baseline',
+        topSkill: 'Fluid',
+        percentileLabel: 'Top 35%',
+        chapterTitle: 'Bright Schoolhouse',
+        inviteRewards: base.inviteRewards,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        onSimulateFriendJoin: () => undefined,
+        onStartCompetition: () => undefined,
+        onReturnHome: () => undefined,
+      })
+    );
+    expect(friendsChild).not.toContain('wa.me');
+  });
+
+  it('3-tier share bridge builds all social URLs, renders ShareAnywhereModal safely, and makes invite code clickable', async () => {
+    const shareUrl = 'https://knowiq.app/invite/ABC123';
+    const msg = 'Join KnowIQ with code ABC123';
+    expect(buildWhatsAppShareUrl(msg)).toContain('wa.me/?text=');
+    expect(buildTelegramShareUrl(msg, shareUrl)).toContain('t.me/share/url');
+    expect(buildXShareUrl(msg, shareUrl)).toContain('twitter.com/intent/tweet');
+    expect(buildFacebookShareUrl(shareUrl, msg)).toContain('facebook.com/sharer/sharer.php');
+    expect(buildSmsShareUrl(msg)).toContain('sms:?body=');
+    expect(buildEmailShareUrl('KnowIQ', msg)).toContain('mailto:?subject=');
+
+    // Child-safe mode strictly falls back without invoking native/web external share
+    const childResult = await triggerThreeTierShare({
+      title: 'KnowIQ',
+      text: msg,
+      url: shareUrl,
+      isChildSafe: true,
+    });
+    expect(childResult).toBe('fallback');
+
+    const adultDrawer = renderToStaticMarkup(
+      React.createElement(ShareAnywhereModal, {
+        payload: {
+          title: 'Join KnowIQ',
+          text: msg,
+          url: shareUrl,
+          inviteCode: 'ABC123',
+          isChildSafe: false,
+        },
+        onClose: () => undefined,
+      })
+    );
+    expect(adultDrawer).toContain('WhatsApp');
+    expect(adultDrawer).toContain('Telegram');
+    expect(adultDrawer).toContain('X / Twitter');
+    expect(adultDrawer).toContain('Facebook');
+    expect(adultDrawer).toContain('SMS / Text');
+    expect(adultDrawer).toContain('Email');
+    expect(adultDrawer).toContain('ABC123');
+
+    const childDrawer = renderToStaticMarkup(
+      React.createElement(ShareAnywhereModal, {
+        payload: {
+          title: 'KnowIQ Milestone',
+          text: msg,
+          url: shareUrl,
+          inviteCode: 'ABC123',
+          isChildSafe: true,
+        },
+        onClose: () => undefined,
+      })
+    );
+    expect(childDrawer).not.toContain('wa.me');
+    expect(childDrawer).not.toContain('t.me/share');
+    expect(childDrawer).not.toContain('facebook.com/sharer');
+
+    const base = makeBaseState();
+    const friendsHtml = renderToStaticMarkup(
+      React.createElement(FriendsScreen, {
+        profile: { ...base.profile, age: 25, ageMode: 'adult', language: 'en' },
+        weeklyXp: 45,
+        totalXp: 185,
+        streakDays: 4,
+        leagueTier: 1,
+        iqIndex: 108,
+        knowledgeLevel: 18,
+        tasksCompleted: 12,
+        calibrationLabel: 'Baseline',
+        topSkill: 'Fluid',
+        percentileLabel: 'Top 35%',
+        chapterTitle: 'Bright Schoolhouse',
+        inviteRewards: base.inviteRewards,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        onSimulateFriendJoin: () => undefined,
+        onStartCompetition: () => undefined,
+        onReturnHome: () => undefined,
+      })
+    );
+    expect(friendsHtml).toContain('Tap code to share anywhere');
+    expect(friendsHtml).toContain(`aria-label="Share referral code ${base.profile.inviteCode}"`);
+  });
+
+  it('simplifies prompts and renders quiet Secondary English helper for non-English languages', () => {
+    expect(simplifyEnglishPhrase('Quick Arithmetic: Compute 12 + 8 − 5 = ?')).toBe(
+      'Solve: 12 + 8 − 5 = ?'
+    );
+    expect(
+      simplifyEnglishPhrase('Which tile shows the exact shape rotated 90° clockwise (not flipped)?')
+    ).toBe('Which tile shows the exact shape rotated 90° clockwise?');
+
+    const base3d = build3DMindLabQuestions(202612, 2, 'hi')[0];
+    const hiCopy = resolveQuestionDisplayCopy(base3d, 'hi', true);
+    expect(hiCopy.primaryStem).toContain('ब्लॉक');
+    expect(hiCopy.secondaryEnglishStem).toBeTruthy();
+
+    const enCopy = resolveQuestionDisplayCopy(base3d, 'en', true);
+    expect(enCopy.secondaryEnglishStem).toBeNull();
+
+    const hiHidden = resolveQuestionDisplayCopy(base3d, 'hi', false);
+    expect(hiHidden.secondaryEnglishStem).toBeNull();
+
+    // Verify all 14 non-English languages receive short native prompts for interactive/3D puzzles
+    const nonEnLangs: AppLanguage[] = [
+      'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'id', 'ur', 'mr', 'te', 'ta', 'gu', 'kn',
+    ];
+    for (const lang of nonEnLangs) {
+      const copy = resolveQuestionDisplayCopy(base3d, lang, true);
+      expect(copy.primaryStem).not.toBe(base3d.stem);
+      expect(copy.secondaryEnglishStem).toBeTruthy();
+    }
+
+    const base = makeBaseState();
+    const sessionHtml = renderToStaticMarkup(
+      React.createElement(SessionScreen, {
+        config: {
+          mode: 'QUICK',
+          title: 'Quick Practice',
+          questions: [base3d],
+          beatLabels: ['Block Count'],
+        },
+        language: 'hi',
+        nickname: 'Aarav',
+        avatarRecipe: base.profile.avatarRecipe,
+        streakDays: 3,
+        inviteCode: base.profile.inviteCode,
+        showSecondaryEnglish: true,
+        resources: base.resources,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        doubleXpActive: false,
+        onConsumeHint: () => true,
+        onConsumeHeart: () => undefined,
+        onFinish: () => undefined,
+        onExit: () => undefined,
+      })
+    );
+    expect(sessionHtml).toContain('lang="en"');
+    expect(sessionHtml).toContain('EN');
+    expect(sessionHtml).toContain('ब्लॉक');
+  });
+
+  it('applies unified Calm-Focus 60-30-10 color system tokens across CSS, HTML, and SessionScreen', () => {
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(css).toContain('--kq-bg: #F6F5FB;');
+    expect(css).toContain('--kq-surface: #FCFDFE;');
+    expect(css).toContain('--kq-bg: #0B0E17;');
+    expect(css).toContain('--kq-accent: #5B3CF5;');
+    expect(css).toContain('--kq-teal: #0D9488;');
+    expect(css).toContain('--kq-amber: #D97706;');
+    expect(css).toContain('--kq-coral: #E11D48;');
+    expect(css).toContain('.kq-feedback-correct');
+    expect(css).toContain('.kq-feedback-error');
+
+    const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(html).toContain('content="#5B3CF5"');
+    expect(html).toContain('#0B0E17');
+
+    const sessionSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/screens/SessionScreen.tsx'),
+      'utf8'
+    );
+    expect(sessionSrc).toContain('kq-feedback-correct');
+    expect(sessionSrc).toContain('kq-feedback-error');
+  });
+
+  it('unifies share flows via useUnifiedShare and localizes invited, Active, and quiz titles across 15 languages', () => {
+    const shareFiles = [
+      'src/components/StreakMilestoneModal.tsx',
+      'src/components/ShareStoryModal.tsx',
+      'src/screens/FriendsScreen.tsx',
+      'src/screens/MeScreen.tsx',
+      'src/screens/SessionScreen.tsx',
+    ];
+    for (const rel of shareFiles) {
+      const src = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+      expect(src, `${rel} should use useUnifiedShare`).toContain('useUnifiedShare');
+      expect(src, `${rel} should not directly call navigator.share`).not.toContain('navigator.share');
+      expect(src, `${rel} should not directly call triggerThreeTierShare`).not.toContain('triggerThreeTierShare');
+    }
+
+    const meSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/screens/MeScreen.tsx'), 'utf8');
+    expect(meSrc).not.toContain(' invited\n');
+    expect(meSrc).toContain('ui.invitedCountLabel');
+    expect(meSrc).toContain('ui.cloudSyncActiveTitle');
+
+    const worldSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/screens/WorldMapScreen.tsx'), 'utf8');
+    expect(worldSrc).toContain('{copy.activeLabel}:');
+    expect(worldSrc).toContain('ui.playDailyPuzzleBtn');
+    expect(worldSrc).toContain('ui.spatialLabTitle');
+    expect(worldSrc).toContain('ui.assessmentTitle');
+
+    const storySrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/ShareStoryModal.tsx'), 'utf8');
+    expect(storySrc).not.toContain('const PLATFORMS');
+    expect(storySrc).toContain('buildShareChannels');
+    expect(storySrc).toContain('ShareAnywhereModal');
+
+    // Every non-English language translates key cleaned-up labels
+    const langs: AppLanguage[] = ['zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'id', 'ur', 'mr', 'te', 'ta', 'gu', 'kn'];
+    for (const lang of langs) {
+      const ui = getUiStrings(lang);
+      expect(ui.invitedCountLabel, `${lang} invitedCountLabel`).not.toBe('{N} invited');
+      expect(ui.playDailyPuzzleBtn, `${lang} playDailyPuzzleBtn`).not.toBe('Play Daily Puzzle');
+      expect(ui.spatialLabTitle, `${lang} spatialLabTitle`).not.toBe('Spatial Explorer Lab');
+      expect(ui.assessmentTitle, `${lang} assessmentTitle`).not.toBe('12-Domain Assessment');
+      expect(ui.safeModeActiveTitle, `${lang} safeModeActiveTitle`).not.toBe('Safe Explorer Mode Active');
+    }
   });
 });
 

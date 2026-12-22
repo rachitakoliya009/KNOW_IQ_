@@ -53,10 +53,18 @@ import {
 import { AvatarPortrait } from '../components/AvatarRenderer';
 import { League3DShield } from '../components/RealWorld3DBadge';
 import { ShareStoryModal } from '../components/ShareStoryModal';
+import { ShareAnywhereModal } from '../components/ShareAnywhereModal';
 import { NativeFeedAdCard } from '../components/NativeFeedAdCard';
-import { formatCountdown } from './SessionScreen';
+import { formatCountdown } from '../utils/formatCountdown';
 import { getCopyDeck } from '../data/i18n';
+import { getUiStrings } from '../data/uiStrings';
 import { copyTextSafely } from '../utils/clipboard';
+import {
+  buildInviteSharePayload,
+  buildInviteShareText,
+  buildWhatsAppShareUrl,
+} from '../utils/shareLoop';
+import { useUnifiedShare } from '../hooks/useUnifiedShare';
 import { isValidDuelRoomCode } from '../utils/stateSanitizer';
 
 export interface LeagueSpec {
@@ -272,8 +280,6 @@ export const FriendsScreen: React.FC<{
   onStartCompetition,
   onReturnHome,
 }) => {
-  const [copiedInvite, setCopiedInvite] = useState(false);
-  const [copiedCodeOnly, setCopiedCodeOnly] = useState(false);
   const [copiedComp, setCopiedComp] = useState(false);
   const [joinCodeInput, setJoinCodeInput] = useState('');
   const [cloudDuelCodeInput, setCloudDuelCodeInput] = useState('');
@@ -281,6 +287,15 @@ export const FriendsScreen: React.FC<{
   const [nudgedId, setNudgedId] = useState<string | null>(null);
   const [selectedScorecard, setSelectedScorecard] = useState<ScorecardData | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
+  const {
+    shareDrawerPayload,
+    copiedKey,
+    share: triggerUnifiedShare,
+    copy: copyUnified,
+    closeShareDrawer,
+  } = useUnifiedShare(1800);
+  const copiedInvite = copiedKey === 'invite-share';
+  const copiedCodeOnly = copiedKey === 'invite-code';
   const [nowMs, setNowMs] = useState(Date.now());
   const [cloudLeague, setCloudLeague] = useState<CloudLeagueEntry[]>([]);
   const [loadingLeague, setLoadingLeague] = useState(false);
@@ -312,6 +327,7 @@ export const FriendsScreen: React.FC<{
   const effMode = effectiveAgeMode(profile.ageMode);
   const isChildSafe = AGE_MODES[effMode].isUnder13;
   const copy = getCopyDeck(profile.language);
+  const ui = getUiStrings(profile.language);
 
   const loadCloudSocial = async () => {
     if (!cloudUid || isChildSafe) return;
@@ -512,7 +528,7 @@ export const FriendsScreen: React.FC<{
             </div>
             <div>
               <h1 className="text-lg font-display font-bold text-[var(--kq-text)]">
-                Safe Explorer Mode Active
+                {ui.safeModeActiveTitle}
               </h1>
               <p className="text-xs text-[var(--kq-muted)]">
                 Protected learning space for ages under 13
@@ -1365,79 +1381,94 @@ export const FriendsScreen: React.FC<{
             <h1 className="text-lg sm:text-xl font-bold text-[var(--kq-text)]">
               <span className="emoji-3d mr-1">🎁</span> {copy.inviteFriend}
             </h1>
-            <span className="text-xs font-semibold text-[var(--kq-muted)]">+15 Sparks each</span>
+            <span className="text-xs font-semibold text-[var(--kq-muted)]">{ui.eachBonusSparks}</span>
           </div>
 
           {/* Short Alphanumeric Referral Code Display */}
           <div className="p-4 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-[var(--kq-muted)]">
-                Your Referral Code
+                {ui.referralCodeLabel}
               </span>
               <span className="text-[11px] font-semibold text-[var(--kq-muted)] truncate max-w-[190px]">
                 {inviteUrl.replace(/^https?:\/\//, '')}
               </span>
             </div>
 
-            <div
-              className="flex items-center justify-center gap-1.5 sm:gap-2 py-1"
-              aria-label={`Referral code ${profile.inviteCode}`}
+            <button
+              type="button"
+              onClick={() => {
+                void triggerUnifiedShare(
+                  buildInviteSharePayload({
+                    lang: profile.language,
+                    inviteCode: profile.inviteCode,
+                    isChildSafe,
+                    dialogTitle: ui.shareLinkBtn,
+                  }),
+                  { childSafeCopyValue: profile.inviteCode, key: 'invite-share' }
+                );
+              }}
+              aria-label={`Share referral code ${profile.inviteCode}`}
+              className="group w-full flex flex-col items-center gap-1.5 py-2 rounded-2xl hover:bg-[#6D3DF5]/6 active:scale-[0.99] transition-all cursor-pointer"
             >
-              {profile.inviteCode.split('').map((char, idx) => (
-                <span
-                  key={`${char}-${idx}`}
-                  className="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-[var(--kq-surface)] border border-[#6D3DF5]/30 flex items-center justify-center text-base sm:text-lg font-display font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums"
-                >
-                  {char}
-                </span>
-              ))}
-            </div>
+              <span className="flex items-center justify-center gap-1.5 sm:gap-2">
+                {profile.inviteCode.split('').map((char, idx) => (
+                  <span
+                    key={`${char}-${idx}`}
+                    className="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-[var(--kq-surface)] border border-[#6D3DF5]/35 group-hover:border-[#6D3DF5] group-hover:shadow-sm flex items-center justify-center text-base sm:text-lg font-display font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums transition-all"
+                  >
+                    {char}
+                  </span>
+                ))}
+              </span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#6D3DF5] dark:text-violet-300 opacity-85 group-hover:opacity-100">
+                <Share2 className="w-3 h-3" />
+                {isChildSafe ? ui.tapToCopyCodeLabel : ui.tapCodeToShareLabel}
+              </span>
+            </button>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className={`grid gap-2 ${isChildSafe ? 'grid-cols-2' : 'grid-cols-3'}`}>
+              <button
+                type="button"
+                onClick={() => void copyUnified(profile.inviteCode, 'invite-code')}
+                className="min-h-[42px] px-2.5 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-[var(--kq-text)] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                {copiedCodeOnly ? <Check className="w-4 h-4 text-teal-500" /> : <Copy className="w-4 h-4" />}
+                <span className="truncate">{copiedCodeOnly ? ui.copiedLabel : ui.copyCodeBtn}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
-                  void copyTextSafely(profile.inviteCode);
-                  setCopiedCodeOnly(true);
-                  setTimeout(() => setCopiedCodeOnly(false), 1800);
+                  void triggerUnifiedShare(
+                    buildInviteSharePayload({
+                      lang: profile.language,
+                      inviteCode: profile.inviteCode,
+                      isChildSafe,
+                      dialogTitle: ui.shareLinkBtn,
+                    }),
+                    { childSafeCopyValue: profile.inviteCode, key: 'invite-share' }
+                  );
                 }}
-                className="min-h-[42px] px-3 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-[var(--kq-text)] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
-              >
-                {copiedCodeOnly ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
-                {copiedCodeOnly ? copy.copiedLabel : 'Copy Code'}
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  const shareText = `Train your mind with me on KnowIQ! Open the link and use my referral code ${profile.inviteCode} for +15 Welcome Sparks:`;
-                  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-                    try {
-                      await navigator.share({
-                        title: 'Join me on KnowIQ',
-                        text: shareText,
-                        url: inviteUrl,
-                      });
-                      setCopiedInvite(true);
-                      setTimeout(() => setCopiedInvite(false), 1800);
-                      return;
-                    } catch {
-                      // Fall back to copying invite link
-                    }
-                  }
-                  void copyTextSafely(`${shareText} ${inviteUrl}`);
-                  setCopiedInvite(true);
-                  setTimeout(() => setCopiedInvite(false), 1800);
-                }}
-                className="min-h-[42px] px-3 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                className="min-h-[42px] px-2.5 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 {copiedInvite ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
-                {copiedInvite ? 'Link Copied' : 'Share Link'}
+                <span className="truncate">{copiedInvite ? ui.linkCopied : ui.shareLinkBtn}</span>
               </button>
+              {!isChildSafe && (
+                <a
+                  href={buildWhatsAppShareUrl(
+                    `${buildInviteShareText(profile.language, profile.inviteCode)} ${inviteUrl}`
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[42px] px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <span className="truncate">{ui.whatsappBtn}</span>
+                </a>
+              )}
             </div>
             <p className="text-[11px] text-[var(--kq-muted)] text-center">
-              Friends using{' '}
-              <span className="font-bold text-[var(--kq-text)]">{profile.inviteCode}</span> get
-              +15 Sparks on first start.
+              {ui.inviteEarnHint}
             </p>
           </div>
 
@@ -1505,7 +1536,7 @@ export const FriendsScreen: React.FC<{
             <div>
               <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] flex items-center gap-2">
                 <Swords className="w-5 h-5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-                Quick Arena Match
+                {ui.quickArenaMatchTitle}
               </h2>
               <p className="text-xs text-[var(--kq-muted)] mt-0.5">
                 Skill-matched timed duel · Works online or offline
@@ -1711,6 +1742,11 @@ export const FriendsScreen: React.FC<{
           })}
         </div>
       </section>
+      <ShareAnywhereModal
+        payload={shareDrawerPayload}
+        language={profile.language}
+        onClose={closeShareDrawer}
+      />
     </div>
   );
 };

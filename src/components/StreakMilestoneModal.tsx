@@ -1,7 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Award, Check, Copy, ExternalLink, Share2, Shield, Sparkles, X } from 'lucide-react';
+import { AppLanguage } from '../types/knowiq';
+import { getUiStrings } from '../data/uiStrings';
 import { StreakMilestoneSpec, buildMilestoneShareText } from '../engine/streakMilestones';
-import { copyTextSafely } from '../utils/clipboard';
+import { buildInviteUrl, buildWhatsAppShareUrl } from '../utils/shareLoop';
+import { useUnifiedShare } from '../hooks/useUnifiedShare';
+import { ShareAnywhereModal } from './ShareAnywhereModal';
 import { StreakFlame } from './StreakFlame';
 
 export const StreakMilestoneModal: React.FC<{
@@ -9,6 +13,7 @@ export const StreakMilestoneModal: React.FC<{
   freezeGranted: boolean;
   inviteCode: string;
   skillIndex?: number;
+  language?: AppLanguage;
   isChildSafe?: boolean;
   onClose: () => void;
 }> = ({
@@ -16,10 +21,13 @@ export const StreakMilestoneModal: React.FC<{
   freezeGranted,
   inviteCode,
   skillIndex,
+  language = 'en',
   isChildSafe = false,
   onClose,
 }) => {
-  const [copied, setCopied] = useState(false);
+  const ui = getUiStrings(language);
+  const { shareDrawerPayload, feedback, share, copy, closeShareDrawer } = useUnifiedShare(2200);
+  const copied = feedback === 'copied';
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -35,41 +43,24 @@ export const StreakMilestoneModal: React.FC<{
   }, [onClose]);
 
   const shareText = buildMilestoneShareText(milestone, inviteCode, skillIndex);
-  const inviteUrl =
-    typeof window !== 'undefined' && inviteCode
-      ? `${window.location.origin}/invite/${inviteCode}`
-      : inviteCode
-        ? `https://knowiq.app/invite/${inviteCode}`
-        : 'https://knowiq.app';
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${inviteUrl}`)}`;
+  const inviteUrl = buildInviteUrl(inviteCode);
+  const whatsappUrl = buildWhatsAppShareUrl(`${shareText} ${inviteUrl}`);
 
-  const handleCopy = async () => {
-    await copyTextSafely(`${shareText} ${inviteUrl}`);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2200);
-  };
-
-  const handleNativeShare = async () => {
-    if (!isChildSafe && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title: `${milestone.days}-Day KnowIQ Streak`,
-          text: shareText,
-          url: inviteUrl,
-        });
-        return;
-      } catch {
-        // User cancelled or browser rejected — fall through to copy
-      }
-    }
-    await handleCopy();
-  };
+  const handleShare = () =>
+    share({
+      title: `${milestone.days}-Day KnowIQ Streak`,
+      text: shareText,
+      url: inviteUrl,
+      inviteCode,
+      dialogTitle: ui.shareYourStreakTitle,
+      isChildSafe,
+    });
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`${milestone.days}-day streak milestone`}
+      aria-label={ui.streakMilestoneLabel.replace('{N}', String(milestone.days))}
       className="kq-modal-backdrop fixed inset-0 z-[9992] flex items-center justify-center bg-slate-950/65 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -86,7 +77,7 @@ export const StreakMilestoneModal: React.FC<{
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close streak milestone"
+          aria-label={ui.dismissLabel}
           className="absolute top-3.5 right-3.5 z-10 w-8 h-8 rounded-full bg-[var(--kq-surface-tint)] text-[var(--kq-muted)] flex items-center justify-center hover:text-[var(--kq-text)]"
         >
           <X className="w-4 h-4" />
@@ -108,7 +99,7 @@ export const StreakMilestoneModal: React.FC<{
             style={{ color: milestone.accentHex }}
           >
             <Award className="w-3.5 h-3.5" />
-            {milestone.days}-Day Streak Milestone
+            {ui.streakMilestoneLabel.replace('{N}', String(milestone.days))}
           </p>
           <h2 className="text-2xl font-display font-bold text-[var(--kq-text)]">{milestone.title}</h2>
           <p className="text-xs sm:text-sm text-[var(--kq-muted)] leading-relaxed">
@@ -122,13 +113,13 @@ export const StreakMilestoneModal: React.FC<{
             <p className="text-base font-display font-bold text-[var(--kq-text)]">
               +{milestone.rewardSparks} Sparks
             </p>
-            <p className="text-[11px] font-medium text-[var(--kq-muted)]">Milestone bonus</p>
+            <p className="text-[11px] font-medium text-[var(--kq-muted)]">{ui.milestoneBonusLabel}</p>
           </div>
           {freezeGranted && (
             <div className="rounded-2xl bg-sky-500/10 border border-sky-500/25 p-3 flex flex-col items-center gap-1">
               <Shield className="w-5 h-5 text-sky-500" />
               <p className="text-base font-display font-bold text-[var(--kq-text)]">+1 Freeze</p>
-              <p className="text-[11px] font-medium text-[var(--kq-muted)]">Streak shield</p>
+              <p className="text-[11px] font-medium text-[var(--kq-muted)]">{ui.streakShieldLabel}</p>
             </div>
           )}
         </div>
@@ -137,29 +128,29 @@ export const StreakMilestoneModal: React.FC<{
           {isChildSafe ? (
             <button
               type="button"
-              onClick={handleCopy}
+              onClick={() => void copy(`${shareText} ${inviteUrl}`)}
               className="kq-btn-secondary w-full min-h-[42px] px-4 text-xs font-bold flex items-center justify-center gap-2"
             >
-              {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-              {copied ? 'Copied!' : 'Copy My Milestone'}
+              {copied ? <Check className="w-4 h-4 text-teal-600 dark:text-teal-400" /> : <Copy className="w-4 h-4" />}
+              {copied ? ui.copiedLabel : ui.copyMyMilestoneBtn}
             </button>
           ) : (
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={handleNativeShare}
+                onClick={() => void handleShare()}
                 className="kq-btn-secondary min-h-[42px] px-3 text-xs font-bold flex items-center justify-center gap-1.5"
               >
-                {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
-                {copied ? 'Copied!' : 'Share'}
+                {copied ? <Check className="w-4 h-4 text-teal-600 dark:text-teal-400" /> : <Share2 className="w-4 h-4" />}
+                {copied ? ui.copiedLabel : ui.shareBtn}
               </button>
               <a
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[42px] px-3 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-emerald-700 transition-colors"
+                className="min-h-[42px] px-3 rounded-xl bg-teal-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-teal-700 transition-colors"
               >
-                WhatsApp
+                {ui.whatsappBtn}
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
@@ -170,10 +161,15 @@ export const StreakMilestoneModal: React.FC<{
             onClick={onClose}
             className="kq-btn-primary w-full min-h-[48px] px-4 text-sm font-bold"
           >
-            Keep Going
+            {ui.keepGoingBtn}
           </button>
         </div>
       </div>
+      <ShareAnywhereModal
+        payload={shareDrawerPayload}
+        language={language}
+        onClose={closeShareDrawer}
+      />
     </div>
   );
 };

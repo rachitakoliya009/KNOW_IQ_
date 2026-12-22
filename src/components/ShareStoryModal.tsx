@@ -2,45 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Check, Copy, Download, ExternalLink, Share2, X } from 'lucide-react';
 import { AppLanguage, AvatarRecipe } from '../types/knowiq';
 import { getCopyDeck } from '../data/i18n';
+import { getUiStrings } from '../data/uiStrings';
 import { getMindRank } from '../engine/gamification';
-import { copyTextSafely } from '../utils/clipboard';
+import { SharePayload, buildInviteUrl, buildShareChannels } from '../utils/shareLoop';
+import { useUnifiedShare } from '../hooks/useUnifiedShare';
+import { ShareAnywhereModal } from './ShareAnywhereModal';
 import { AvatarPortrait } from './AvatarRenderer';
-
-interface SocialPlatform {
-  name: string;
-  buildUrl: (text: string, appUrl: string) => string;
-}
-
-const PLATFORMS: SocialPlatform[] = [
-  {
-    name: 'WhatsApp',
-    buildUrl: (t) => `https://wa.me/?text=${encodeURIComponent(t)}`,
-  },
-  {
-    name: 'X',
-    buildUrl: (t) => `https://twitter.com/intent/tweet?text=${encodeURIComponent(t)}`,
-  },
-  {
-    name: 'LinkedIn',
-    buildUrl: (t) =>
-      `https://www.linkedin.com/feed/?shareActive=true&mini=true&text=${encodeURIComponent(t)}`,
-  },
-  {
-    name: 'Telegram',
-    buildUrl: (t, u) =>
-      `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}`,
-  },
-  {
-    name: 'Facebook',
-    buildUrl: (t, u) =>
-      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}&quote=${encodeURIComponent(t)}`,
-  },
-  {
-    name: 'Reddit',
-    buildUrl: (t, u) =>
-      `https://www.reddit.com/submit?url=${encodeURIComponent(u)}&title=${encodeURIComponent(t)}`,
-  },
-];
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -267,10 +234,12 @@ export const ShareStoryModal: React.FC<{
   onClose,
 }) => {
   const copy = getCopyDeck(language);
+  const ui = getUiStrings(language);
   const mindRank = getMindRank(xp);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
-  const appUrl = typeof window !== 'undefined' ? window.location.origin : 'https://knowiq.app';
+  const { shareDrawerPayload, share, copy: copySharedText, closeShareDrawer } = useUnifiedShare(2600);
+  const appUrl = inviteCode && !isChildSafe ? buildInviteUrl(inviteCode) : 'https://knowiq.app';
 
   const statsBits = [
     iqIndex !== undefined
@@ -304,8 +273,18 @@ export const ShareStoryModal: React.FC<{
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
+  const sharePayload: SharePayload = {
+    title: 'KnowIQ Scorecard',
+    text: shareText,
+    url: appUrl,
+    inviteCode: isChildSafe ? undefined : inviteCode,
+    dialogTitle: copy.myScorecard,
+    isChildSafe,
+  };
+  const socialChannels = buildShareChannels(sharePayload, true);
+
   const copySummary = (platformName?: string) => {
-    void copyTextSafely(shareText);
+    void copySharedText(shareText);
     showNotice(platformName ? `${copy.copiedLabel} (${platformName})` : copy.copiedLabel);
   };
 
@@ -374,7 +353,7 @@ export const ShareStoryModal: React.FC<{
       link.click();
       document.body.removeChild(link);
       setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showNotice('PNG scorecard saved!');
+      showNotice(ui.pngSavedNotice);
     } finally {
       setExporting(false);
     }
@@ -385,26 +364,19 @@ export const ShareStoryModal: React.FC<{
     setExporting(true);
     try {
       const blob = await generatePng();
-      const nav = navigator as Navigator & {
-        canShare?: (data: ShareData) => boolean;
-      };
-      if (blob && typeof nav.share === 'function') {
-        const file = new File([blob], 'knowiq-scorecard.png', { type: 'image/png' });
-        if (typeof nav.canShare === 'function' && nav.canShare({ files: [file] })) {
-          await nav.share({ files: [file], title: 'KnowIQ Scorecard', text: shareText });
-          showNotice('Shared scorecard!');
-          return;
-        }
-        await nav.share({ title: 'KnowIQ Scorecard', text: shareText, url: appUrl });
-        showNotice('Shared scorecard!');
-        return;
+      const files = blob
+        ? [new File([blob], 'knowiq-scorecard.png', { type: 'image/png' })]
+        : undefined;
+      const result = await share(
+        { ...sharePayload, files },
+        { childSafeCopyValue: shareText }
+      );
+      if (result === 'native' || result === 'web') {
+        showNotice(ui.sharedScorecardNotice);
+      } else if (result === 'fallback') {
+        // Unified fallback opens ShareAnywhereModal; also keep PNG download easy
+        void copySharedText(shareText);
       }
-      // Graceful fallback on desktop browsers without Web Share API
-      await handleDownloadPng();
-      void copyTextSafely(shareText);
-      showNotice('PNG saved & text copied!');
-    } catch {
-      // User cancelled native share sheet — stay silent
     } finally {
       setExporting(false);
     }
@@ -508,10 +480,10 @@ export const ShareStoryModal: React.FC<{
               onClick={handleDownloadPng}
               className="w-full min-h-[44px] px-4 rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
             >
-              <Download className="w-4 h-4" /> Save Offline PNG Keepsake
+              <Download className="w-4 h-4" /> {ui.saveOfflinePngBtn}
             </button>
             <p className="text-[11px] text-[var(--kq-muted)] text-center leading-relaxed">
-              Safe Explorer Mode hides external social links and invite codes for learners under 13.
+              {ui.safeModeShareNote}
             </p>
           </div>
         ) : (
@@ -520,33 +492,33 @@ export const ShareStoryModal: React.FC<{
               <button
                 disabled={exporting}
                 onClick={handleDownloadPng}
-                className="min-h-[44px] px-3 rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
+                className="min-h-[44px] px-3 rounded-2xl bg-[var(--kq-accent)] hover:opacity-95 disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
               >
-                <Download className="w-4 h-4" /> Save PNG Card
+                <Download className="w-4 h-4" /> {ui.savePngBtn}
               </button>
               <button
                 disabled={exporting}
-                onClick={handleNativeShare}
-                className="min-h-[44px] px-3 rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
+                onClick={() => void handleNativeShare()}
+                className="min-h-[44px] px-3 rounded-2xl bg-[var(--kq-accent)] hover:opacity-95 disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
               >
-                <Share2 className="w-4 h-4" /> Share Image
+                <Share2 className="w-4 h-4" /> {ui.shareImageBtn}
               </button>
             </div>
 
             {statusNotice && (
-              <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 text-center">
+              <p className="text-xs font-bold text-teal-600 dark:text-teal-400 text-center">
                 {statusNotice}
               </p>
             )}
 
             <div className="flex items-center justify-between gap-2 pt-1">
-              <p className="text-xs font-bold text-[var(--kq-muted)]">Share link &amp; text</p>
+              <p className="text-xs font-bold text-[var(--kq-muted)]">{ui.shareLinkTextLabel}</p>
               <button
                 onClick={() => copySummary()}
                 className="px-3 py-1.5 rounded-lg bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1"
               >
                 {statusNotice ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  <Check className="w-3.5 h-3.5 text-teal-500" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
@@ -555,16 +527,16 @@ export const ShareStoryModal: React.FC<{
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              {PLATFORMS.map((p) => (
+              {socialChannels.map((ch) => (
                 <a
-                  key={p.name}
-                  href={p.buildUrl(shareText, appUrl)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => copySummary(p.name)}
-                  className="min-h-[40px] px-3 py-2 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-xs font-bold text-[var(--kq-text)] flex items-center justify-between transition-colors"
+                  key={ch.id}
+                  href={ch.href}
+                  target={ch.isExternal ? '_blank' : undefined}
+                  rel={ch.isExternal ? 'noopener noreferrer' : undefined}
+                  onClick={() => copySummary(ch.label)}
+                  className="min-h-[40px] px-3 py-2 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[var(--kq-accent)] text-xs font-bold text-[var(--kq-text)] flex items-center justify-between transition-colors"
                 >
-                  <span className="truncate">{p.name}</span>
+                  <span className="truncate">{ch.label}</span>
                   <ExternalLink className="w-3.5 h-3.5 text-[var(--kq-muted)] shrink-0" />
                 </a>
               ))}
@@ -573,18 +545,23 @@ export const ShareStoryModal: React.FC<{
         )}
 
         {isChildSafe && statusNotice && (
-          <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 text-center">
+          <p className="text-xs font-bold text-teal-600 dark:text-teal-400 text-center">
             {statusNotice}
           </p>
         )}
 
         <button
           onClick={onClose}
-          className="w-full min-h-[42px] rounded-xl text-xs sm:text-sm font-bold text-[#6D3DF5] dark:text-violet-300 hover:bg-[var(--kq-surface-tint)]"
+          className="w-full min-h-[42px] rounded-xl text-xs sm:text-sm font-bold text-[var(--kq-accent-ink)] hover:bg-[var(--kq-surface-tint)]"
         >
           {copy.closeLabel}
         </button>
       </div>
+      <ShareAnywhereModal
+        payload={shareDrawerPayload}
+        language={language}
+        onClose={closeShareDrawer}
+      />
     </div>
   );
 };

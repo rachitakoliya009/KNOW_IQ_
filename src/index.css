@@ -15,32 +15,75 @@
   font-display: swap;
 }
 
-:root {
-  /* 60-30-10 Minimal Brand Palette harmonized with the KnowIQ Mascot Logo */
-  --kq-accent: #6D3DF5;
-  --kq-accent-hover: #5E2FE0;
-  --kq-accent-ledge: #5223C9;
-  --kq-accent-soft: #F2EDFE;
-  --kq-accent-ink: #5B2FD6;
+@theme {
+  /* Calm-Focus Semantic Palette Harmonization (replaces harsh neon greens/reds globally) */
+  --color-emerald-50: #F0FDFA;
+  --color-emerald-100: #CCFBF1;
+  --color-emerald-200: #99F6E4;
+  --color-emerald-300: #5EEAD4;
+  --color-emerald-400: #2DD4BF;
+  --color-emerald-500: #14B8A6;
+  --color-emerald-600: #0D9488;
+  --color-emerald-700: #0F766E;
+  --color-emerald-800: #115E59;
+  --color-emerald-900: #134E4A;
 
-  /* Semantic Accents (functional meaning only) */
+  --color-green-50: #F0FDFA;
+  --color-green-100: #CCFBF1;
+  --color-green-200: #99F6E4;
+  --color-green-300: #5EEAD4;
+  --color-green-400: #2DD4BF;
+  --color-green-500: #14B8A6;
+  --color-green-600: #0D9488;
+  --color-green-700: #0F766E;
+
+  --color-red-50: #FFF1F3;
+  --color-red-100: #FFE4E8;
+  --color-red-200: #FECDD6;
+  --color-red-300: #FDA4B4;
+  --color-red-400: #FB7185;
+  --color-red-500: #F43F5E;
+  --color-red-600: #E11D48;
+  --color-red-700: #BE123C;
+}
+
+:root {
+  /* 60-30-10 Calm-Focus Brand Palette (low fatigue, relaxed alertness, clear reward cues) */
+  --kq-accent: #5B3CF5;
+  --kq-accent-hover: #4E30E0;
+  --kq-accent-ledge: #4225C4;
+  --kq-accent-soft: #EFEAFE;
+  --kq-accent-ink: #4D2FE0;
+
+  /* 10% Purposeful Flow Accents (always paired with icons for color-blind safety) */
+  --kq-teal: #0D9488;
+  --kq-teal-ledge: #0F766E;
+  --kq-teal-soft: #E6F7F5;
+  --kq-teal-ink: #0F766E;
+
   --kq-amber: #D97706;
   --kq-amber-ledge: #B45309;
-  --kq-coral: #DC2626;
-  --kq-coral-ledge: #B91C1C;
+  --kq-amber-soft: #FEF5E6;
+  --kq-amber-ink: #B45309;
+
+  --kq-coral: #E11D48;
+  --kq-coral-ledge: #BE123C;
+  --kq-coral-soft: #FFF1F3;
+  --kq-coral-ink: #BE123C;
+
   --kq-cobalt: #2563EB;
-  --kq-forest: #16A34A;
-  --kq-forest-ledge: #15803D;
+  --kq-forest: #0D9488;
+  --kq-forest-ledge: #0F766E;
 
   /* Legacy alias mappings */
-  --kq-violet: #6D3DF5;
-  --kq-violet-deep: #5223C9;
-  --kq-night: #111318;
-  --kq-lime: #6D3DF5;
-  --kq-lime-pale: #F2EDFE;
-  --kq-orchid: #8B5CF6;
-  --kq-lavender: #F2F3F7;
-  --kq-cream: #F9F9FB;
+  --kq-violet: #5B3CF5;
+  --kq-violet-deep: #4225C4;
+  --kq-night: #161822;
+  --kq-lime: #5B3CF5;
+  --kq-lime-pale: #EFEAFE;
+  --kq-orchid: #7F63FF;
+  --kq-lavender: #EFEEF6;
+  --kq-cream: #F6F5FB;
 
   /* Golden Ratio (φ = 1.61803398875) Proportion & Fibonacci Spacing System */
   --phi: 1.61803398875;
@@ -77,29 +120,47 @@
   --kq-dur-med: 242ms;
   --kq-dur-slow: 392ms;
 
-  /* Light Mode — 60% Crisp Gallery Neutral */
-  --kq-bg: #F9F9FB;
-  --kq-surface: #FFFFFF;
-  --kq-surface-tint: #F1F2F6;
-  --kq-text: #111318;
-  --kq-muted: #5F6673;
-  --kq-border: #E5E7EE;
+  /* Light Mode — 60% Soft Warm-Paper Alabaster (reduces glare & visual fatigue) */
+  --kq-bg: #F6F5FB;
+  --kq-surface: #FCFDFE;
+  --kq-surface-tint: #EFEEF6;
+  --kq-text: #161822;
+  --kq-muted: #585F72;
+  --kq-border: #E0E0EC;
 }
 
-/* Dark Mode — 60% Deep Obsidian Slate (Linear/Arc restraint) */
+/* Dark Mode — 60% Deep Indigo-Slate (calm focus, zero pure-black contrast strain) */
 .dark {
-  --kq-accent: #7C52F7;
-  --kq-accent-hover: #8E69FA;
-  --kq-accent-ledge: #5C32D6;
-  --kq-accent-soft: rgba(124, 82, 247, 0.16);
-  --kq-accent-ink: #B49BFE;
+  --kq-accent: #7F63FF;
+  --kq-accent-hover: #917AFF;
+  --kq-accent-ledge: #5D3FE0;
+  --kq-accent-soft: rgba(127, 99, 255, 0.16);
+  --kq-accent-ink: #BFB0FF;
 
-  --kq-bg: #0E1015;
-  --kq-surface: #161820;
-  --kq-surface-tint: #1F222C;
-  --kq-text: #F4F5F8;
-  --kq-muted: #98A0B0;
-  --kq-border: #262A36;
+  --kq-teal: #2DD4BF;
+  --kq-teal-ledge: #0D9488;
+  --kq-teal-soft: rgba(45, 212, 191, 0.14);
+  --kq-teal-ink: #5EEAD4;
+
+  --kq-amber: #F59E0B;
+  --kq-amber-ledge: #D97706;
+  --kq-amber-soft: rgba(245, 158, 11, 0.15);
+  --kq-amber-ink: #FCD34D;
+
+  --kq-coral: #FB7185;
+  --kq-coral-ledge: #E11D48;
+  --kq-coral-soft: rgba(251, 113, 133, 0.14);
+  --kq-coral-ink: #FDA4B4;
+
+  --kq-forest: #2DD4BF;
+  --kq-forest-ledge: #0D9488;
+
+  --kq-bg: #0B0E17;
+  --kq-surface: #131726;
+  --kq-surface-tint: #1B2135;
+  --kq-text: #F2F4FA;
+  --kq-muted: #98A1B8;
+  --kq-border: #242B42;
 }
 
 /* Optional High-Contrast Accessibility Mode (WCAG AAA contrast boost) */
@@ -321,13 +382,58 @@ p {
 }
 
 .dark .kq-btn-primary {
-  background-color: #6D3DF5;
-  border-bottom-color: #4D22BF;
+  background-color: var(--kq-accent);
+  border-bottom-color: var(--kq-accent-ledge);
   color: #FFFFFF;
 }
 
 .dark .kq-btn-primary:hover:not(:disabled) {
-  background-color: #7C52F7;
+  background-color: var(--kq-accent-hover);
+}
+
+/* Calm-Focus Semantic Feedback & Mastery Surfaces */
+.kq-feedback-correct {
+  background-color: var(--kq-teal-soft);
+  border-color: color-mix(in srgb, var(--kq-teal) 36%, transparent);
+}
+
+.kq-feedback-error {
+  background-color: var(--kq-coral-soft);
+  border-color: color-mix(in srgb, var(--kq-coral) 34%, transparent);
+}
+
+.kq-badge-mastery {
+  background-color: var(--kq-teal-soft);
+  color: var(--kq-teal-ink);
+  border: 1px solid color-mix(in srgb, var(--kq-teal) 28%, transparent);
+}
+
+.kq-badge-reward {
+  background-color: var(--kq-amber-soft);
+  color: var(--kq-amber-ink);
+  border: 1px solid color-mix(in srgb, var(--kq-amber) 30%, transparent);
+}
+
+.kq-btn-mastery {
+  background-color: var(--kq-teal);
+  color: #FFFFFF;
+  border-radius: 0.75rem;
+  border-bottom: 3px solid var(--kq-teal-ledge);
+  font-weight: 600;
+  min-height: 44px;
+  transition:
+    transform 100ms var(--kq-ease-out),
+    background-color 160ms var(--kq-ease-soft),
+    border-bottom-width 100ms var(--kq-ease-out);
+}
+
+.kq-btn-mastery:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.kq-btn-mastery:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
 }
 
 .kq-btn-secondary {

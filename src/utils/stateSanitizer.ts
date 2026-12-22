@@ -393,6 +393,10 @@ export function sanitizePersistedState(
       soundEnabled:
         typeof rawProfile.soundEnabled === 'boolean' ? rawProfile.soundEnabled : true,
       voiceGuideEnabled: Boolean(rawProfile.voiceGuideEnabled),
+      showSecondaryEnglish:
+        typeof rawProfile.showSecondaryEnglish === 'boolean'
+          ? rawProfile.showSecondaryEnglish
+          : true,
       textScale,
       reducedMotion: Boolean(rawProfile.reducedMotion),
       highContrast: Boolean(rawProfile.highContrast),

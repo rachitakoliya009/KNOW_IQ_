@@ -68,8 +68,9 @@ import {
   getWorldExplorerCount,
 } from '../engine/syntheticCommunity';
 import { playFeedbackSound } from '../utils/feedbackAudio';
-import { formatCountdown } from './SessionScreen';
+import { formatCountdown } from '../utils/formatCountdown';
 import { getCopyDeck } from '../data/i18n';
+import { getUiStrings } from '../data/uiStrings';
 
 const WEEK_DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -158,6 +159,7 @@ export const WorldMapScreen: React.FC<{
   onTogglePinWidget,
 }) => {
   const copy = getCopyDeck(language);
+  const ui = getUiStrings(language);
   const [hubTab, setHubTab] = useState<'streak' | 'quests' | 'vault'>('streak');
   const [showWorldGames, setShowWorldGames] = useState(false);
   const [showSwitchModal, setShowSwitchModal] = useState(false);
@@ -992,18 +994,18 @@ export const WorldMapScreen: React.FC<{
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h2 className="text-base font-bold text-[var(--kq-text)] truncate">
-                        Today&apos;s 3-Min Workout
+                        {ui.todayWorkoutTitle}
                       </h2>
                       {dailyWorkoutDoneToday && (
                         <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 shrink-0">
-                          Done
+                          {ui.doneLabel}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-[var(--kq-muted)] truncate mt-0.5">
                       {weakestAreaTitle
-                        ? `Focus: ${weakestAreaTitle} · 2–3 min`
-                        : 'Quick interactive sprint · 2–3 min'}
+                        ? `${ui.focusPrefix}: ${weakestAreaTitle} · 2–3 min`
+                        : ui.quickSprintSubtitle}
                     </p>
                   </div>
                 </div>
@@ -1014,7 +1016,7 @@ export const WorldMapScreen: React.FC<{
                 className="kq-btn-primary w-full px-4 text-sm flex items-center justify-center gap-2"
               >
                 <Play className="w-4 h-4 fill-current" />
-                {dailyWorkoutDoneToday ? 'Play Again' : 'Start Workout'}
+                {dailyWorkoutDoneToday ? ui.playAgain : ui.startWorkout}
               </button>
               {dailyWorkoutDoneToday && !isChildSafe && onWatchAdForSparks && rewardedAdsRemaining > 0 && (
                 <button
@@ -1031,45 +1033,11 @@ export const WorldMapScreen: React.FC<{
                   className="kq-btn-secondary w-full min-h-[40px] px-3 text-xs font-bold flex items-center justify-center gap-1.5 text-[var(--kq-accent-ink)] disabled:opacity-50"
                 >
                   <PlayCircle className="w-4 h-4 shrink-0" />
-                  <span>Watch 5s Ad · +10 Bonus Sparks</span>
+                  <span>{ui.watchBonusAd}</span>
                 </button>
               )}
             </section>
           )}
-
-          {/* Signature Daily Mind-Opener — 1 fresh everyday aha twist under 14 words */}
-          {onStartDailyMindOpener && (() => {
-            const todayKey = getLocalDateKey();
-            const dailyMo = buildDailyMindOpener(todayKey, language);
-            const moDoneToday = streak.dailyMindOpenerCompletedDate === todayKey;
-            return (
-              <section className="kq-card p-4 sm:p-5 space-y-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-[var(--kq-accent-ink)]">
-                      Daily Mind-Opener ✨ · #{dailyMo.puzzleNumber}
-                    </p>
-                    <h2 className="text-sm sm:text-base font-bold text-[var(--kq-text)] leading-snug mt-0.5">
-                      {dailyMo.question.stem}
-                    </h2>
-                  </div>
-                  {moDoneToday && (
-                    <span className="w-6 h-6 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={onStartDailyMindOpener}
-                  className="kq-btn-secondary w-full min-h-[40px] px-4 text-xs sm:text-sm flex items-center justify-center gap-1.5"
-                >
-                  {moDoneToday ? 'Replay Twist' : 'Solve Twist'}
-                  <ChevronRight className="w-4 h-4 shrink-0" />
-                </button>
-              </section>
-            );
-          })()}
 
           {/* Gentle Evening Streak Reminder (only when reminders enabled, today untouched, late day) */}
           {showEveningReminder && streak.todayTasksCompleted === 0 && (
@@ -1078,12 +1046,12 @@ export const WorldMapScreen: React.FC<{
                 <Bell className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[var(--kq-text)]">
-                    Quick evening round?
+                    {ui.quickEveningRound}
                   </p>
                   <p className="text-[11px] text-[var(--kq-muted)] truncate">
                     {streak.currentStreak >= 2
-                      ? `2 minutes keeps your ${streak.currentStreak}-day streak alive.`
-                      : '2 minutes today builds your streak & earns Sparks.'}
+                      ? `${streak.currentStreak}d · ${ui.eveningReminderDefault}`
+                      : ui.eveningReminderDefault}
                   </p>
                 </div>
               </div>
@@ -1093,13 +1061,13 @@ export const WorldMapScreen: React.FC<{
                   onClick={handleDirectStart}
                   className="kq-btn-primary px-3 py-1.5 text-xs min-h-[34px] whitespace-nowrap"
                 >
-                  Start
+                  {ui.startShort}
                 </button>
                 {onDismissEveningReminder && (
                   <button
                     type="button"
                     onClick={onDismissEveningReminder}
-                    aria-label="Dismiss reminder"
+                    aria-label={ui.dismissLabel}
                     className="w-8 h-8 rounded-full text-[var(--kq-muted)] flex items-center justify-center hover:text-[var(--kq-text)]"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1219,7 +1187,7 @@ export const WorldMapScreen: React.FC<{
                   onClick={onStartDailySpecial}
                   className="kq-btn-secondary w-full min-h-[38px] text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
-                  Play Daily Puzzle <ChevronRight className="w-3.5 h-3.5" />
+                  {ui.playDailyPuzzleBtn} <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
@@ -1378,7 +1346,7 @@ export const WorldMapScreen: React.FC<{
                         <div className="flex items-center justify-between text-xs gap-2">
                           <span className="font-medium text-[var(--kq-text)] flex items-center gap-1.5 truncate">
                             <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                            Next: {nextMs.milestone.days}-day {nextMs.milestone.title}
+                            {ui.nextMilestonePrefix}: {nextMs.milestone.days}-day {nextMs.milestone.title}
                           </span>
                           <span className="text-[var(--kq-muted)] tabular-nums shrink-0">
                             {nextMs.daysRemaining}d · +{nextMs.milestone.rewardSparks} Sparks
@@ -1700,58 +1668,98 @@ export const WorldMapScreen: React.FC<{
             </div>
           </section>
 
-          {/* Spatial Explorer Lab Card — Calm charcoal surface */}
-          {onStart3DMindLab && (
-            <section className="rounded-2xl bg-[#111318] dark:bg-[#161820] border border-[#262A36] text-white p-4 sm:p-[var(--phi-space-lg)] space-y-3.5">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-violet-500/15 text-violet-300 flex items-center justify-center shrink-0">
-                  <Box className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-base font-bold leading-tight">
-                    🧩 Spatial Explorer Lab
-                  </h3>
-                  <p className="text-xs text-slate-300 leading-relaxed mt-0.5">
-                    Rotate builds · Match views · Recall objects
-                  </p>
-                </div>
+          {/* Calm Unified More Practice & Benchmark Card */}
+          {(onStartDailyMindOpener || onStart3DMindLab || onStartAssessment) && (
+            <section className="kq-card overflow-hidden">
+              <div className="px-4 py-3 border-b border-[var(--kq-border)]">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--kq-muted)]">
+                  {ui.morePracticeTitle}
+                </h2>
+                <p className="text-[11px] text-[var(--kq-muted)] mt-0.5">
+                  {ui.morePracticeSubtitle}
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={onStart3DMindLab}
-                className="kq-btn-primary w-full px-4 text-sm flex items-center justify-center gap-2"
-              >
-                <Play className="w-4 h-4 fill-current" /> Play Spatial Lab
-              </button>
-            </section>
-          )}
+              <div className="divide-y divide-[var(--kq-border)]">
+                {onStartDailyMindOpener && (() => {
+                  const todayKey = getLocalDateKey();
+                  const dailyMo = buildDailyMindOpener(todayKey, language);
+                  const moDoneToday = streak.dailyMindOpenerCompletedDate === todayKey;
+                  return (
+                    <div className="px-4 py-3 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
+                          {moDoneToday ? <Check className="w-4 h-4 stroke-[2.5]" /> : <Lightbulb className="w-4 h-4" />}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[var(--kq-text)] truncate">
+                            {ui.dailyMindOpenerTitle} #{dailyMo.puzzleNumber}
+                          </p>
+                          <p className="text-[11px] text-[var(--kq-muted)] truncate">
+                            {dailyMo.question.stem}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={onStartDailyMindOpener}
+                        className="kq-btn-secondary px-3 min-h-[34px] text-xs font-bold shrink-0"
+                      >
+                        {moDoneToday ? ui.replayTwist : ui.solveTwist}
+                      </button>
+                    </div>
+                  );
+                })()}
 
-          {/* 12-Domain Assessment Card — Benchmark mode tucked cleanly below daily training tools */}
-          {onStartAssessment && (
-            <section className="kq-card p-4 sm:p-5 space-y-3.5">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[var(--kq-surface-tint)] text-[var(--kq-text)] flex items-center justify-center shrink-0">
-                  <Target className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--kq-muted)]">
-                    Assessment Mode
-                  </p>
-                  <h2 className="text-base font-bold text-[var(--kq-text)] leading-tight">
-                    12-Domain Assessment
-                  </h2>
-                  <p className="text-xs text-[var(--kq-muted)] mt-0.5">
-                    12 tasks · Timed · No hints
-                  </p>
-                </div>
+                {onStart3DMindLab && (
+                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-violet-500/12 text-[#6D3DF5] dark:text-violet-300 flex items-center justify-center shrink-0">
+                        <Box className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[var(--kq-text)] truncate">
+                          {ui.spatialLabTitle}
+                        </p>
+                        <p className="text-[11px] text-[var(--kq-muted)] truncate">
+                          {ui.spatialLabDesc}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onStart3DMindLab}
+                      className="kq-btn-secondary px-3 min-h-[34px] text-xs font-bold shrink-0"
+                    >
+                      {ui.playSpatialLab}
+                    </button>
+                  </div>
+                )}
+
+                {onStartAssessment && (
+                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-[var(--kq-surface-tint)] text-[var(--kq-text)] flex items-center justify-center shrink-0">
+                        <Target className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[var(--kq-text)] truncate">
+                          {ui.assessmentTitle}
+                        </p>
+                        <p className="text-[11px] text-[var(--kq-muted)] truncate">
+                          {ui.assessmentDesc}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onStartAssessment}
+                      className="kq-btn-ink px-3 min-h-[34px] text-xs font-bold shrink-0"
+                    >
+                      {ui.startAssessment}
+                    </button>
+                  </div>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={onStartAssessment}
-                className="kq-btn-ink w-full px-4 text-sm flex items-center justify-center gap-2"
-              >
-                <Play className="w-4 h-4 fill-current" /> Start Assessment
-              </button>
             </section>
           )}
         </div>
@@ -1800,7 +1808,7 @@ export const WorldMapScreen: React.FC<{
                         Explore Worlds &amp; Units
                       </h2>
                       <p className="text-xs text-[var(--kq-muted)] truncate tabular-nums">
-                        Active: W{currentChapter.spec.number} · {currentChapter.spec.title} ({overallPct}% complete)
+                        {copy.activeLabel}: W{currentChapter.spec.number} · {currentChapter.spec.title} ({overallPct}% complete)
                       </p>
                     </div>
                     <button
@@ -1891,7 +1899,7 @@ export const WorldMapScreen: React.FC<{
                                   </p>
                                   {isSelected ? (
                                     <span className="text-[11px] font-medium text-[var(--kq-accent-ink)] shrink-0">
-                                      Active
+                                      {copy.activeLabel}
                                     </span>
                                   ) : !worldUnlocked ? (
                                     <Lock className="w-3.5 h-3.5 text-[var(--kq-muted)] shrink-0" />

@@ -38,6 +38,11 @@ import {
   ResourceTimerState,
 } from '../types/knowiq';
 import { getCopyDeck } from '../data/i18n';
+import { getUiStrings } from '../data/uiStrings';
+import { resolveQuestionDisplayCopy } from '../data/simpleEnglish';
+import { buildChallengeShareText, buildInviteUrl } from '../utils/shareLoop';
+import { useUnifiedShare } from '../hooks/useUnifiedShare';
+import { ShareAnywhereModal } from '../components/ShareAnywhereModal';
 import { QuoMascot, QuoSpeechBubble } from '../components/QuoMascot';
 import { AvatarPortrait } from '../components/AvatarRenderer';
 import { QuestionAnswerState, QuestionInteractiveArea } from '../components/QuestionVisuals';
@@ -57,6 +62,9 @@ import { playFeedbackSound } from '../utils/feedbackAudio';
 import { copyTextSafely } from '../utils/clipboard';
 import { SpeakButton } from '../components/SpeakButton';
 import { speakText, stopSpeaking } from '../utils/speech';
+import { formatCountdown, formatDurationShort } from '../utils/formatCountdown';
+
+export { formatCountdown, formatDurationShort };
 
 export interface QuestionAttemptOutcome {
   item: QuestionItem;
@@ -94,22 +102,6 @@ const EMPTY_ANSWER: QuestionAnswerState = {
   selectedGroupIndices: [],
 };
 
-export function formatCountdown(targetMs: number | null, nowMs: number): string {
-  if (!targetMs || targetMs <= nowMs) return 'Ready';
-  const diffSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
-  const h = Math.floor(diffSec / 3600);
-  const m = Math.floor((diffSec % 3600) / 60);
-  const s = diffSec % 60;
-  return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
-}
-
-export function formatDurationShort(ms: number): string {
-  const sec = Math.max(1, Math.round(ms / 1000));
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return m > 0 ? `${m}m ${s}s` : `${s}s`;
-}
-
 export const SessionScreen: React.FC<{
   config: ActiveSessionConfig;
   language: AppLanguage;
@@ -127,6 +119,7 @@ export const SessionScreen: React.FC<{
   onToggleSound?: () => void;
   voiceGuideEnabled?: boolean;
   onToggleVoiceGuide?: () => void;
+  showSecondaryEnglish?: boolean;
   isChildSafe?: boolean;
   reducedMotion?: boolean;
   resources: ResourceTimerState;
@@ -165,6 +158,7 @@ export const SessionScreen: React.FC<{
   onToggleSound,
   voiceGuideEnabled = false,
   onToggleVoiceGuide,
+  showSecondaryEnglish = true,
   isChildSafe = false,
   reducedMotion = false,
   resources,
@@ -188,6 +182,14 @@ export const SessionScreen: React.FC<{
   onToggleTimedPractice,
 }) => {
   const copy = getCopyDeck(language);
+  const ui = getUiStrings(language);
+  const {
+    shareDrawerPayload,
+    copiedKey,
+    share: triggerUnifiedShare,
+    closeShareDrawer,
+  } = useUnifiedShare(2000);
+  const challengeCopied = copiedKey === 'session-challenge';
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState<QuestionAnswerState>(EMPTY_ANSWER);
   const [hintsShown, setHintsShown] = useState(0);
@@ -859,6 +861,11 @@ export const SessionScreen: React.FC<{
     return (
       <div className="min-h-[100dvh] bg-[var(--kq-bg)] flex items-center justify-center p-3 sm:p-4 relative">
         <FireworksCanvas active={!reducedMotion} />
+        <ShareAnywhereModal
+          payload={shareDrawerPayload}
+          language={language}
+          onClose={closeShareDrawer}
+        />
         {showShareModal && (
           <ShareStoryModal
             nickname={nickname}
@@ -1154,7 +1161,7 @@ export const SessionScreen: React.FC<{
                 {doubledRewardsViaAd && (
                   <div className="px-3.5 py-2 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>2× Sparks &amp; Bonus XP Applied!</span>
+                    <span>{ui.doubleSparksApplied}</span>
                   </div>
                 )}
 
@@ -1163,8 +1170,37 @@ export const SessionScreen: React.FC<{
                     onClick={() => onRetryMissed?.(missedItems, summary)}
                     className="w-full min-h-[44px] rounded-2xl border-2 border-[#6D3DF5]/35 bg-[#6D3DF5]/8 hover:bg-[#6D3DF5]/15 text-[#6D3DF5] dark:text-violet-300 font-bold text-sm flex items-center justify-center gap-2 transition-colors"
                   >
-                    <RotateCcw className="w-4 h-4" /> Retry Missed ({missedItems.length}{' '}
+                    <RotateCcw className="w-4 h-4" /> {ui.retryMissed} ({missedItems.length}{' '}
                     {missedItems.length === 1 ? 'Puzzle' : 'Puzzles'})
+                  </button>
+                )}
+                {!isChildSafe && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const pct = Math.round(
+                        (summary.correctCount / Math.max(1, summary.outcomes.length)) * 100
+                      );
+                      void triggerUnifiedShare(
+                        {
+                          title: 'KnowIQ Challenge',
+                          text: buildChallengeShareText(language, pct, inviteCode),
+                          url: buildInviteUrl(inviteCode),
+                          inviteCode,
+                          dialogTitle: ui.challengeFriend,
+                          isChildSafe,
+                        },
+                        { key: 'session-challenge' }
+                      );
+                    }}
+                    className="w-full min-h-[44px] rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    {challengeCopied ? (
+                      <CheckCircle2 className="w-4 h-4" />
+                    ) : (
+                      <Share2 className="w-4 h-4" />
+                    )}
+                    <span>{challengeCopied ? ui.linkCopied : ui.challengeFriend}</span>
                   </button>
                 )}
                 <div className="flex flex-col sm:flex-row gap-2.5">
@@ -1540,7 +1576,7 @@ export const SessionScreen: React.FC<{
               {(config.worldTitle || config.unitTitle || isAssessmentMode) && (
                 <p className="text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300 truncate">
                   {isAssessmentMode
-                    ? `Standardized Assessment · Domain ${index + 1} of ${config.questions.length}`
+                    ? `${ui.assessmentTitle} · ${index + 1}/${config.questions.length}`
                     : [config.worldTitle, config.unitTitle].filter(Boolean).join(' · ')}
                 </p>
               )}
@@ -1599,25 +1635,48 @@ export const SessionScreen: React.FC<{
               </div>
             )}
 
-            <div className="flex items-start justify-between gap-2.5">
-              <h1 className="flex-1 min-w-0 text-lg sm:text-xl font-display font-bold text-[var(--kq-text)] leading-snug whitespace-pre-line">
-                {question.stem}
-              </h1>
-              <SpeakButton
-                language={language}
-                label="Listen"
-                text={
-                  question.options.length > 0 &&
-                  (question.type === 'MULTIPLE_CHOICE' ||
-                    question.type === 'ODD_ONE_OUT' ||
-                    question.type === 'PICTURE_MATCH')
-                    ? `${question.stem}. Options: ${question.options.join(', ')}`
-                    : question.stem
-                }
-                ariaLabel="Read question aloud"
-                className="mt-0.5"
-              />
-            </div>
+            {(() => {
+              const displayCopy = resolveQuestionDisplayCopy(
+                question,
+                language,
+                showSecondaryEnglish
+              );
+              return (
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex-1 min-w-0 space-y-1">
+                    <h1 className="text-lg sm:text-xl font-display font-bold text-[var(--kq-text)] leading-snug whitespace-pre-line">
+                      {displayCopy.primaryStem}
+                    </h1>
+                    {displayCopy.secondaryEnglishStem && (
+                      <p
+                        lang="en"
+                        dir="ltr"
+                        className="text-xs font-medium text-[var(--kq-muted)] leading-snug"
+                      >
+                        <span className="font-bold uppercase tracking-wider opacity-80 mr-1.5">
+                          EN
+                        </span>
+                        {displayCopy.secondaryEnglishStem}
+                      </p>
+                    )}
+                  </div>
+                  <SpeakButton
+                    language={language}
+                    label="Listen"
+                    text={
+                      question.options.length > 0 &&
+                      (question.type === 'MULTIPLE_CHOICE' ||
+                        question.type === 'ODD_ONE_OUT' ||
+                        question.type === 'PICTURE_MATCH')
+                        ? `${displayCopy.primaryStem}. Options: ${question.options.join(', ')}`
+                        : displayCopy.primaryStem
+                    }
+                    ariaLabel="Read question aloud"
+                    className="mt-0.5"
+                  />
+                </div>
+              );
+            })()}
 
             {shouldShowDemo && activeDemoKey && (
               <MechanicMicroDemo
@@ -1719,8 +1778,8 @@ export const SessionScreen: React.FC<{
               <div
                 className={`kq-feedback-enter p-3.5 sm:p-4 rounded-2xl border space-y-2.5 ${
                   feedback.correct
-                    ? 'bg-emerald-500/10 border-emerald-500/35'
-                    : 'bg-amber-500/10 border-amber-500/30'
+                    ? 'kq-feedback-correct'
+                    : 'kq-feedback-error'
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1767,21 +1826,42 @@ export const SessionScreen: React.FC<{
                     )}
                   </div>
                 </div>
-                {whyExpanded && feedback.takeaway && (
-                  <div className="kq-panel-fade text-xs sm:text-sm leading-relaxed text-[var(--kq-text)] pt-2 border-t border-[var(--kq-border)]/70 flex items-start justify-between gap-2">
-                    <p className="flex items-start gap-2 min-w-0 flex-1">
-                      <CheckCircle2 className="w-4 h-4 text-[var(--kq-accent)] dark:text-violet-300 shrink-0 mt-0.5" />
-                      <span>{feedback.takeaway}</span>
-                    </p>
-                    <SpeakButton
-                      language={language}
-                      variant="ghost"
-                      label="Listen"
-                      text={feedback.takeaway}
-                      ariaLabel="Read explanation aloud"
-                    />
-                  </div>
-                )}
+                {whyExpanded && feedback.takeaway && (() => {
+                  const takeawayCopy = resolveQuestionDisplayCopy(
+                    question,
+                    language,
+                    showSecondaryEnglish
+                  );
+                  return (
+                    <div className="kq-panel-fade text-xs sm:text-sm leading-relaxed text-[var(--kq-text)] pt-2 border-t border-[var(--kq-border)]/70 flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2 min-w-0 flex-1">
+                        <CheckCircle2 className="w-4 h-4 text-[var(--kq-accent)] dark:text-violet-300 shrink-0 mt-0.5" />
+                        <div className="min-w-0 space-y-0.5">
+                          <p>{takeawayCopy.shortTakeaway || feedback.takeaway}</p>
+                          {takeawayCopy.secondaryEnglishTakeaway && (
+                            <p
+                              lang="en"
+                              dir="ltr"
+                              className="text-[11px] font-medium text-[var(--kq-muted)]"
+                            >
+                              <span className="font-bold uppercase tracking-wider opacity-80 mr-1">
+                                EN
+                              </span>
+                              {takeawayCopy.secondaryEnglishTakeaway}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <SpeakButton
+                        language={language}
+                        variant="ghost"
+                        label="Listen"
+                        text={takeawayCopy.shortTakeaway || feedback.takeaway}
+                        ariaLabel="Read explanation aloud"
+                      />
+                    </div>
+                  );
+                })()}
               </div>
             )}
 

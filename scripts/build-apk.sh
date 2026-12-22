@@ -13,8 +13,8 @@ echo "==> 2/5 Building latest web bundle (service worker disabled for APK)..."
 rm -rf dist
 VITE_BUILD_TARGET=capacitor npm run build
 
-echo "==> 3/5 Installing Capacitor 6 Android + AdMob bridge..."
-npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/admob@6
+echo "==> 3/5 Installing Capacitor 6 Android + AdMob + Share bridge..."
+npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/admob@6 @capacitor/share@6
 
 echo "==> 4/5 Syncing latest dist/ into fresh android/ Capacitor project..."
 rm -rf android

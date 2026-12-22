@@ -16,12 +16,12 @@ import {
   Pencil,
   PlayCircle,
   RotateCcw,
+  Share2,
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   Sparkles,
   Sun,
-  Ticket,
   Type,
   Upload,
   UserPen,
@@ -42,9 +42,12 @@ import {
   effectiveAgeMode,
 } from '../types/knowiq';
 import { VIDEO_LANGUAGES, getCountryFlag } from '../data/localesAndCountries';
-import { copyTextSafely } from '../utils/clipboard';
+import { buildInviteSharePayload } from '../utils/shareLoop';
+import { useUnifiedShare } from '../hooks/useUnifiedShare';
+import { ShareAnywhereModal } from '../components/ShareAnywhereModal';
 import { MAX_BACKUP_JSON_BYTES } from '../utils/stateSanitizer';
 import { getCopyDeck } from '../data/i18n';
+import { getUiStrings } from '../data/uiStrings';
 import { getMindRank } from '../engine/gamification';
 import { getAdConfig } from '../ads/adConfig';
 import { NativeFeedAdCard } from '../components/NativeFeedAdCard';
@@ -144,7 +147,14 @@ export const MeScreen: React.FC<{
   const [showcaseCat, setShowcaseCat] = useState<'Male' | 'Female' | 'Other'>('Male');
   const [showWidgetGuide, setShowWidgetGuide] = useState(false);
   const [activeArtifact, setActiveArtifact] = useState<WorldArtifactSpec | null>(null);
-  const [copiedCode, setCopiedCode] = useState(false);
+  const {
+    shareDrawerPayload,
+    copiedKey,
+    share: triggerUnifiedShare,
+    copy: copyUnified,
+    closeShareDrawer,
+  } = useUnifiedShare(1800);
+  const copiedCode = copiedKey === 'me-code';
   const [confirmReset, setConfirmReset] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const [draftName, setDraftName] = useState(profile.nickname);
@@ -156,6 +166,7 @@ export const MeScreen: React.FC<{
   const safeUnlockedWorlds = Math.max(1, Math.min(WORLD_ARTIFACTS.length, unlockedWorldCount));
 
   const copy = getCopyDeck(profile.language);
+  const ui = getUiStrings(profile.language);
   const level = Math.floor(streak.xp / 60) + 1;
   const flag = getCountryFlag(profile.country);
   const effMode = effectiveAgeMode(profile.ageMode);
@@ -588,7 +599,7 @@ export const MeScreen: React.FC<{
             )}
             <div className="min-w-0">
               <h2 className="text-sm font-bold text-[var(--kq-text)]">
-                {cloudUserEmail ? 'Cloud Sync Active' : 'Cloud Sync'}
+                {cloudUserEmail ? ui.cloudSyncActiveTitle : ui.cloudSyncTitle}
               </h2>
               <p className="text-xs text-[var(--kq-muted)] truncate">
                 {cloudUserEmail
@@ -826,6 +837,31 @@ export const MeScreen: React.FC<{
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-[var(--kq-text)]">Secondary English</p>
+            <p className="text-[11px] text-[var(--kq-muted)]">
+              Show a short, simple English line under non-English puzzles
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onUpdateProfile({
+                showSecondaryEnglish: !(profile.showSecondaryEnglish ?? true),
+              })
+            }
+            aria-pressed={profile.showSecondaryEnglish ?? true}
+            className={`min-h-[38px] px-4 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-colors ${
+              profile.showSecondaryEnglish ?? true
+                ? 'bg-[#6D3DF5] text-white'
+                : 'bg-[var(--kq-bg)] border border-[var(--kq-border)] text-[var(--kq-muted)]'
+            }`}
+          >
+            {profile.showSecondaryEnglish ?? true ? copy.onLabel : copy.offLabel}
+          </button>
         </div>
 
         <div>
@@ -1119,26 +1155,44 @@ export const MeScreen: React.FC<{
 
         {/* Invite code is strictly hidden for Under-13 learners */}
         {!isChildSafe && (
-          <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Ticket className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+          <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                void triggerUnifiedShare(
+                  buildInviteSharePayload({
+                    lang: profile.language,
+                    inviteCode: profile.inviteCode,
+                    isChildSafe,
+                    dialogTitle: ui.shareLinkBtn,
+                  }),
+                  { childSafeCopyValue: profile.inviteCode, key: 'me-share' }
+                );
+              }}
+              aria-label={`Share invite code ${profile.inviteCode}`}
+              className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-xl p-1 -m-1 hover:bg-[#6D3DF5]/8 transition-colors cursor-pointer"
+            >
+              <span className="w-8 h-8 rounded-xl bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300 flex items-center justify-center shrink-0">
+                <Share2 className="w-4 h-4" />
+              </span>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-[var(--kq-text)] truncate">
                   {copy.inviteCodeLabel}: {profile.inviteCode}
                 </p>
                 <p className="text-[11px] text-[var(--kq-muted)] truncate">
-                  {inviteRewards.invitedFriendsTimestamps.length} invited
+                  {ui.tapToShareLabel} ·{' '}
+                  {ui.invitedCountLabel.replace(
+                    '{N}',
+                    String(inviteRewards.invitedFriendsTimestamps.length)
+                  )}
                   {unlimitedHeartsActive || unlimitedHintsActive ? ` · ${copy.activeLabel}` : ''}
                 </p>
               </div>
-            </div>
+            </button>
             <button
-              onClick={() => {
-                void copyTextSafely(profile.inviteCode);
-                setCopiedCode(true);
-                setTimeout(() => setCopiedCode(false), 1800);
-              }}
-              className="min-h-[36px] px-3 rounded-xl bg-[#6D3DF5] text-white text-xs font-bold flex items-center gap-1 shrink-0"
+              type="button"
+              onClick={() => void copyUnified(profile.inviteCode, 'me-code')}
+              className="min-h-[36px] px-3 rounded-xl bg-[#6D3DF5] text-white text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
             >
               {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copiedCode ? copy.copiedLabel : copy.copyLabel}
@@ -1267,6 +1321,11 @@ export const MeScreen: React.FC<{
           <p className="text-[11px] text-[var(--kq-muted)]">{copy.disclaimer}</p>
         </div>
       </section>
+      <ShareAnywhereModal
+        payload={shareDrawerPayload}
+        language={profile.language}
+        onClose={closeShareDrawer}
+      />
     </div>
   );
 };

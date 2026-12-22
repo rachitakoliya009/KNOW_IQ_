@@ -14,8 +14,8 @@ if exist dist rmdir /s /q dist
 set VITE_BUILD_TARGET=capacitor
 call npm run build || exit /b 1
 
-echo ==^> 3/5 Installing Capacitor 6 Android + AdMob bridge...
-call npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/admob@6 || exit /b 1
+echo ==^> 3/5 Installing Capacitor 6 Android + AdMob + Share bridge...
+call npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/admob@6 @capacitor/share@6 || exit /b 1
 
 echo ==^> 4/5 Syncing latest dist\ into fresh android\ Capacitor project...
 if exist android rmdir /s /q android

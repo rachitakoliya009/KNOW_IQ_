@@ -316,6 +316,8 @@ export interface QuestionItem {
   takeaway?: string;
   kidStem?: string;
   comfortStem?: string;
+  secondaryEnglishStem?: string;
+  secondaryEnglishTakeaway?: string;
 }
 
 export interface AvatarRecipe {
@@ -360,6 +362,7 @@ export interface UserProfile {
   challengePlayed: number;
   soundEnabled?: boolean;
   voiceGuideEnabled?: boolean;
+  showSecondaryEnglish?: boolean;
   textScale?: TextComfortScale;
   reducedMotion?: boolean;
   highContrast?: boolean;
