@@ -383,6 +383,7 @@ export function sanitizePersistedState(
         typeof rawProfile.streakRemindersEnabled === 'boolean'
           ? rawProfile.streakRemindersEnabled
           : base.profile.streakRemindersEnabled,
+      reminderHour: clampInt(rawProfile.reminderHour, 6, 22, 19),
       onboardingComplete: Boolean(rawProfile.onboardingComplete),
       starterCheckComplete: Boolean(rawProfile.starterCheckComplete),
       inviteCode,

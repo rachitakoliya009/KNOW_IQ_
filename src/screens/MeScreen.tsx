@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useRef, useState } from 'react';
 import {
+  Bell,
   BookOpen,
   Check,
   Cloud,
@@ -60,6 +61,12 @@ const Artifact3DModal = lazy(() =>
 );
 import { InfoPageId } from '../hooks/useAppRouter';
 import { AdConsentPreference } from '../ads/adManager';
+import {
+  REMINDER_HOUR_OPTIONS,
+  getWebNotificationPermission,
+  normalizeReminderHour,
+  requestStreakNotificationPermission,
+} from '../utils/notifications';
 
 type PendingGatedAction =
   | { kind: 'EDIT_PROFILE' }
@@ -95,6 +102,7 @@ export const MeScreen: React.FC<{
   rewardedAdsRemaining?: number;
   onPreviewRewardedAd?: () => void;
   onPreviewInterstitialAd?: () => void;
+  onSendTestReminder?: () => Promise<'sent' | 'denied' | 'unsupported'>;
 }> = ({
   profile,
   themeMode,
@@ -124,8 +132,13 @@ export const MeScreen: React.FC<{
   rewardedAdsRemaining = 5,
   onPreviewRewardedAd,
   onPreviewInterstitialAd,
+  onSendTestReminder,
 }) => {
   const [showAdPreview, setShowAdPreview] = useState(false);
+  const [reminderNotice, setReminderNotice] = useState<string | null>(null);
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>(() =>
+    getWebNotificationPermission()
+  );
   const [showAvatarStudio, setShowAvatarStudio] = useState(false);
   const [avatarStudioCategory, setAvatarStudioCategory] = useState<'Male' | 'Female' | 'Other'>('Male');
   const [showcaseCat, setShowcaseCat] = useState<'Male' | 'Female' | 'Other'>('Male');
@@ -838,24 +851,109 @@ export const MeScreen: React.FC<{
           </div>
         </div>
 
-        <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-[var(--kq-text)]">{copy.dailyStreakReminders}</p>
-            <p className="text-[11px] text-[var(--kq-muted)] truncate">{copy.openingChallengePrompt}</p>
+        <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Bell className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[var(--kq-text)]">{copy.dailyStreakReminders}</p>
+                <p className="text-[11px] text-[var(--kq-muted)] truncate">{copy.openingChallengePrompt}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                const nextEnabled = !profile.streakRemindersEnabled;
+                onUpdateProfile({ streakRemindersEnabled: nextEnabled });
+                setReminderNotice(null);
+                if (nextEnabled && notifPerm === 'default') {
+                  const res = await requestStreakNotificationPermission();
+                  setNotifPerm(res);
+                }
+              }}
+              aria-pressed={profile.streakRemindersEnabled}
+              className={`min-h-[36px] px-3.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${
+                profile.streakRemindersEnabled
+                  ? 'bg-[#6D3DF5] text-white'
+                  : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)]'
+              }`}
+            >
+              {profile.streakRemindersEnabled ? copy.onLabel : copy.offLabel}
+            </button>
           </div>
-          <button
-            onClick={() =>
-              onUpdateProfile({ streakRemindersEnabled: !profile.streakRemindersEnabled })
-            }
-            aria-pressed={profile.streakRemindersEnabled}
-            className={`min-h-[36px] px-3.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${
-              profile.streakRemindersEnabled
-                ? 'bg-[#6D3DF5] text-white'
-                : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)]'
-            }`}
-          >
-            {profile.streakRemindersEnabled ? copy.onLabel : copy.offLabel}
-          </button>
+
+          {profile.streakRemindersEnabled && (
+            <div className="space-y-2.5 pt-1 border-t border-[var(--kq-border)]/70">
+              <div>
+                <p className="text-[11px] font-semibold text-[var(--kq-muted)] mb-1.5">Reminder Time</p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {REMINDER_HOUR_OPTIONS.map((opt) => {
+                    const selected = normalizeReminderHour(profile.reminderHour) === opt.hour;
+                    return (
+                      <button
+                        key={opt.hour}
+                        type="button"
+                        onClick={() => {
+                          onUpdateProfile({ reminderHour: opt.hour });
+                          setReminderNotice(`Saved for ${opt.label}`);
+                        }}
+                        aria-pressed={selected}
+                        className={`min-h-[34px] rounded-xl border text-[11px] font-bold transition-colors ${
+                          selected
+                            ? 'border-[#6D3DF5] bg-[#6D3DF5]/15 text-[#6D3DF5] dark:text-violet-300'
+                            : 'border-[var(--kq-border)] bg-[var(--kq-surface)] text-[var(--kq-muted)]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {notifPerm === 'default' && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await requestStreakNotificationPermission();
+                      setNotifPerm(res);
+                      setReminderNotice(
+                        res === 'granted' ? 'Alerts enabled!' : 'Alerts blocked in browser settings.'
+                      );
+                    }}
+                    className="min-h-[34px] px-3 rounded-xl border border-[#6D3DF5]/35 bg-[#6D3DF5]/10 text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300"
+                  >
+                    Allow Alerts
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!onSendTestReminder) return;
+                    const res = await onSendTestReminder();
+                    if (res === 'sent') {
+                      setNotifPerm('granted');
+                      setReminderNotice('Test reminder sent!');
+                    } else if (res === 'denied') {
+                      setNotifPerm('denied');
+                      setReminderNotice('Enable alerts in browser settings to receive pop-ups.');
+                    } else {
+                      setReminderNotice('In-app evening reminders are active on this device.');
+                    }
+                  }}
+                  className="min-h-[34px] px-3 rounded-xl border border-[var(--kq-border)] bg-[var(--kq-surface)] text-[11px] font-bold text-[var(--kq-text)]"
+                >
+                  Test Reminder
+                </button>
+                {reminderNotice && (
+                  <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    {reminderNotice}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Home-Screen Progress Widget */}

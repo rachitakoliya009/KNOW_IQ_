@@ -78,6 +78,28 @@ import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { ModalLoadingShell, ScreenTransitionSkeleton } from './components/LoadingTransitions';
 import { StreakFlame } from './components/StreakFlame';
 import { AdOverlayModal } from './components/AdOverlayModal';
+import { ComebackBonusModal } from './components/ComebackBonusModal';
+import { StreakMilestoneModal } from './components/StreakMilestoneModal';
+import {
+  StreakMilestoneSpec,
+  findNewlyCrossedMilestone,
+  loadCelebratedMilestones,
+  saveCelebratedMilestone,
+} from './engine/streakMilestones';
+import {
+  COMEBACK_SPARK_BONUS,
+  getDaysSinceLastPlay,
+  getWebNotificationPermission,
+  loadComebackClaimedDate,
+  loadLastReminderSentDate,
+  normalizeReminderHour,
+  saveComebackClaimedDate,
+  saveLastReminderSentDate,
+  sendStreakReminderNotification,
+  shouldShowComebackBonus,
+  shouldShowEveningReminderBanner,
+  syncDailyStreakNotificationSchedule,
+} from './utils/notifications';
 import { getAdConfig } from './ads/adConfig';
 import {
   AdConsentPreference,
@@ -268,6 +290,7 @@ function createInitialState(): PersistedAppState {
       },
       dailyGoalMinutes: 5,
       streakRemindersEnabled: true,
+      reminderHour: 19,
       onboardingComplete: false,
       starterCheckComplete: false,
       inviteCode: generatePersonalInviteCode(),
@@ -370,6 +393,12 @@ export default function App() {
     request: AdDisplayRequest;
     resolve: (earned: boolean) => void;
   } | null>(null);
+  const [comebackDaysAway, setComebackDaysAway] = useState<number | null>(null);
+  const [eveningReminderDismissed, setEveningReminderDismissed] = useState(false);
+  const [activeStreakMilestone, setActiveStreakMilestone] = useState<{
+    milestone: StreakMilestoneSpec;
+    freezeGranted: boolean;
+  } | null>(null);
 
   const cloudHydratedUidRef = useRef<string | null>(null);
   const lastSyncedFingerprintRef = useRef<string>('');
@@ -454,6 +483,60 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [drawerOpen]);
+
+  // Check once per day if a returning learner earned a Comeback Bonus (missed 1+ full day)
+  useEffect(() => {
+    if (!appState.profile.onboardingComplete || activeSession) return;
+    const eligible = shouldShowComebackBonus({
+      lastActiveDateKey: appState.streak.lastActiveDateKey,
+      todayTasksCompleted: appState.streak.todayTasksCompleted,
+      totalGamesPlayed: appState.streak.gamesPlayed,
+      claimedDateKey: loadComebackClaimedDate(),
+    });
+    if (eligible) {
+      const days = getDaysSinceLastPlay(appState.streak.lastActiveDateKey) ?? 2;
+      setComebackDaysAway(days);
+    }
+  }, [
+    appState.profile.onboardingComplete,
+    appState.streak.lastActiveDateKey,
+    appState.streak.todayTasksCompleted,
+    appState.streak.gamesPlayed,
+    activeSession,
+  ]);
+
+  // Sync repeating daily streak reminder schedule on Capacitor native APK & send gentle Web Notification once/day
+  useEffect(() => {
+    if (!appState.profile.onboardingComplete) return;
+    const enabled = appState.profile.streakRemindersEnabled;
+    const hour = normalizeReminderHour(appState.profile.reminderHour);
+    void syncDailyStreakNotificationSchedule(enabled, hour, appState.streak.currentStreak);
+
+    if (!enabled || appState.streak.todayTasksCompleted > 0) return;
+
+    const maybeSendWebReminder = () => {
+      const now = new Date();
+      const todayKey = getLocalDateKey(now);
+      if (loadLastReminderSentDate() === todayKey) return;
+      if (now.getHours() < hour) return;
+      if (getWebNotificationPermission() !== 'granted') return;
+      saveLastReminderSentDate(todayKey);
+      void sendStreakReminderNotification(appState.streak.currentStreak);
+    };
+
+    maybeSendWebReminder();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') maybeSendWebReminder();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [
+    appState.profile.onboardingComplete,
+    appState.profile.streakRemindersEnabled,
+    appState.profile.reminderHour,
+    appState.streak.currentStreak,
+    appState.streak.todayTasksCompleted,
+  ]);
 
   // Defer Firebase Auth hydration until after initial render so firebase-vendor stays off the critical path
   useEffect(() => {
@@ -1166,6 +1249,9 @@ export default function App() {
     const cloudRoomCode = payload.config.cloudDuelRoomCode;
     let transitionScheduled = false;
     let trophyToastScheduled = false;
+    let freezeSavedScheduled = false;
+    let milestoneScheduled = false;
+    const celebratedMilestones = loadCelebratedMilestones();
     setAppState((prev) => {
       const nextAreas = { ...prev.areaProgress };
       const nextReview = { ...prev.reviewEntries };
@@ -1273,6 +1359,13 @@ export default function App() {
         } else if (missedDays === 2 && nextFreezes > 0) {
           nextFreezes -= 1;
           nextStreak = prev.streak.currentStreak + 1;
+          if (!freezeSavedScheduled) {
+            freezeSavedScheduled = true;
+            const savedDays = nextStreak;
+            window.setTimeout(() => {
+              setAuthNotice(`Streak Freeze saved your ${savedDays}-day streak!`);
+            }, 220);
+          }
         } else if (missedDays > 1) {
           nextStreak = 1;
         }
@@ -1410,6 +1503,29 @@ export default function App() {
         if (!trophyToastScheduled) {
           trophyToastScheduled = true;
           setTimeout(() => triggerTrophyToast(titles, bonusSparks), 180);
+        }
+      }
+
+      const crossedMilestone = findNewlyCrossedMilestone(
+        prev.streak.currentStreak,
+        nextStreak,
+        celebratedMilestones
+      );
+      if (crossedMilestone) {
+        nextGameProgress.sparks += crossedMilestone.rewardSparks;
+        let freezeGranted = false;
+        if (crossedMilestone.grantsFreeze && nextGameProgress.streakFreezes < 2) {
+          nextGameProgress.streakFreezes += 1;
+          freezeGranted = true;
+        }
+        saveCelebratedMilestone(crossedMilestone.days);
+        if (!milestoneScheduled) {
+          milestoneScheduled = true;
+          const soundOn = prev.profile.soundEnabled !== false;
+          window.setTimeout(() => {
+            setActiveStreakMilestone({ milestone: crossedMilestone, freezeGranted });
+            if (soundOn) playFeedbackSound('celebrate', true);
+          }, 320);
         }
       }
 
@@ -1856,6 +1972,35 @@ export default function App() {
       taskTip: `Personalized 6-game workout focused on ${weakestAreaSpec.title}, speed, and spatial agility.`,
     });
   };
+
+  const handleClaimComebackBonus = (startNow: boolean) => {
+    const todayKey = getLocalDateKey(new Date());
+    saveComebackClaimedDate(todayKey);
+    setComebackDaysAway(null);
+    setAppState((prev) => ({
+      ...prev,
+      gameProgress: {
+        ...prev.gameProgress,
+        sparks: prev.gameProgress.sparks + COMEBACK_SPARK_BONUS,
+        streakFreezes: Math.min(2, prev.gameProgress.streakFreezes + 1),
+      },
+    }));
+    if (appState.profile.soundEnabled !== false) {
+      playFeedbackSound('celebrate', true);
+    }
+    if (startNow) {
+      setPreviewTarget(null);
+      launchDailyWorkout();
+    }
+  };
+
+  const showEveningReminder =
+    !eveningReminderDismissed &&
+    shouldShowEveningReminderBanner({
+      enabled: appState.profile.streakRemindersEnabled,
+      reminderHour: appState.profile.reminderHour,
+      todayTasksCompleted: appState.streak.todayTasksCompleted,
+    });
 
   const handleSelectQuoAccessory = (accessoryId: QuoAccessoryId, costSparks: number) => {
     setAppState((prev) => {
@@ -2614,6 +2759,8 @@ export default function App() {
               rewardedAdsRemaining={rewardedAdsRemaining}
               weakestAreaTitle={weakestAreaSpec.title}
               dailyWorkoutDoneToday={dailyWorkoutDoneToday}
+              showEveningReminder={showEveningReminder}
+              onDismissEveningReminder={() => setEveningReminderDismissed(true)}
               onStartDailyWorkout={launchDailyWorkout}
               onWatchAdForSparks={handleWatchAdForSparks}
               onWatchAdForHeart={handleWatchAdForHeart}
@@ -2865,6 +3012,12 @@ export default function App() {
                       resolve: () => undefined,
                     });
                   }}
+                  onSendTestReminder={() =>
+                    sendStreakReminderNotification(
+                      appState.streak.currentStreak,
+                      'Test reminder worked! We will gently nudge you at your chosen time.'
+                    )
+                  }
                   onResetAll={() => {
                     localStorage.removeItem(STORAGE_KEY);
                     setAppState(createInitialState());
@@ -2933,6 +3086,30 @@ export default function App() {
           pending?.resolve(earned);
         }}
       />
+
+      {comebackDaysAway !== null && !activeSession && !activeAdOverlay && !activeStreakMilestone && (
+        <ComebackBonusModal
+          daysAway={comebackDaysAway}
+          currentStreak={appState.streak.currentStreak}
+          canGrantFreeze={appState.gameProgress.streakFreezes < 2}
+          onClaim={handleClaimComebackBonus}
+          onClose={() => {
+            saveComebackClaimedDate(getLocalDateKey(new Date()));
+            setComebackDaysAway(null);
+          }}
+        />
+      )}
+
+      {activeStreakMilestone && !activeSession && !activeAdOverlay && !activeTransition && (
+        <StreakMilestoneModal
+          milestone={activeStreakMilestone.milestone}
+          freezeGranted={activeStreakMilestone.freezeGranted}
+          inviteCode={appState.profile.inviteCode}
+          skillIndex={iqIndex}
+          isChildSafe={isChildSafe}
+          onClose={() => setActiveStreakMilestone(null)}
+        />
+      )}
     </div>
   );
 }

@@ -63,6 +63,20 @@ import { MeScreen } from '../screens/MeScreen';
 import { SessionScreen } from '../screens/SessionScreen';
 import { OnboardingFlow } from '../screens/OnboardingFlow';
 import { League3DShield, Stat3DIcon, Unit3DBadge, Unit3DTag, World3DMedallion } from '../components/RealWorld3DBadge';
+import { ComebackBonusModal } from '../components/ComebackBonusModal';
+import { StreakMilestoneModal } from '../components/StreakMilestoneModal';
+import {
+  STREAK_MILESTONES,
+  buildMilestoneShareText,
+  findNewlyCrossedMilestone,
+  getNextStreakMilestone,
+} from './streakMilestones';
+import {
+  REMINDER_HOUR_OPTIONS,
+  getDaysSinceLastPlay,
+  shouldShowComebackBonus,
+  shouldShowEveningReminderBanner,
+} from '../utils/notifications';
 import { WorldThemeBackdrop } from '../components/WorldThemeBackdrop';
 import {
   TransitionOverlay,
@@ -2340,6 +2354,203 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
 
     expect(fs.existsSync(path.resolve(process.cwd(), 'scripts/build-apk.sh'))).toBe(true);
     expect(fs.existsSync(path.resolve(process.cwd(), 'scripts/build-apk.bat'))).toBe(true);
+  });
+
+  it('renders all 4 unit transitions full-screen and validates daily streak reminders + comeback bonus', () => {
+    const base = makeBaseState();
+
+    // All 4 unit adventure variants render edge-to-edge full-screen (no boxed max-w-lg card wrapper)
+    for (const variant of ['river', 'mountain', 'rope', 'sprint'] as const) {
+      const html = renderToStaticMarkup(
+        React.createElement(TransitionOverlay, {
+          transition: {
+            id: `tr_unit_${variant}`,
+            kind: 'UNIT_AVATAR_JUMP',
+            unitVariant: variant,
+            fromUnitLabel: 'Unit 1: Desk Warm-Up',
+            fromEmoji: '✏️',
+            toUnitLabel: 'Unit 2: Pattern Board',
+            toEmoji: '📐',
+            accentColorHex: '#5C11ED',
+            onCommit: () => undefined,
+          },
+          avatarRecipe: base.profile.avatarRecipe,
+          xp: 120,
+          onFinish: () => undefined,
+        })
+      );
+      expect(html).toContain('kq-overlay-soft-fade-unit');
+      expect(html).toContain('h-[100dvh]');
+      expect(html).toContain('kq-safe-top-pad');
+      expect(html).toContain('kq-modal-panel');
+      expect(html).toContain('Unit 2: Pattern Board');
+      expect(html).not.toContain('bg-slate-950/65 p-4');
+      expect(html).not.toContain('h-64 sm:h-72');
+    }
+
+    // Notification helper contracts
+    expect(REMINDER_HOUR_OPTIONS.map((o) => o.label)).toEqual(['9 AM', '3 PM', '7 PM', '9 PM']);
+    expect(getDaysSinceLastPlay('2026-12-19', new Date(2026, 11, 21, 12, 0))).toBe(2);
+    expect(getDaysSinceLastPlay('2026-12-20', new Date(2026, 11, 21, 12, 0))).toBe(1);
+    expect(
+      shouldShowComebackBonus({
+        lastActiveDateKey: '2026-12-19',
+        todayTasksCompleted: 0,
+        totalGamesPlayed: 3,
+        claimedDateKey: null,
+        now: new Date(2026, 11, 21, 12, 0),
+      })
+    ).toBe(true);
+    expect(
+      shouldShowComebackBonus({
+        lastActiveDateKey: '2026-12-19',
+        todayTasksCompleted: 0,
+        totalGamesPlayed: 3,
+        claimedDateKey: '2026-12-21',
+        now: new Date(2026, 11, 21, 12, 0),
+      })
+    ).toBe(false);
+    expect(
+      shouldShowComebackBonus({
+        lastActiveDateKey: '2026-12-20',
+        todayTasksCompleted: 0,
+        totalGamesPlayed: 3,
+        claimedDateKey: null,
+        now: new Date(2026, 11, 21, 12, 0),
+      })
+    ).toBe(false);
+    expect(
+      shouldShowEveningReminderBanner({
+        enabled: true,
+        reminderHour: 19,
+        todayTasksCompleted: 0,
+        now: new Date(2026, 11, 21, 17, 30),
+      })
+    ).toBe(true);
+    expect(
+      shouldShowEveningReminderBanner({
+        enabled: true,
+        reminderHour: 19,
+        todayTasksCompleted: 1,
+        now: new Date(2026, 11, 21, 20, 0),
+      })
+    ).toBe(false);
+
+    // ComebackBonusModal renders celebratory zero-shaming gift UI
+    const comebackHtml = renderToStaticMarkup(
+      React.createElement(ComebackBonusModal, {
+        daysAway: 3,
+        currentStreak: 4,
+        canGrantFreeze: true,
+        onClaim: () => undefined,
+        onClose: () => undefined,
+      })
+    );
+    expect(comebackHtml).toContain('Welcome back after 3 days!');
+    expect(comebackHtml).toContain('+15 Sparks');
+    expect(comebackHtml).toContain('+1 Freeze');
+    expect(comebackHtml).toContain('Claim &amp; Start');
+
+    // MeScreen exposes reminder time chips & Test Reminder button
+    const meReminderHtml = renderToStaticMarkup(
+      React.createElement(MeScreen, {
+        profile: { ...base.profile, streakRemindersEnabled: true, reminderHour: 19 },
+        themeMode: 'LIGHT',
+        streak: base.streak,
+        resources: base.resources,
+        inviteRewards: base.inviteRewards,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        chapterTitle: 'Bright Schoolhouse',
+        onSendTestReminder: async () => 'sent' as const,
+        onUpdateProfile: () => undefined,
+        onToggleTheme: () => undefined,
+        onResetAll: () => undefined,
+      })
+    );
+    expect(meReminderHtml).toContain('Reminder Time');
+    expect(meReminderHtml).toContain('9 AM');
+    expect(meReminderHtml).toContain('7 PM');
+    expect(meReminderHtml).toContain('Test Reminder');
+    expect(meReminderHtml).not.toMatch(/\b(2D|3D)\b/);
+  });
+
+  it('tracks streak milestones, celebrates with viral share (COPPA-safe), and renders next milestone bar', () => {
+    const base = makeBaseState();
+
+    expect(STREAK_MILESTONES.map((m) => m.days)).toEqual([3, 7, 14, 30, 50, 100, 365]);
+    const day7 = findNewlyCrossedMilestone(6, 7, []);
+    expect(day7?.title).toBe('Week Warrior');
+    expect(day7?.grantsFreeze).toBe(true);
+    expect(findNewlyCrossedMilestone(6, 7, [7])).toBeNull();
+    expect(findNewlyCrossedMilestone(4, 5, [])).toBeNull();
+
+    const nextFrom4 = getNextStreakMilestone(4);
+    expect(nextFrom4?.milestone.days).toBe(7);
+    expect(nextFrom4?.daysRemaining).toBe(3);
+    expect(nextFrom4?.progressPct).toBe(25);
+    expect(getNextStreakMilestone(365)).toBeNull();
+
+    const shareText = buildMilestoneShareText(day7!, 'ABC123', 112);
+    expect(shareText).toContain('7-day brain streak');
+    expect(shareText).toContain('ABC123');
+    expect(shareText).toContain('112');
+
+    // Adult 13+ sees WhatsApp & Share buttons
+    const adultModalHtml = renderToStaticMarkup(
+      React.createElement(StreakMilestoneModal, {
+        milestone: day7!,
+        freezeGranted: true,
+        inviteCode: 'ABC123',
+        skillIndex: 112,
+        isChildSafe: false,
+        onClose: () => undefined,
+      })
+    );
+    expect(adultModalHtml).toContain('Week Warrior');
+    expect(adultModalHtml).toContain('+35 Sparks');
+    expect(adultModalHtml).toContain('+1 Freeze');
+    expect(adultModalHtml).toContain('WhatsApp');
+    expect(adultModalHtml).toContain('Keep Going');
+
+    // Under-13 Child Safe Mode hides external WhatsApp link
+    const childModalHtml = renderToStaticMarkup(
+      React.createElement(StreakMilestoneModal, {
+        milestone: day7!,
+        freezeGranted: false,
+        inviteCode: 'KID123',
+        isChildSafe: true,
+        onClose: () => undefined,
+      })
+    );
+    expect(childModalHtml).not.toContain('wa.me');
+    expect(childModalHtml).toContain('Copy My Milestone');
+
+    // WorldMapScreen displays the next milestone bar in Streak tab
+    const homeHtml = renderToStaticMarkup(
+      React.createElement(WorldMapScreen, {
+        nickname: base.profile.nickname,
+        language: 'en',
+        themeMode: 'LIGHT',
+        streak: { ...base.streak, currentStreak: 4 },
+        gameProgress: base.gameProgress,
+        resources: base.resources,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        doubleXpActive: false,
+        dueReviewCount: 0,
+        onSelectChapterUnit: () => undefined,
+        onStartTask: () => undefined,
+        onStartDailyChallenge: () => undefined,
+        onStartDailySpecial: () => undefined,
+        onStartMistakeReview: () => undefined,
+        onBuyPowerUp: () => undefined,
+        onTogglePinWidget: () => undefined,
+      })
+    );
+    expect(homeHtml).toContain('Next: 7-day Week Warrior');
+    expect(homeHtml).toContain('3d · +35 Sparks');
+    expect(homeHtml).not.toMatch(/\b(2D|3D)\b/);
   });
 });
 

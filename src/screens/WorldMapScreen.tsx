@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  Bell,
   Box,
   Calendar,
   Check,
@@ -60,6 +61,7 @@ import { TaskNodeVisual } from '../components/TaskNodeVisual';
 import { ThemedPathRenderer, computeThemeNodeCoords } from '../components/ThemedPathRenderer';
 import { SpeakButton } from '../components/SpeakButton';
 import { QUO_COMPANION_LINES, evaluateDailyQuests, getMindRank } from '../engine/gamification';
+import { getNextStreakMilestone } from '../engine/streakMilestones';
 import {
   getDailyCommunityPulse,
   getLiveCommunityFeedItem,
@@ -97,6 +99,8 @@ export const WorldMapScreen: React.FC<{
   rewardedAdsRemaining?: number;
   weakestAreaTitle?: string;
   dailyWorkoutDoneToday?: boolean;
+  showEveningReminder?: boolean;
+  onDismissEveningReminder?: () => void;
   onStartDailyWorkout?: () => void;
   onWatchAdForSparks?: () => Promise<boolean>;
   onWatchAdForHeart?: () => Promise<boolean>;
@@ -132,6 +136,8 @@ export const WorldMapScreen: React.FC<{
   rewardedAdsRemaining = 0,
   weakestAreaTitle,
   dailyWorkoutDoneToday = false,
+  showEveningReminder = false,
+  onDismissEveningReminder,
   onStartDailyWorkout,
   onWatchAdForSparks,
   onWatchAdForHeart,
@@ -1065,8 +1071,46 @@ export const WorldMapScreen: React.FC<{
             );
           })()}
 
+          {/* Gentle Evening Streak Reminder (only when reminders enabled, today untouched, late day) */}
+          {showEveningReminder && streak.todayTasksCompleted === 0 && (
+            <section className="rounded-2xl bg-[#6D3DF5]/10 border border-[#6D3DF5]/25 px-4 py-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Bell className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[var(--kq-text)]">
+                    Quick evening round?
+                  </p>
+                  <p className="text-[11px] text-[var(--kq-muted)] truncate">
+                    {streak.currentStreak >= 2
+                      ? `2 minutes keeps your ${streak.currentStreak}-day streak alive.`
+                      : '2 minutes today builds your streak & earns Sparks.'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleDirectStart}
+                  className="kq-btn-primary px-3 py-1.5 text-xs min-h-[34px] whitespace-nowrap"
+                >
+                  Start
+                </button>
+                {onDismissEveningReminder && (
+                  <button
+                    type="button"
+                    onClick={onDismissEveningReminder}
+                    aria-label="Dismiss reminder"
+                    className="w-8 h-8 rounded-full text-[var(--kq-muted)] flex items-center justify-center hover:text-[var(--kq-text)]"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+
           {/* Streak Protection Banner (only when streak >= 2 and untouched today) */}
-          {streak.currentStreak >= 2 && streak.todayTasksCompleted === 0 && (
+          {!showEveningReminder && streak.currentStreak >= 2 && streak.todayTasksCompleted === 0 && (
             <section className="rounded-2xl bg-amber-500/10 border border-amber-500/25 px-4 py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <StreakFlame days={streak.currentStreak} size={20} lit />
@@ -1325,6 +1369,33 @@ export const WorldMapScreen: React.FC<{
                       </div>
                     ))}
                   </div>
+
+                  {(() => {
+                    const nextMs = getNextStreakMilestone(streak.currentStreak);
+                    if (!nextMs) return null;
+                    return (
+                      <div className="pt-3 border-t border-[var(--kq-border)] space-y-1.5">
+                        <div className="flex items-center justify-between text-xs gap-2">
+                          <span className="font-medium text-[var(--kq-text)] flex items-center gap-1.5 truncate">
+                            <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                            Next: {nextMs.milestone.days}-day {nextMs.milestone.title}
+                          </span>
+                          <span className="text-[var(--kq-muted)] tabular-nums shrink-0">
+                            {nextMs.daysRemaining}d · +{nextMs.milestone.rewardSparks} Sparks
+                          </span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                              width: `${nextMs.progressPct}%`,
+                              backgroundColor: nextMs.milestone.accentHex,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   <div className="pt-3 border-t border-[var(--kq-border)] space-y-1.5">
                     <div className="flex items-center justify-between text-xs gap-2">

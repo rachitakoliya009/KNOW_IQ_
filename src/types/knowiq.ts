@@ -351,6 +351,7 @@ export interface UserProfile {
   avatarRecipe: AvatarRecipe;
   dailyGoalMinutes: number;
   streakRemindersEnabled: boolean;
+  reminderHour?: number;
   onboardingComplete: boolean;
   starterCheckComplete: boolean;
   inviteCode: string;
