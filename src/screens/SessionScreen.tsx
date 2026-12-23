@@ -987,13 +987,13 @@ export const SessionScreen: React.FC<{
                       >
                         {idx + 1}
                       </div>
-                      <span className="text-[10px] font-semibold text-[var(--kq-muted)]">
+                      <span className="text-[11px] font-semibold text-[var(--kq-muted)]">
                         {config.beatLabels[idx] ?? `Q${idx + 1}`}
                       </span>
                     </div>
                   ))}
                 </div>
-                <div className="flex items-center justify-center gap-3 text-[10px] font-semibold text-[var(--kq-muted)]">
+                <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-semibold text-[var(--kq-muted)]">
                   <span className="flex items-center gap-1">
                     <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block" /> Clean
                   </span>
@@ -1018,26 +1018,26 @@ export const SessionScreen: React.FC<{
               </span>
             </div>
 
-            <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]">
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">{accPct}%</p>
-                <p className="text-[10px] text-[var(--kq-muted)]">{copy.accuracyLabel}</p>
+                <p className="text-[11px] text-[var(--kq-muted)]">{copy.accuracyLabel}</p>
               </div>
-              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
+              <div className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]">
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">
                   {summary.correctCount}/{totalQ}
                 </p>
-                <p className="text-[10px] text-[var(--kq-muted)]">{copy.rightAnswerTitle}</p>
+                <p className="text-[11px] text-[var(--kq-muted)]">{copy.rightAnswerTitle}</p>
               </div>
-              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
+              <div className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]">
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">{timeLabel}</p>
-                <p className="text-[10px] text-[var(--kq-muted)]">{avgPaceSec}s/Q</p>
+                <p className="text-[11px] text-[var(--kq-muted)]">{avgPaceSec}s/Q</p>
               </div>
-              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
+              <div className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]">
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">
                   {summary.bestCombo}x
                 </p>
-                <p className="text-[10px] text-[var(--kq-muted)]">Combo</p>
+                <p className="text-[11px] text-[var(--kq-muted)]">Combo</p>
               </div>
             </div>
 
@@ -1097,7 +1097,7 @@ export const SessionScreen: React.FC<{
                         {p.flag ? `${p.flag} ` : ''}
                         {p.name}
                         {p.isSelf && (
-                          <span className="text-[10px] font-bold text-violet-300 ml-1.5">
+                          <span className="text-[11px] font-bold text-violet-200 ml-1.5">
                             YOU
                           </span>
                         )}
@@ -1464,7 +1464,7 @@ export const SessionScreen: React.FC<{
                 <span className="text-xs font-bold block truncate">
                   {config.taskType === 'GUARDIAN' ? 'Chapter Guardian Shield' : 'Boss Stage Shield'}
                 </span>
-                <span className="text-[10px] text-white/75 block truncate">
+                <span className="text-[11px] text-white/80 block truncate">
                   {bossLastEvent ?? 'Solve under 9s for CRIT -2 · Misses recharge +1'}
                 </span>
               </div>

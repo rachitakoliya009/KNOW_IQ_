@@ -34,7 +34,7 @@ const BlueprintMiniGrid: React.FC<{
         return (
           <div
             key={i}
-            className="rounded-sm flex items-center justify-center text-[9px] font-bold tabular-nums"
+            className="rounded-sm flex items-center justify-center text-[11px] font-bold tabular-nums"
             style={{
               backgroundColor: cell ? cell.colorHex : 'rgba(255,255,255,0.06)',
               color: cell ? '#111318' : 'transparent',
@@ -260,7 +260,7 @@ export const Object3DPuzzleStage: React.FC<{
           <div className="h-56 flex flex-col items-center justify-center p-5 text-center text-white/80 space-y-2">
             <Box className="w-8 h-8 text-violet-300" />
             <p className="text-xs font-bold">Interactive preview unavailable on this device.</p>
-            <p className="text-[11px] text-white/60">Select an answer below to continue.</p>
+            <p className="text-[11px] text-white/80">Select an answer below to continue.</p>
           </div>
         ) : (
           <div

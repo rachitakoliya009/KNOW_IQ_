@@ -112,7 +112,7 @@ export const Artifact3DModal: React.FC<{
             <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white/80 space-y-2">
               <Sparkles className="w-10 h-10 text-violet-300" />
               <p className="text-sm font-bold">{artifact.name}</p>
-              <p className="text-xs text-white/60 max-w-xs">{artifact.description}</p>
+              <p className="text-xs text-white/80 max-w-xs">{artifact.description}</p>
             </div>
           ) : (
             <>

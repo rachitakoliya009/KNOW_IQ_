@@ -332,7 +332,7 @@ export const QuestionInteractiveArea: React.FC<{
                         : 'border-[var(--kq-border)] bg-[var(--kq-surface)] hover:border-[#6D3DF5]/60'
                 }`}
               >
-                <span className="absolute top-1.5 left-2 text-[10px] font-bold text-[var(--kq-muted)]">
+                <span className="absolute top-1.5 left-2 text-[11px] font-bold text-[var(--kq-muted)]">
                   {String.fromCharCode(65 + idx)}
                 </span>
                 <MatrixCellSvg cell={cell} size={50} />
@@ -355,7 +355,7 @@ export const QuestionInteractiveArea: React.FC<{
             {disabled && (
               <button
                 onClick={() => setPreviewRotated((v) => !v)}
-                className="px-2 py-0.5 rounded-lg bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300 text-[10px] font-bold flex items-center gap-1"
+                className="px-2 py-0.5 rounded-lg bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300 text-[11px] font-bold flex items-center gap-1"
               >
                 <RotateCw className="w-3 h-3" /> {previewRotated ? '0°' : `${payload.rotatedDegree}°`}
               </button>

@@ -138,6 +138,7 @@ export const MeScreen: React.FC<{
   onSendTestReminder,
 }) => {
   const [showAdPreview, setShowAdPreview] = useState(false);
+  const [showAdvancedPrivacy, setShowAdvancedPrivacy] = useState(false);
   const [reminderNotice, setReminderNotice] = useState<string | null>(null);
   const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>(() =>
     getWebNotificationPermission()
@@ -209,7 +210,7 @@ export const MeScreen: React.FC<{
   };
 
   return (
-    <div className="max-w-[var(--phi-measure-focus)] mx-auto space-y-[var(--phi-space-md)] sm:space-y-[var(--phi-space-lg)]">
+    <div className="max-w-[var(--phi-measure-focus)] mx-auto space-y-6">
       {activeArtifact && (
         <AppErrorBoundary
           compact
@@ -525,7 +526,7 @@ export const MeScreen: React.FC<{
                     </span>
                   )}
                 </div>
-                <span className="text-[10px] font-semibold text-[var(--kq-text)] truncate w-full text-center">
+                <span className="text-[11px] font-semibold text-[var(--kq-text)] truncate w-full text-center">
                   {preset.label}
                 </span>
               </button>
@@ -553,7 +554,7 @@ export const MeScreen: React.FC<{
           </span>
         </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+        <div className="flex items-stretch gap-3 overflow-x-auto pb-1.5 snap-x">
           {WORLD_ARTIFACTS.map((artifact) => {
             const unlocked = artifact.worldNumber <= safeUnlockedWorlds;
             return (
@@ -562,22 +563,22 @@ export const MeScreen: React.FC<{
                 type="button"
                 disabled={!unlocked}
                 onClick={() => setActiveArtifact(artifact)}
-                className={`p-2.5 rounded-2xl border flex flex-col items-center text-center gap-1.5 ${
+                className={`snap-start shrink-0 w-[104px] p-3 rounded-2xl border flex flex-col items-center text-center gap-1.5 ${
                   unlocked
-                    ? 'kq-card-interactive bg-[var(--kq-bg)] border-[var(--kq-border)] hover:border-[#6D3DF5] cursor-pointer'
+                    ? 'kq-card-interactive bg-[var(--kq-bg)] border-[var(--kq-border)] hover:border-[var(--kq-accent)] cursor-pointer'
                     : 'bg-[var(--kq-bg)]/50 border-[var(--kq-border)] opacity-55 cursor-not-allowed'
                 }`}
               >
                 <World3DMedallion
                   worldNumber={artifact.worldNumber}
-                  size={46}
+                  size={44}
                   locked={!unlocked}
                 />
                 <p className="text-[11px] font-bold text-[var(--kq-text)] leading-tight line-clamp-1 w-full">
                   {artifact.name.split(' ').slice(0, 2).join(' ')}
                 </p>
                 <span
-                  className="text-[10px] font-bold tabular-nums"
+                  className="text-[11px] font-bold tabular-nums"
                   style={{ color: unlocked ? artifact.accentHex : 'var(--kq-muted)' }}
                 >
                   {unlocked ? `W${artifact.worldNumber} · Inspect ↻` : `W${artifact.worldNumber}`}
@@ -1200,7 +1201,19 @@ export const MeScreen: React.FC<{
           </div>
         )}
 
-        {/* Data Portability (JSON Export / Import) */}
+        {/* Collapsible Data Backup, Policies & Reset */}
+        <button
+          type="button"
+          onClick={() => setShowAdvancedPrivacy((v) => !v)}
+          aria-expanded={showAdvancedPrivacy}
+          className="w-full min-h-[42px] px-3.5 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[var(--kq-accent)]/50 text-xs font-bold text-[var(--kq-text)] flex items-center justify-between transition-colors cursor-pointer"
+        >
+          <span>Data Backup, Policies &amp; Reset</span>
+          <span className="text-[var(--kq-muted)]">{showAdvancedPrivacy ? 'Hide' : 'Manage'}</span>
+        </button>
+
+        {showAdvancedPrivacy && (
+        <div className="kq-panel-fade space-y-3">
         <div className="pt-3 border-t border-[var(--kq-border)] space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             {onExportBackup && (
@@ -1320,6 +1333,8 @@ export const MeScreen: React.FC<{
 
           <p className="text-[11px] text-[var(--kq-muted)]">{copy.disclaimer}</p>
         </div>
+        </div>
+        )}
       </section>
       <ShareAnywhereModal
         payload={shareDrawerPayload}

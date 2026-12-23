@@ -1334,7 +1334,7 @@ export const OnboardingFlow: React.FC<{
                   <label className="text-xs font-bold text-[var(--kq-text)]">
                     Email <span className="font-normal text-[var(--kq-muted)]">(Optional)</span>
                   </label>
-                  <span className="text-[10px] font-semibold text-[var(--kq-muted)]">
+                  <span className="text-[11px] font-semibold text-[var(--kq-muted)]">
                     Skip for 18+ Guest
                   </span>
                 </div>

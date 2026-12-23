@@ -698,7 +698,7 @@ export const AvatarPortrait: React.FC<{
         </div>
 
         {showLevelBadge && rank && size >= 44 && (
-          <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-[#111318] text-violet-300 border border-violet-400 text-[10px] font-bold leading-none whitespace-nowrap shadow-md tabular-nums">
+          <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-[#111318] text-violet-200 border border-violet-400 text-[11px] font-bold leading-none whitespace-nowrap shadow-md tabular-nums">
             Lv.{rank.level}
           </span>
         )}
@@ -765,7 +765,7 @@ export const AvatarPortrait: React.FC<{
       </div>
 
       {showLevelBadge && rank && size >= 44 && (
-        <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-[#111318] text-violet-300 border border-violet-400 text-[10px] font-bold leading-none whitespace-nowrap shadow-md tabular-nums">
+        <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-[#111318] text-violet-200 border border-violet-400 text-[11px] font-bold leading-none whitespace-nowrap shadow-md tabular-nums">
           Lv.{rank.level}
         </span>
       )}
@@ -1033,7 +1033,7 @@ export const AvatarBuilderModal: React.FC<{
                       <p className="text-[11px] font-bold text-[var(--kq-text)] truncate leading-tight">
                         {preset.label}
                       </p>
-                      <p className="text-[10px] font-medium text-[var(--kq-muted)] truncate leading-tight">
+                      <p className="text-[11px] font-medium text-[var(--kq-muted)] truncate leading-tight">
                         {preset.vibe}
                       </p>
                     </div>

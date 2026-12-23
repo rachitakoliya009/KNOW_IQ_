@@ -116,7 +116,7 @@ const EN_UI: UiStrings = {
   inviteEarnHint: 'Both you and your friend get +15 Sparks when they join.',
   inviteShareBody: 'Train your brain with me on KnowIQ! Use my invite code {CODE} for +15 Welcome Sparks:',
   doubleSparksApplied: '2× Sparks & Bonus XP Applied!',
-  mindProfileNote: 'Your strengths grow stronger with every short round.',
+  mindProfileNote: 'Grows with every short round.',
   invitedCountLabel: '{N} invited',
   tapToShareLabel: 'Tap to share',
   tapToCopyCodeLabel: 'Tap to copy code',

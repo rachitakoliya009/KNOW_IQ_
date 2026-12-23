@@ -179,7 +179,7 @@ export const CloudDuelLobbyModal: React.FC<{
             {/* Live Head-to-Head Scoreboard */}
             <div className="grid grid-cols-2 gap-2.5">
               <div className="p-3.5 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-1">
-                <p className="text-[10px] font-bold text-[var(--kq-muted)]">
+                <p className="text-[11px] font-bold text-[var(--kq-muted)]">
                   Host {isHost ? '(You)' : ''}
                 </p>
                 <p className="text-sm font-bold text-[var(--kq-text)] truncate">{room.hostName}</p>
@@ -195,7 +195,7 @@ export const CloudDuelLobbyModal: React.FC<{
               </div>
 
               <div className="p-3.5 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-1">
-                <p className="text-[10px] font-bold text-[var(--kq-muted)]">
+                <p className="text-[11px] font-bold text-[var(--kq-muted)]">
                   Challenger {isGuest ? '(You)' : ''}
                 </p>
                 <p className="text-sm font-bold text-[var(--kq-text)] truncate">

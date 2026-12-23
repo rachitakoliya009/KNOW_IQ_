@@ -94,9 +94,9 @@
   --phi-space-2xs: 0.25rem;   /*  4px */
   --phi-space-xs: 0.382rem;   /*  ~6px */
   --phi-space-sm: 0.618rem;   /* ~10px */
-  --phi-space-md: 1rem;       /*  16px */
-  --phi-space-lg: 1.618rem;   /* ~26px */
-  --phi-space-xl: 2.618rem;   /* ~42px */
+  --phi-space-md: 1.15rem;    /* ~18.4px */
+  --phi-space-lg: 1.75rem;    /*  28px */
+  --phi-space-xl: 2.75rem;    /*  44px */
   --phi-space-2xl: 4.236rem;  /* ~68px */
 
   /* Optical Golden Type Scale (√φ progression for dense app UI harmony) */
@@ -184,25 +184,25 @@ html.dark[data-high-contrast="true"] {
 
 /* Industry-standard responsive typography scale (compact mobile -> tablet -> desktop) */
 html {
-  font-size: 14px;
+  font-size: 14.5px;
   scroll-behavior: smooth;
 }
 
 @media (min-width: 420px) {
   html {
-    font-size: 14.5px;
+    font-size: 15px;
   }
 }
 
 @media (min-width: 768px) {
   html {
-    font-size: 15px;
+    font-size: 15.5px;
   }
 }
 
 @media (min-width: 1024px) {
   html {
-    font-size: 15.5px;
+    font-size: 16px;
   }
 }
 
@@ -356,6 +356,13 @@ h1 {
 
 p {
   text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  overflow-wrap: break-word;
 }
 
 /* Tactile Precision UI Primitives (60-30-10 Minimal Craft) */
@@ -443,7 +450,7 @@ p {
   border-bottom-width: 2px;
   border-radius: 0.75rem;
   font-weight: 600;
-  min-height: 42px;
+  min-height: 44px;
   transition:
     transform 100ms var(--kq-ease-out),
     background-color 160ms var(--kq-ease-soft),
@@ -489,7 +496,12 @@ p {
 .kq-card {
   background-color: var(--kq-surface);
   border: 1px solid var(--kq-border);
-  border-radius: 1rem;
+  border-radius: 1.125rem;
+  box-shadow: 0 1px 2px rgba(22, 24, 34, 0.04);
+}
+
+.dark .kq-card {
+  box-shadow: none;
 }
 
 /* ── Golden Ratio (61.8% / 38.2%) Human-Crafted Layout Utilities ── */

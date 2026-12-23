@@ -252,6 +252,7 @@ export const FriendsScreen: React.FC<{
   onSimulateFriendJoin: () => void;
   onStartCompetition: (room: CompetitionRoom) => void;
   onReturnHome?: () => void;
+  initialTab?: 'league' | 'duels' | 'invite';
 }> = ({
   profile,
   weeklyXp,
@@ -279,13 +280,16 @@ export const FriendsScreen: React.FC<{
   onSimulateFriendJoin,
   onStartCompetition,
   onReturnHome,
+  initialTab = 'league',
 }) => {
+  const [friendsTab, setFriendsTab] = useState<'league' | 'duels' | 'invite'>(initialTab);
   const [copiedComp, setCopiedComp] = useState(false);
   const [joinCodeInput, setJoinCodeInput] = useState('');
   const [cloudDuelCodeInput, setCloudDuelCodeInput] = useState('');
   const [joinMessage, setJoinMessage] = useState<string | null>(null);
   const [nudgedId, setNudgedId] = useState<string | null>(null);
   const [selectedScorecard, setSelectedScorecard] = useState<ScorecardData | null>(null);
+  const [scorecardStatFocus, setScorecardStatFocus] = useState<'iq' | 'level' | 'tasks' | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
   const {
     shareDrawerPayload,
@@ -559,7 +563,37 @@ export const FriendsScreen: React.FC<{
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      {/* Calm 3-Tab Sub-Navigation: keeps each screen focused & airy */}
+      <div
+        role="tablist"
+        aria-label="Friends sections"
+        className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--kq-surface-tint)] border border-[var(--kq-border)]"
+      >
+        {([
+          { id: 'league', label: 'League' },
+          { id: 'duels', label: 'Duels' },
+          { id: 'invite', label: 'Invite' },
+        ] as const).map((tab) => {
+          const active = friendsTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setFriendsTab(tab.id)}
+              className={`min-h-[42px] px-3 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[var(--kq-surface)] text-[var(--kq-text)] border border-[var(--kq-border)] shadow-xs'
+                  : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
       {showShareModal && (
         <ShareStoryModal
           nickname={selfScorecard.nickname}
@@ -630,15 +664,15 @@ export const FriendsScreen: React.FC<{
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="p-2.5 rounded-xl bg-white/10">
                   <p className="text-base font-bold tabular-nums">{selectedScorecard.iqIndex}</p>
-                  <p className="text-[10px] text-white/75">Skill Index</p>
+                  <p className="text-[11px] text-white/80">Skill Index</p>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white/10">
                   <p className="text-base font-bold tabular-nums">{selectedScorecard.knowledgeLevel}</p>
-                  <p className="text-[10px] text-white/75">{copy.knowledgeLabel}</p>
+                  <p className="text-[11px] text-white/80">{copy.knowledgeLabel}</p>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white/10">
                   <p className="text-base font-bold tabular-nums">{selectedScorecard.tasksCompleted}</p>
-                  <p className="text-[10px] text-white/75">{copy.tasksDoneLabel}</p>
+                  <p className="text-[11px] text-white/80">{copy.tasksDoneLabel}</p>
                 </div>
               </div>
 
@@ -698,8 +732,10 @@ export const FriendsScreen: React.FC<{
         </div>
       )}
 
-      {/* Weekly League Settlement Verdict Banner */}
-      {lastLeagueOutcome && (() => {
+      {friendsTab === 'league' && (
+        <div className="space-y-6">
+          {/* Weekly League Settlement Verdict Banner */}
+          {lastLeagueOutcome && (() => {
         const destLeague = getLeagueByTier(lastLeagueOutcome.toTier);
         const isPromo = lastLeagueOutcome.status === 'promoted';
         const isDemote = lastLeagueOutcome.status === 'demoted';
@@ -858,16 +894,16 @@ export const FriendsScreen: React.FC<{
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] font-bold tracking-wide whitespace-nowrap">
+                    <span className="text-[11px] font-bold tracking-wide whitespace-nowrap">
                       {tierSpec.name.replace(' League', '').replace(' Crown', '')}
                     </span>
                     <span
-                      className={`text-[9px] font-bold tabular-nums ${
+                      className={`text-[11px] font-bold tabular-nums ${
                         isCurrent
-                          ? 'text-violet-300'
+                          ? 'text-violet-200'
                           : isCleared
                             ? 'text-emerald-300'
-                            : 'text-white/55'
+                            : 'text-white/80'
                       }`}
                     >
                       {isCurrent ? 'HERE' : isCleared ? 'DONE' : 'LOCKED'}
@@ -886,7 +922,7 @@ export const FriendsScreen: React.FC<{
                 <button
                   type="button"
                   onClick={() => setLockedLeagueNotice(null)}
-                  className="text-white/60 hover:text-white shrink-0"
+                  className="text-white/80 hover:text-white shrink-0"
                   aria-label="Dismiss notice"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -979,7 +1015,7 @@ export const FriendsScreen: React.FC<{
 
             {/* Live Promotion Cutoff Progress Bar */}
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[10px] font-bold text-white/75 tabular-nums">
+              <div className="flex items-center justify-between text-[11px] font-bold text-white/85 tabular-nums">
                 <span>Weekly Promotion Bar</span>
                 <span>
                   {selfRank <= 3 ? 'Qualified for Promotion ✓' : `${weeklyXp} / ${(promoCutoffRow?.xp ?? 0) + 1} XP`}
@@ -1068,9 +1104,9 @@ export const FriendsScreen: React.FC<{
                             : rank === 1
                               ? 'text-amber-500'
                               : rank === 2
-                                ? 'text-slate-400'
+                                ? 'text-[var(--kq-muted)]'
                                 : rank === 3
-                                  ? 'text-amber-600'
+                                  ? 'text-amber-600 dark:text-amber-400'
                                   : 'text-[var(--kq-muted)]'
                         }`}
                       >
@@ -1085,12 +1121,12 @@ export const FriendsScreen: React.FC<{
                         <p className="truncate leading-tight">
                           {row.flag} {row.name}
                           {row.isSelf && (
-                            <span className="ml-1.5 text-[10px] font-bold text-violet-300">
+                            <span className="ml-1.5 text-[11px] font-bold text-violet-200">
                               YOU
                             </span>
                           )}
                           {!row.isSelf && row.isLivePlayer && (
-                            <span className="ml-1.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            <span className="ml-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                               · Cloud
                             </span>
                           )}
@@ -1122,45 +1158,115 @@ export const FriendsScreen: React.FC<{
       {/* Second Row: Golden Ratio 38.2% Scorecard / 61.8% Weekly Friend Quest */}
       <div className="kq-phi-grid-reverse items-stretch">
         <div className="min-w-0">
-          <section className="h-full rounded-2xl bg-gradient-to-br from-[#2B126E] to-[#111318] text-white p-4 sm:p-[var(--phi-space-lg)] space-y-3 border border-[#6D3DF5] flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <AvatarPortrait recipe={profile.avatarRecipe} size={46} roundedSquare xp={totalXp} showLevelBadge />
+          <section className="relative overflow-hidden h-full rounded-2xl bg-gradient-to-br from-[#2B126E] via-[#1C1243] to-[#111318] text-white p-4 sm:p-[var(--phi-space-lg)] space-y-3.5 border border-[#6D3DF5] flex flex-col justify-between">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-violet-500/20 blur-2xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-12 -left-10 w-32 h-32 rounded-full bg-teal-400/12 blur-2xl"
+            />
+
+            <div className="relative flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedScorecard(selfScorecard)}
+                className="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer focus:outline-none focus:ring-2 focus:ring-violet-300 rounded-xl"
+                aria-label={`Inspect ${profile.nickname} scorecard`}
+              >
+                <span className="transition-transform group-hover:scale-105 shrink-0">
+                  <AvatarPortrait recipe={profile.avatarRecipe} size={46} roundedSquare xp={totalXp} showLevelBadge />
+                </span>
                 <div className="min-w-0">
-                  <p className="text-[11px] font-bold text-violet-300">
+                  <p className="text-[11px] font-bold text-violet-300 inline-flex items-center gap-1">
+                    <span aria-hidden="true">🪪</span>
                     {copy.myScorecard}
                   </p>
                   <h3 className="text-base font-bold truncate">{profile.nickname}</h3>
                 </div>
-              </div>
-              <Award className="w-5 h-5 text-violet-300 shrink-0" />
+              </button>
+              <span
+                title={`${currentLeague.name} · Tier ${currentLeague.tier}/9`}
+                className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-xl select-none shrink-0"
+                aria-label={currentLeague.name}
+              >
+                {currentLeague.emoji}
+              </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="p-2.5 rounded-xl bg-white/10">
-                <p className="text-base font-bold tabular-nums">{iqIndex}</p>
-                <p className="text-[10px] text-white/75">Skill Index</p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-white/10">
-                <p className="text-base font-bold tabular-nums">{knowledgeLevel}</p>
-                <p className="text-[10px] text-white/75">{copy.knowledgeLabel}</p>
-              </div>
-              <div className="p-2.5 rounded-xl bg-white/10">
-                <p className="text-base font-bold tabular-nums">{tasksCompleted}</p>
-                <p className="text-[10px] text-white/75">{copy.tasksDoneLabel}</p>
-              </div>
+            <div className="relative grid grid-cols-3 gap-2 text-center">
+              <button
+                type="button"
+                onClick={() => setScorecardStatFocus((cur) => (cur === 'iq' ? null : 'iq'))}
+                aria-pressed={scorecardStatFocus === 'iq'}
+                className={`p-2.5 rounded-xl transition-all active:scale-95 cursor-pointer ${
+                  scorecardStatFocus === 'iq'
+                    ? 'bg-[#6D3DF5]/45 ring-1 ring-violet-300'
+                    : 'bg-white/10 hover:bg-white/16'
+                }`}
+              >
+                <span className="text-sm leading-none block mb-1 select-none" aria-hidden="true">🧠</span>
+                <p className="text-base font-bold tabular-nums leading-tight">{iqIndex}</p>
+                <p className="text-[11px] text-white/80 mt-0.5">Skill Index</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setScorecardStatFocus((cur) => (cur === 'level' ? null : 'level'))}
+                aria-pressed={scorecardStatFocus === 'level'}
+                className={`p-2.5 rounded-xl transition-all active:scale-95 cursor-pointer ${
+                  scorecardStatFocus === 'level'
+                    ? 'bg-amber-500/30 ring-1 ring-amber-300'
+                    : 'bg-white/10 hover:bg-white/16'
+                }`}
+              >
+                <span className="text-sm leading-none block mb-1 select-none" aria-hidden="true">⭐</span>
+                <p className="text-base font-bold tabular-nums leading-tight">{knowledgeLevel}</p>
+                <p className="text-[11px] text-white/80 mt-0.5">{copy.knowledgeLabel}</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => setScorecardStatFocus((cur) => (cur === 'tasks' ? null : 'tasks'))}
+                aria-pressed={scorecardStatFocus === 'tasks'}
+                className={`p-2.5 rounded-xl transition-all active:scale-95 cursor-pointer ${
+                  scorecardStatFocus === 'tasks'
+                    ? 'bg-teal-500/30 ring-1 ring-teal-300'
+                    : 'bg-white/10 hover:bg-white/16'
+                }`}
+              >
+                <span className="text-sm leading-none block mb-1 select-none" aria-hidden="true">✅</span>
+                <p className="text-base font-bold tabular-nums leading-tight">{tasksCompleted}</p>
+                <p className="text-[11px] text-white/80 mt-0.5">{copy.tasksDoneLabel}</p>
+              </button>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-white/80 px-1">
-              <span>{calibrationLabel}</span>
-              <span className="font-bold text-violet-300">
+            {scorecardStatFocus && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="relative kq-panel-fade px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-[11px] text-white/95 leading-snug"
+              >
+                {scorecardStatFocus === 'iq' &&
+                  `🧠 ${calibrationLabel} · Standing in ${percentileLabel}.`}
+                {scorecardStatFocus === 'level' &&
+                  `⭐ ${currentLeague.name} (${currentLeague.tier}/9) · ${totalXp.toLocaleString()} total XP.`}
+                {scorecardStatFocus === 'tasks' &&
+                  `✅ 🔥 ${streakDays}d streak · ⚡ ${weeklyXp.toLocaleString()} XP this week.`}
+              </div>
+            )}
+
+            <div className="relative flex flex-wrap items-center justify-between gap-1 text-[11px] text-white/80 px-1">
+              <span className="truncate">{calibrationLabel}</span>
+              <span className="font-bold text-violet-300 inline-flex items-center gap-1 shrink-0">
+                <span aria-hidden="true">✨</span>
                 {topSkill} · {percentileLabel}
               </span>
             </div>
 
             <button
+              type="button"
               onClick={() => setShowShareModal(true)}
-              className="w-full min-h-[42px] rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+              className="relative w-full min-h-[42px] rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
               <Share2 className="w-4 h-4" /> {copy.shareScorecard}
             </button>
@@ -1234,9 +1340,13 @@ export const FriendsScreen: React.FC<{
           )}
         </section>
       </div>
+        </div>
+      )}
 
+      {friendsTab === 'duels' && (
+        <div className="space-y-6">
       {/* Live Cloud 1v1 Seeded Duels */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-6 space-y-4">
+      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] flex items-center gap-2">
@@ -1370,13 +1480,16 @@ export const FriendsScreen: React.FC<{
         )}
       </section>
 
-      {/* Scroll-Feed Native Ad (between Live Duels/Leagues and Invite/Practice Duel) */}
+      {/* Scroll-Feed Native Ad */}
       <NativeFeedAdCard placement="friends_feed" isChildSafe={isChildSafe} />
 
-      {/* Third Row: Golden Ratio 61.8% Invite & Referral / 38.2% Quick Arena Match */}
-      <div className="kq-phi-grid items-stretch">
-        {/* Invite a Friend & Mini Militia-Style Short Referral Code */}
-        <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-[var(--phi-space-lg)] space-y-4 min-w-0">
+        </div>
+      )}
+
+      {friendsTab === 'invite' && (
+        <div className="space-y-6">
+        {/* Invite a Friend & Short Referral Code */}
+        <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 sm:p-6 space-y-5 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <h1 className="text-lg sm:text-xl font-bold text-[var(--kq-text)]">
               <span className="emoji-3d mr-1">🎁</span> {copy.inviteFriend}
@@ -1421,7 +1534,7 @@ export const FriendsScreen: React.FC<{
                   </span>
                 ))}
               </span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#6D3DF5] dark:text-violet-300 opacity-85 group-hover:opacity-100">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300 opacity-90 group-hover:opacity-100">
                 <Share2 className="w-3 h-3" />
                 {isChildSafe ? ui.tapToCopyCodeLabel : ui.tapCodeToShareLabel}
               </span>
@@ -1529,9 +1642,12 @@ export const FriendsScreen: React.FC<{
             +1 {copy.inviteFriend}
           </button>
         </section>
+        </div>
+      )}
 
-        {/* Quick Arena Match (Instant Skill-Matched Timed Duel) */}
-        <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-[var(--phi-space-lg)] space-y-4 min-w-0">
+      {friendsTab === 'duels' && (
+        /* Quick Arena Match (Instant Skill-Matched Timed Duel) */
+        <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 sm:p-6 space-y-5 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] flex items-center gap-2">
@@ -1663,10 +1779,11 @@ export const FriendsScreen: React.FC<{
           </div>
           {joinMessage && <p className="text-xs font-bold text-emerald-500">{joinMessage}</p>}
         </section>
-      </div>
+      )}
 
-      {/* Active Friend Circle & Tap-to-View Scorecards */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-6 space-y-4">
+      {friendsTab === 'invite' && (
+      /* Active Friend Circle & Tap-to-View Scorecards */
+      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-[var(--kq-text)]">
@@ -1742,6 +1859,7 @@ export const FriendsScreen: React.FC<{
           })}
         </div>
       </section>
+      )}
       <ShareAnywhereModal
         payload={shareDrawerPayload}
         language={profile.language}

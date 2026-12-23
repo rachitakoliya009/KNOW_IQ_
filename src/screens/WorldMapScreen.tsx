@@ -426,7 +426,7 @@ export const WorldMapScreen: React.FC<{
                     <p className="text-xs font-semibold text-[var(--kq-muted)] truncate flex items-center gap-1.5">
                       <span>World {spec.number} of 12 · {spec.title}</span>
                       {!currentUnitUnlocked && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                        <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-600 dark:text-amber-400">
                           <Lock className="w-3 h-3" /> Showcase
                         </span>
                       )}
@@ -796,14 +796,14 @@ export const WorldMapScreen: React.FC<{
                         </span>
                       ) : completed ? (
                         <span
-                          className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white border border-emerald-600 text-emerald-700 flex items-center justify-center"
+                          className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[var(--kq-surface)] border border-emerald-600 text-emerald-700 dark:text-emerald-400 flex items-center justify-center"
                           aria-hidden="true"
                         >
                           <Check className="w-3 h-3" strokeWidth={3} />
                         </span>
                       ) : isNextActive ? (
                         <span
-                          className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white border border-[var(--kq-accent)] text-[var(--kq-accent)] flex items-center justify-center"
+                          className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[var(--kq-surface)] border border-[var(--kq-accent)] text-[var(--kq-accent)] flex items-center justify-center"
                           aria-hidden="true"
                         >
                           <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
@@ -862,7 +862,7 @@ export const WorldMapScreen: React.FC<{
                 return (
                   <div
                     key={`ms-${task.id}`}
-                    className={`absolute ${sideClass} -translate-y-1/2 pointer-events-none select-none flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums border ${
+                    className={`absolute ${sideClass} -translate-y-1/2 pointer-events-none select-none flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold tabular-nums border ${
                       reached
                         ? 'bg-amber-500/15 border-amber-500/35 text-amber-700 dark:text-amber-300'
                         : 'bg-[var(--kq-surface)]/85 border-[var(--kq-border)] text-[var(--kq-muted)]'
@@ -934,7 +934,7 @@ export const WorldMapScreen: React.FC<{
                         </span>
                       ) : gCompleted ? (
                         <span
-                          className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-white border border-amber-500 text-amber-600 flex items-center justify-center"
+                          className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[var(--kq-surface)] border border-amber-500 text-amber-600 dark:text-amber-400 flex items-center justify-center"
                           aria-hidden="true"
                         >
                           <Check className="w-3 h-3" strokeWidth={3} />
@@ -972,10 +972,10 @@ export const WorldMapScreen: React.FC<{
         </div>
 
         {/* RIGHT COLUMN (Sticky Rail on Desktop): Daily Focus, Global Daily, Hub, Lab */}
-        <div className="space-y-4 lg:sticky lg:top-20 min-w-0">
+        <div className="space-y-5 lg:space-y-6 min-w-0">
           {/* Primary Focus Action Card (Today's 3-Min Workout) */}
           {onStartDailyWorkout && (
-            <section className="kq-card p-4 sm:p-5 space-y-3.5">
+            <section className="kq-card p-5 sm:p-6 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div
@@ -1102,12 +1102,12 @@ export const WorldMapScreen: React.FC<{
 
           {/* Global Daily KnowIQ Puzzle Card */}
           <section className="kq-card divide-y divide-[var(--kq-border)]">
-            <div className="p-4 flex items-start justify-between gap-3">
+            <div className="p-5 flex items-start justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
                 <div
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                     dailySolvedToday
-                      ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+                      ? 'bg-teal-500/12 text-teal-600 dark:text-teal-400'
                       : 'bg-[var(--kq-surface-tint)] text-[var(--kq-text)]'
                   }`}
                 >
@@ -1131,7 +1131,7 @@ export const WorldMapScreen: React.FC<{
                       </p>
                       <p
                         key={liveFeedItem.id}
-                        className="kq-panel-fade text-[11px] text-[var(--kq-muted)] truncate"
+                        className="hidden sm:block kq-panel-fade text-[11px] text-[var(--kq-muted)] truncate"
                       >
                         {liveFeedItem.flag} {liveFeedItem.learnerName} — {liveFeedItem.actionText} ({liveFeedItem.timeAgoLabel})
                       </p>
@@ -1671,11 +1671,11 @@ export const WorldMapScreen: React.FC<{
           {/* Calm Unified More Practice & Benchmark Card */}
           {(onStartDailyMindOpener || onStart3DMindLab || onStartAssessment) && (
             <section className="kq-card overflow-hidden">
-              <div className="px-4 py-3 border-b border-[var(--kq-border)]">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--kq-muted)]">
+              <div className="px-5 py-3.5 border-b border-[var(--kq-border)]">
+                <h2 className="text-xs font-bold text-[var(--kq-text)]">
                   {ui.morePracticeTitle}
                 </h2>
-                <p className="text-[11px] text-[var(--kq-muted)] mt-0.5">
+                <p className="text-xs text-[var(--kq-muted)] mt-0.5">
                   {ui.morePracticeSubtitle}
                 </p>
               </div>
@@ -1685,7 +1685,7 @@ export const WorldMapScreen: React.FC<{
                   const dailyMo = buildDailyMindOpener(todayKey, language);
                   const moDoneToday = streak.dailyMindOpenerCompletedDate === todayKey;
                   return (
-                    <div className="px-4 py-3 flex items-center justify-between gap-3">
+                    <div className="px-5 py-3.5 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-8 h-8 rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
                           {moDoneToday ? <Check className="w-4 h-4 stroke-[2.5]" /> : <Lightbulb className="w-4 h-4" />}
@@ -1711,7 +1711,7 @@ export const WorldMapScreen: React.FC<{
                 })()}
 
                 {onStart3DMindLab && (
-                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="px-5 py-3.5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-violet-500/12 text-[#6D3DF5] dark:text-violet-300 flex items-center justify-center shrink-0">
                         <Box className="w-4 h-4" />
@@ -1736,7 +1736,7 @@ export const WorldMapScreen: React.FC<{
                 )}
 
                 {onStartAssessment && (
-                  <div className="px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="px-5 py-3.5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="w-8 h-8 rounded-lg bg-[var(--kq-surface-tint)] text-[var(--kq-text)] flex items-center justify-center shrink-0">
                         <Target className="w-4 h-4" />

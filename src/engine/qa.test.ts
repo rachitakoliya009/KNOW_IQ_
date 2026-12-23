@@ -1284,9 +1284,10 @@ describe('QA Verification — Trustworthy Synthetic Community & Live Benchmarks'
         onSimulateFriendJoin: () => undefined,
         onStartCompetition: () => undefined,
         onReturnHome: () => undefined,
+        initialTab: 'duels',
       })
     );
-    expect(adultFriendsHtml).toContain('12 Players');
+    expect(adultFriendsHtml).toContain('aria-label="Friends sections"');
     expect(adultFriendsHtml).toContain('Quick Arena Match');
     expect(adultFriendsHtml).not.toContain('AI Rivals');
     expect(adultFriendsHtml).not.toContain('NaN');
@@ -2665,6 +2666,7 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
         onSimulateFriendJoin: () => undefined,
         onStartCompetition: () => undefined,
         onReturnHome: () => undefined,
+        initialTab: 'invite',
       })
     );
     expect(friendsAdult).toContain('Copiar código');
@@ -2771,6 +2773,7 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
         onSimulateFriendJoin: () => undefined,
         onStartCompetition: () => undefined,
         onReturnHome: () => undefined,
+        initialTab: 'invite',
       })
     );
     expect(friendsHtml).toContain('Tap code to share anywhere');

@@ -418,7 +418,7 @@ export const ShareStoryModal: React.FC<{
                 </p>
               </div>
             </div>
-            <span className="text-[10px] font-bold text-white/80 shrink-0">
+            <span className="text-[11px] font-bold text-white/85 shrink-0">
               KnowIQ
             </span>
           </div>
@@ -454,19 +454,19 @@ export const ShareStoryModal: React.FC<{
           <div className="grid grid-cols-3 gap-2 pt-1 text-center">
             <div className="p-2 rounded-xl bg-white/10">
               <p className="text-xs font-bold tabular-nums">{stat1Val}</p>
-              <p className="text-[10px] text-white/75">{stat1Label}</p>
+              <p className="text-[11px] text-white/85">{stat1Label}</p>
             </div>
             <div className="p-2 rounded-xl bg-white/10">
               <p className="text-xs font-bold tabular-nums">{stat2Val}</p>
-              <p className="text-[10px] text-white/75">{stat2Label}</p>
+              <p className="text-[11px] text-white/85">{stat2Label}</p>
             </div>
             <div className="p-2 rounded-xl bg-white/10">
               <p className="text-xs font-bold tabular-nums">{stat3Val}</p>
-              <p className="text-[10px] text-white/75">{stat3Label}</p>
+              <p className="text-[11px] text-white/85">{stat3Label}</p>
             </div>
           </div>
 
-          <div className="pt-2 border-t border-white/15 flex items-center justify-between text-[10px] text-white/75">
+          <div className="pt-2 border-t border-white/15 flex items-center justify-between text-[11px] text-white/85">
             <span>{streakDays}d {copy.streakLabel} · Personal Skill Tracking</span>
             <span>{isChildSafe ? 'Safe Explorer' : inviteCode}</span>
           </div>

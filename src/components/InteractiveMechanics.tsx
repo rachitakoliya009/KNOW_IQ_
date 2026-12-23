@@ -406,7 +406,7 @@ export const RoverPathBoard: React.FC<{
                 ) : onPath ? (
                   <span className="text-xs font-bold tabular-nums">{stepPos}</span>
                 ) : (
-                  <span className="text-[10px] font-semibold text-[var(--kq-muted)] opacity-45 tabular-nums">
+                  <span className="text-[11px] font-semibold text-[var(--kq-muted)] opacity-75 tabular-nums">
                     {Math.floor(idx / gridSize) + 1},{(idx % gridSize) + 1}
                   </span>
                 )}
@@ -652,7 +652,7 @@ export const RuleSwitchBoard: React.FC<{
               <div className="min-w-0">
                 <p className="text-sm font-bold leading-tight truncate">{bin.label}</p>
                 {bin.sublabel && (
-                  <p className="text-[10px] font-medium text-[var(--kq-muted)] truncate">{bin.sublabel}</p>
+                  <p className="text-[11px] font-medium text-[var(--kq-muted)] truncate">{bin.sublabel}</p>
                 )}
               </div>
             </button>
@@ -729,7 +729,7 @@ export const StroopSprintBoard: React.FC<{
               >
                 {c.swatchHex && (
                   <span
-                    className="w-5 h-5 rounded-full shrink-0 border border-black/15 flex items-center justify-center text-[10px] text-white font-bold"
+                    className="w-5 h-5 rounded-full shrink-0 border border-black/15 flex items-center justify-center text-[11px] text-white font-bold"
                     style={{ backgroundColor: c.swatchHex }}
                     aria-hidden="true"
                   >
@@ -857,7 +857,7 @@ export const SentenceBuildBoard: React.FC<{
                       : 'bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b shadow-sm'
                 }`}
               >
-                <span className="text-[10px] opacity-75 tabular-nums">{idx + 1}.</span>
+                <span className="text-[11px] opacity-80 tabular-nums">{idx + 1}.</span>
                 <span>{tok}</span>
                 {!disabled && <X className="w-3 h-3 opacity-80" />}
               </button>

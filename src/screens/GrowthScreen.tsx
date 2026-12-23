@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Brain,
   Calculator,
+  CalendarCheck2,
   Layers,
   MessageSquare,
   Play,
@@ -136,6 +137,7 @@ export const GrowthScreen: React.FC<{
   const [skillView, setSkillView] = useState<'radar' | 'pillars' | 'all'>('radar');
   const [windowTab, setWindowTab] = useState<WindowFilter>('Daily');
   const [showShareModal, setShowShareModal] = useState(false);
+  const [heroFocus, setHeroFocus] = useState<'index' | 'streak' | 'played' | 'skills' | 'rank' | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -342,41 +344,96 @@ export const GrowthScreen: React.FC<{
         />
       )}
 
-      {/* Hyper-Minimal Growth Hero — One Clear Number */}
+      {/* Interactive Growth Hero — Score Ring, Emoji Tiles & 7-Day Calibration Track */}
       <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 sm:p-6 space-y-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1 min-w-0">
-            <p className="text-xs font-medium text-[var(--kq-muted)]">
-              Skill Index · {iqTelemetry.masteryBand}
-            </p>
-            <div className="flex items-baseline gap-2.5">
-              <h1 className="text-4xl sm:text-5xl font-display font-bold text-[var(--kq-text)] tabular-nums tracking-tight leading-none">
-                {practiceIndex}
-              </h1>
-              <span className="text-xs font-semibold text-[#6D3DF5] dark:text-violet-300">
-                {iqTelemetry.isCalibrated ? 'Calibrated' : 'Baseline'}
+        <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-4">
+          <div className="flex items-start gap-3.5 min-w-0 flex-1">
+            {/* Tactile Calibration Ring Visual */}
+            <button
+              type="button"
+              onClick={() => setHeroFocus((cur) => (cur === 'index' ? null : 'index'))}
+              aria-pressed={heroFocus === 'index'}
+              aria-label={`Skill Index ${practiceIndex} — tap for calibration insight`}
+              className={`relative w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center transition-transform active:scale-95 hover:scale-105 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--kq-accent)] ${
+                heroFocus === 'index' ? 'bg-[#6D3DF5]/12' : 'bg-[var(--kq-surface-tint)]/70'
+              }`}
+            >
+              <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="26"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="4.5"
+                  className="text-[var(--kq-border)]"
+                />
+                <circle
+                  cx="32"
+                  cy="32"
+                  r="26"
+                  fill="none"
+                  stroke={iqTelemetry.isCalibrated ? '#0D9488' : '#6D3DF5'}
+                  strokeWidth="4.5"
+                  strokeLinecap="round"
+                  strokeDasharray={`${Math.PI * 52}`}
+                  strokeDashoffset={`${Math.PI * 52 * (1 - Math.min(1, Math.max(0.08, iqTelemetry.calibrationDay / 7)))}`}
+                  className="transition-all duration-500"
+                />
+              </svg>
+              <span className="text-2xl leading-none select-none" aria-hidden="true">
+                {iqTelemetry.isCalibrated ? '🏆' : '🧠'}
               </span>
-            </div>
-            {!isChildSafe && (
-              <p className="text-xs text-[var(--kq-muted)] tabular-nums pt-0.5">
-                Top {cohortBenchmark.topPercent}% · Avg {cohortBenchmark.cohortAvgIndex} · {onlineThinkers.toLocaleString()} live
+            </button>
+
+            <div className="space-y-1 min-w-0">
+              <p className="text-xs font-medium text-[var(--kq-muted)]">
+                Skill Index · {iqTelemetry.masteryBand}
               </p>
-            )}
-            <p className="text-[11px] text-[var(--kq-muted)] pt-0.5">{ui.mindProfileNote}</p>
+              <div className="flex items-baseline gap-2">
+                <h1 className="text-4xl sm:text-5xl font-display font-bold text-[var(--kq-text)] tabular-nums tracking-tight leading-none">
+                  {practiceIndex}
+                </h1>
+                <span
+                  className={`text-xs font-semibold inline-flex items-center gap-1 ${
+                    iqTelemetry.isCalibrated
+                      ? 'text-teal-600 dark:text-teal-400'
+                      : 'text-[#6D3DF5] dark:text-violet-300'
+                  }`}
+                >
+                  <span aria-hidden="true">{iqTelemetry.isCalibrated ? '✨' : '⚡'}</span>
+                  {iqTelemetry.isCalibrated ? 'Calibrated' : 'Baseline'}
+                </span>
+              </div>
+              {!isChildSafe && (
+                <p className="text-xs text-[var(--kq-muted)] tabular-nums pt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <span>Top {cohortBenchmark.topPercent}%</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Avg {cohortBenchmark.cohortAvgIndex}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-teal-500" aria-hidden="true" />
+                    {onlineThinkers.toLocaleString()} live
+                  </span>
+                </p>
+              )}
+              <p className="text-[11px] font-medium text-[var(--kq-muted)]/90 leading-snug pt-0.5">{ui.mindProfileNote}</p>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onOpenMonthlyCheck}
-              className="min-h-[38px] px-3.5 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white text-xs font-bold transition-colors cursor-pointer"
+              className="min-h-[38px] px-3.5 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] active:scale-[0.98] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              {copy.monthlyCheck}
+              <CalendarCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{copy.monthlyCheck}</span>
             </button>
             <button
               type="button"
               onClick={() => setShowShareModal(true)}
-              className="min-h-[38px] w-[38px] rounded-xl border border-[var(--kq-border)] text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)] flex items-center justify-center transition-colors cursor-pointer"
+              className="min-h-[38px] w-[38px] rounded-xl border border-[var(--kq-border)] text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)] active:scale-95 flex items-center justify-center transition-all cursor-pointer"
               aria-label={copy.shareBtn}
             >
               <Share2 className="w-4 h-4" />
@@ -384,41 +441,132 @@ export const GrowthScreen: React.FC<{
           </div>
         </div>
 
-        {/* Minimal 3-stat divider strip */}
-        <div className="grid grid-cols-3 divide-x divide-[var(--kq-border)] pt-4 border-t border-[var(--kq-border)] text-center">
-          <div className="px-2">
-            <p className="text-lg font-display font-bold text-[var(--kq-text)] tabular-nums">
+        {/* Interactive 3-stat emoji tiles */}
+        <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[var(--kq-border)]">
+          <button
+            type="button"
+            onClick={() => setHeroFocus((cur) => (cur === 'streak' ? null : 'streak'))}
+            aria-pressed={heroFocus === 'streak'}
+            className={`px-2 py-2.5 rounded-xl text-center transition-all active:scale-[0.98] cursor-pointer ${
+              heroFocus === 'streak'
+                ? 'bg-amber-500/14 ring-1 ring-amber-500/35'
+                : 'hover:bg-[var(--kq-surface-tint)]/75'
+            }`}
+          >
+            <span className="text-base leading-none block mb-1 select-none" aria-hidden="true">🔥</span>
+            <p className="text-lg font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight">
               {streak.currentStreak}d
             </p>
-            <p className="text-[11px] text-[var(--kq-muted)]">Streak</p>
-          </div>
-          <div className="px-2">
-            <p className="text-lg font-display font-bold text-[var(--kq-text)] tabular-nums">
+            <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">Streak</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setHeroFocus((cur) => (cur === 'played' ? null : 'played'))}
+            aria-pressed={heroFocus === 'played'}
+            className={`px-2 py-2.5 rounded-xl text-center transition-all active:scale-[0.98] cursor-pointer ${
+              heroFocus === 'played'
+                ? 'bg-[#6D3DF5]/12 ring-1 ring-[#6D3DF5]/35'
+                : 'hover:bg-[var(--kq-surface-tint)]/75'
+            }`}
+          >
+            <span className="text-base leading-none block mb-1 select-none" aria-hidden="true">🎯</span>
+            <p className="text-lg font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight">
               {streak.gamesPlayed}
             </p>
-            <p className="text-[11px] text-[var(--kq-muted)]">Played</p>
-          </div>
-          <div className="px-2">
-            <p className="text-lg font-display font-bold text-[var(--kq-text)] tabular-nums">
+            <p className="text-[11px] font-medium text-[#6D3DF5] dark:text-violet-300">Played</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setHeroFocus((cur) => (cur === 'skills' ? null : 'skills'))}
+            aria-pressed={heroFocus === 'skills'}
+            className={`px-2 py-2.5 rounded-xl text-center transition-all active:scale-[0.98] cursor-pointer ${
+              heroFocus === 'skills'
+                ? 'bg-teal-500/14 ring-1 ring-teal-500/35'
+                : 'hover:bg-[var(--kq-surface-tint)]/75'
+            }`}
+          >
+            <span className="text-base leading-none block mb-1 select-none" aria-hidden="true">🧩</span>
+            <p className="text-lg font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight">
               {fieldsTried}/{COGNITIVE_AREAS.length}
             </p>
-            <p className="text-[11px] text-[var(--kq-muted)]">Skills</p>
-          </div>
+            <p className="text-[11px] font-medium text-teal-700 dark:text-teal-300">Skills</p>
+          </button>
         </div>
 
-        {/* Hairline Calibration Progress */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] text-[var(--kq-muted)] tabular-nums">
-            <span>Rank {mindRank.tier} · {mindRank.title}</span>
-            <span>{iqTelemetry.calibrationDay}/7 days</span>
+        {/* Interactive insight strip revealed when tapping a stat or the ring */}
+        {heroFocus && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="kq-panel-fade px-3.5 py-2.5 rounded-xl bg-[var(--kq-surface-tint)]/80 border border-[var(--kq-border)] flex items-center justify-between gap-2 text-xs text-[var(--kq-text)]"
+          >
+            <span className="leading-snug">
+              {heroFocus === 'index' &&
+                (iqTelemetry.isCalibrated
+                  ? '🏆 Fully calibrated! Keep short rounds going to push your Skill Index higher.'
+                  : `🧠 ${Math.max(1, 7 - iqTelemetry.calibrationDay)} more active day${7 - iqTelemetry.calibrationDay === 1 ? '' : 's'} to lock your calibrated score.`)}
+              {heroFocus === 'streak' &&
+                `🔥 Best streak: ${Math.max(streak.longestStreak, streak.currentStreak)} day${Math.max(streak.longestStreak, streak.currentStreak) === 1 ? '' : 's'}. One short round today keeps the flame lit.`}
+              {heroFocus === 'played' &&
+                `🎯 ${streak.xp.toLocaleString()} total XP earned across ${streak.gamesPlayed} round${streak.gamesPlayed === 1 ? '' : 's'}.`}
+              {heroFocus === 'skills' &&
+                (fieldsTried < COGNITIVE_AREAS.length
+                  ? `🧩 ${COGNITIVE_AREAS.length - fieldsTried} skill${COGNITIVE_AREAS.length - fieldsTried === 1 ? '' : 's'} left to try for a full profile.`
+                  : '🧩 All skills explored! Replay your weakest area to balance your chart.')}
+              {heroFocus === 'rank' &&
+                `✨ Rank ${mindRank.tier} (${mindRank.title}) · ${streak.xp.toLocaleString()} XP toward your next tier.`}
+            </span>
+            {heroFocus === 'skills' && onDrillArea && readyForPractice[0] && (
+              <button
+                type="button"
+                onClick={() => onDrillArea(readyForPractice[0].id, readyForPractice[0].title)}
+                className="shrink-0 text-xs font-bold text-[#6D3DF5] dark:text-violet-300 hover:underline cursor-pointer"
+              >
+                Drill →
+              </button>
+            )}
           </div>
-          <div className="h-1.5 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#6D3DF5] transition-all duration-300"
-              style={{ width: `${Math.max(5, Math.round((iqTelemetry.calibrationDay / 7) * 100))}%` }}
-            />
+        )}
+
+        {/* Interactive 7-Day Calibration Step Track */}
+        <button
+          type="button"
+          onClick={() => setHeroFocus((cur) => (cur === 'rank' ? null : 'rank'))}
+          aria-pressed={heroFocus === 'rank'}
+          className="w-full text-left space-y-2 rounded-xl p-1 -m-1 hover:bg-[var(--kq-surface-tint)]/55 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-[11px] font-medium text-[var(--kq-muted)] tabular-nums">
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true">{iqTelemetry.isCalibrated ? '✨' : '🏅'}</span>
+              Rank {mindRank.tier} · {mindRank.title}
+            </span>
+            <span>{Math.min(7, iqTelemetry.calibrationDay)}/7 days</span>
           </div>
-        </div>
+          <div className="grid grid-cols-7 gap-1.5" aria-hidden="true">
+            {Array.from({ length: 7 }, (_, i) => {
+              const dayNum = i + 1;
+              const filled = dayNum <= iqTelemetry.calibrationDay;
+              const isCurrent = !iqTelemetry.isCalibrated && dayNum === Math.min(7, iqTelemetry.calibrationDay + 1);
+              return (
+                <div
+                  key={dayNum}
+                  title={`Day ${dayNum}`}
+                  className={`h-2 rounded-full transition-all duration-300 ${
+                    filled
+                      ? iqTelemetry.isCalibrated
+                        ? 'bg-teal-500'
+                        : 'bg-[#6D3DF5]'
+                      : isCurrent
+                        ? 'bg-[#6D3DF5]/35 ring-1 ring-[#6D3DF5]/60'
+                        : 'bg-[var(--kq-surface-tint)]'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        </button>
       </section>
 
       {/* Single Focused Next Step */}
@@ -687,7 +835,7 @@ export const GrowthScreen: React.FC<{
                   />
                 </div>
                 <span
-                  className={`text-[10px] font-semibold truncate ${
+                  className={`text-[11px] font-semibold truncate ${
                     day.isToday ? 'text-[var(--kq-text)]' : 'text-[var(--kq-muted)]'
                   }`}
                 >
@@ -738,7 +886,7 @@ export const GrowthScreen: React.FC<{
         )}
       />
 
-      <p className="text-center text-[11px] text-[var(--kq-muted)] pb-2">{copy.disclaimer}</p>
+      <p className="pt-3 border-t border-[var(--kq-border)]/70 pb-2 text-center text-[11px] font-medium text-[var(--kq-muted)]/85">{copy.disclaimer}</p>
     </div>
   );
 };

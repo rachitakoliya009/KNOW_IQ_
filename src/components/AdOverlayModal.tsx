@@ -41,7 +41,7 @@ export const AdOverlayModal: React.FC<{
         {/* Top Disclosure + Countdown Bar */}
         <div className="px-4 py-3 bg-white/5 border-b border-white/10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="px-2 py-0.5 rounded-md bg-amber-400 text-[#111318] text-[10px] font-bold shrink-0">
+            <span className="px-2 py-0.5 rounded-md bg-amber-400 text-[#111318] text-[11px] font-bold shrink-0">
               Ad
             </span>
             <span className="text-xs font-semibold text-white/80 truncate">
@@ -147,7 +147,7 @@ export const AdOverlayModal: React.FC<{
                   {isRewarded ? `Claim ${request.rewardLabel}` : 'Continue to KnowIQ'}
                 </button>
               ) : (
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/60">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/80">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Family-safe · Google Play AdMob compliant</span>
                 </div>

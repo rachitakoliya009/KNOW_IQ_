@@ -85,7 +85,7 @@ export const NativeFeedAdCard: React.FC<{
     >
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 text-[10px] font-bold shrink-0">
+          <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 text-[11px] font-bold shrink-0">
             Ad
           </span>
           <span className="text-[11px] font-semibold text-[var(--kq-muted)] truncate">

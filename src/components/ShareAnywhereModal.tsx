@@ -142,7 +142,7 @@ export const ShareAnywhereModal: React.FC<ShareAnywhereModalProps> = ({
             className="w-full p-3 rounded-2xl bg-[var(--kq-bg)] border border-dashed border-[var(--kq-accent)]/40 hover:border-[var(--kq-accent)] flex items-center justify-between gap-3 transition-colors cursor-pointer"
           >
             <div className="text-left min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--kq-muted)]">
+              <p className="text-[11px] font-bold text-[var(--kq-muted)]">
                 {ui.referralCodeLabel}
               </p>
               <p className="text-lg font-display font-bold tracking-[0.18em] text-[var(--kq-accent-ink)] tabular-nums">

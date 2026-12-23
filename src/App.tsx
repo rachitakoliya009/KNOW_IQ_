@@ -2430,7 +2430,7 @@ export default function App() {
                 </span>
                 <button
                   onClick={() => setDrawerOpen(false)}
-                  className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]"
+                  className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]"
                   aria-label="Close drawer"
                 >
                   <X className="w-5 h-5" />
@@ -2531,7 +2531,7 @@ export default function App() {
                       setCopiedDrawerCode(true);
                       setTimeout(() => setCopiedDrawerCode(false), 1500);
                     }}
-                    className="kq-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1 min-h-[34px]"
+                    className="kq-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1 min-h-[40px]"
                   >
                     {copiedDrawerCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedDrawerCode ? copy.copiedLabel : copy.copyLabel}
@@ -2618,11 +2618,11 @@ export default function App() {
 
       {/* Clean 3-Zone Editorial Top Header with universal status-bar safe-area padding */}
       <header className="sticky top-0 z-30 kq-safe-top border-b border-[var(--kq-border)] bg-[var(--kq-surface)]/95 backdrop-blur-sm">
-        <div className="max-w-[var(--phi-shell-max)] mx-auto px-3 sm:px-[var(--phi-space-lg)] h-14 flex items-center justify-between gap-2 sm:gap-[var(--phi-space-md)]">
+        <div className="max-w-[var(--phi-shell-max)] mx-auto px-3 sm:px-[var(--phi-space-lg)] h-[52px] md:h-14 flex items-center justify-between gap-2 sm:gap-[var(--phi-space-md)]">
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               onClick={() => setDrawerOpen(true)}
-              className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)] cursor-pointer shrink-0"
+              className="min-h-[42px] min-w-[42px] md:min-h-[40px] md:min-w-[40px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)] cursor-pointer shrink-0"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
@@ -2702,7 +2702,7 @@ export default function App() {
 
             <button
               onClick={() => setActiveTab('me')}
-              className="min-h-[38px] min-w-[38px] rounded-full flex items-center justify-center hover:opacity-90 transition-opacity cursor-pointer shrink-0 ring-1 ring-[var(--kq-border)] overflow-hidden"
+              className="min-h-[42px] min-w-[42px] md:min-h-[40px] md:min-w-[40px] rounded-full flex items-center justify-center hover:opacity-90 transition-opacity cursor-pointer shrink-0 ring-1 ring-[var(--kq-border)] overflow-hidden"
               aria-label="Open profile"
             >
               <AvatarPortrait
@@ -2734,7 +2734,7 @@ export default function App() {
         </Suspense>
       )}
 
-      <main id="main-content" className="relative z-10 max-w-[var(--phi-shell-max)] mx-auto px-3 sm:px-[var(--phi-space-lg)] py-[var(--phi-space-md)] sm:py-[var(--phi-space-lg)]">
+      <main id="main-content" className="relative z-10 max-w-[var(--phi-shell-max)] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
         {trophyToast && (
           <div
             role="status"
@@ -3073,7 +3073,7 @@ export default function App() {
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 kq-safe-bottom bg-[var(--kq-surface)]/96 backdrop-blur-sm border-t border-[var(--kq-border)] overflow-hidden"
       >
-        <div className="relative h-[58px] grid grid-cols-4 items-center">
+        <div className="relative h-[56px] grid grid-cols-4 items-center">
         {/* Gliding active capsule + top bar sliding smoothly across all 4 slots */}
         <div
           aria-hidden="true"

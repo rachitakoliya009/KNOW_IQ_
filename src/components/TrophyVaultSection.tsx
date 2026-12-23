@@ -121,7 +121,7 @@ export const TrophyVaultSection: React.FC<{
                       size={44}
                       locked={!unlocked}
                     />
-                    <span className="text-[10px] font-bold text-[var(--kq-muted)] tabular-nums">
+                    <span className="text-[11px] font-bold text-[var(--kq-muted)] tabular-nums">
                       W{artifact.worldNumber}
                     </span>
                   </div>
@@ -130,7 +130,7 @@ export const TrophyVaultSection: React.FC<{
                       {artifact.name}
                     </p>
                     <p
-                      className="text-[10px] font-semibold truncate mt-0.5"
+                      className="text-[11px] font-semibold truncate mt-0.5"
                       style={{ color: unlocked ? artifact.accentHex : 'var(--kq-muted)' }}
                     >
                       {unlocked ? 'Inspect ↻' : `Unlock W${artifact.worldNumber}`}
@@ -215,7 +215,7 @@ export const TrophyVaultSection: React.FC<{
                           {t.unlocked ? (
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                           ) : (
-                            <span className="text-[10px] font-bold text-[var(--kq-muted)] tabular-nums shrink-0">
+                            <span className="text-[11px] font-bold text-[var(--kq-muted)] tabular-nums shrink-0">
                               {t.progress}/{t.target}
                             </span>
                           )}
