@@ -1,6 +1,7 @@
 import { AppLanguage } from '../types/knowiq';
 import { getUiStrings } from '../data/uiStrings';
 import { copyTextSafely } from './clipboard';
+import type { KnowIqShareCardData } from './shareCardGenerator';
 
 interface CapacitorSharePlugin {
   share(options: {
@@ -29,16 +30,39 @@ export interface SharePayload {
   inviteCode?: string;
   dialogTitle?: string;
   isChildSafe?: boolean;
+  imageBlob?: Blob;
+  imageFilename?: string;
+  cardData?: KnowIqShareCardData;
+}
+
+const DEFAULT_PUBLIC_SHARE_ORIGIN =
+  (typeof import.meta !== 'undefined' &&
+    (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_PUBLIC_APP_URL) ||
+  'https://knowiq.app';
+
+/**
+ * Returns a clean, shareable public origin — never leaks `https://localhost`,
+ * `127.0.0.1`, `file://`, or Capacitor internal origins into WhatsApp/social links.
+ */
+export function resolvePublicShareOrigin(): string {
+  const configured = DEFAULT_PUBLIC_SHARE_ORIGIN.replace(/\/+$/, '');
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    const origin = window.location.origin;
+    const isLocalOrWebview =
+      /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$/i.test(origin) ||
+      origin.startsWith('capacitor://') ||
+      origin.startsWith('file://');
+    if (!isLocalOrWebview && origin.startsWith('http')) {
+      return origin.replace(/\/+$/, '');
+    }
+  }
+  return configured;
 }
 
 export function buildInviteUrl(inviteCode: string): string {
   const cleanCode = inviteCode.trim().toUpperCase();
-  if (typeof window !== 'undefined' && window.location?.origin) {
-    return cleanCode
-      ? `${window.location.origin}/invite/${cleanCode}`
-      : window.location.origin;
-  }
-  return cleanCode ? `https://knowiq.app/invite/${cleanCode}` : 'https://knowiq.app';
+  const origin = resolvePublicShareOrigin();
+  return cleanCode ? `${origin}/invite/${cleanCode}` : origin;
 }
 
 export function buildInviteShareText(lang: AppLanguage, inviteCode: string): string {
@@ -189,12 +213,17 @@ export function buildInviteSharePayload(params: {
 }
 
 export function buildChallengeShareText(
-  lang: AppLanguage,
+  _lang: AppLanguage,
   scorePct: number,
   inviteCode: string
 ): string {
-  const inviteLine = buildInviteShareText(lang, inviteCode);
-  return `I scored ${scorePct}% on KnowIQ! Can you beat me? ${inviteLine}`;
+  const cleanCode = inviteCode.trim().toUpperCase();
+  const intro = `I scored ${scorePct}% on KnowIQ! Can you beat me?`;
+  const appPitch =
+    'Free 2-minute daily visual, math & memory brain puzzles (Web & Android, works offline).';
+  return cleanCode
+    ? `${intro} ${appPitch} Use code ${cleanCode} for +15 Welcome Sparks:`
+    : `${intro} ${appPitch}`;
 }
 
 function isUserCancelError(err: unknown): boolean {
@@ -238,7 +267,9 @@ export async function triggerThreeTierShare(
     nav.canShare({ files })
   ) {
     try {
-      await nav.share({ files, title, text });
+      const shareTextWithUrl =
+        url && !text.includes(url) ? `${text} ${url}` : text;
+      await nav.share({ files, title, text: shareTextWithUrl });
       return 'web';
     } catch (err) {
       if (isUserCancelError(err)) return 'cancelled';

@@ -72,6 +72,9 @@ export function useUnifiedShare(feedbackDurationMs = 2000) {
           inviteCode: payload.inviteCode,
           dialogTitle: payload.dialogTitle,
           isChildSafe: payload.isChildSafe,
+          imageBlob: payload.imageBlob ?? (payload.files?.[0] ?? undefined),
+          imageFilename: payload.imageFilename ?? payload.files?.[0]?.name ?? 'knowiq-card.png',
+          cardData: payload.cardData,
         });
       } else if (result === 'native' || result === 'web') {
         flashFeedback('shared', options?.key ?? 'share');

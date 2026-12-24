@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Clock, Copy, Link2, Play, Swords, Trophy, Users, X } from 'lucide-react';
 import { CloudChallengeRoom, subscribeToCloudDuelRoom } from '../cloud/knowiqCloud';
 import { copyTextSafely } from '../utils/clipboard';
+import { resolvePublicShareOrigin } from '../utils/shareLoop';
 import { DuelConnectingState } from './LoadingTransitions';
 
 export const CloudDuelLobbyModal: React.FC<{
@@ -61,10 +62,7 @@ export const CloudDuelLobbyModal: React.FC<{
     return () => unsub();
   }, [roomCode, currentUid]);
 
-  const shareUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/duel/${roomCode}`
-      : `/duel/${roomCode}`;
+  const shareUrl = `${resolvePublicShareOrigin()}/duel/${roomCode}`;
 
   const isHost = Boolean(room && currentUid && room.hostUid === currentUid);
   const isGuest = Boolean(room && currentUid && room.guestUid === currentUid);

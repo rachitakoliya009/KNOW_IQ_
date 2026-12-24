@@ -50,7 +50,7 @@ import {
   getOnlineThinkersCount,
   getWeeklyCoopPartner,
 } from '../engine/syntheticCommunity';
-import { AvatarPortrait } from '../components/AvatarRenderer';
+import { AvatarPortrait, resolveAvatarShareUrl } from '../components/AvatarRenderer';
 import { League3DShield } from '../components/RealWorld3DBadge';
 import { ShareStoryModal } from '../components/ShareStoryModal';
 import { ShareAnywhereModal } from '../components/ShareAnywhereModal';
@@ -60,8 +60,14 @@ import { getCopyDeck } from '../data/i18n';
 import { getUiStrings } from '../data/uiStrings';
 import { copyTextSafely } from '../utils/clipboard';
 import {
+  KnowIqShareCardData,
+  buildViralScorecardMessage,
+  renderKnowIqShareCardBlob,
+} from '../utils/shareCardGenerator';
+import {
   buildInviteSharePayload,
   buildInviteShareText,
+  buildInviteUrl,
   buildWhatsAppShareUrl,
 } from '../utils/shareLoop';
 import { useUnifiedShare } from '../hooks/useUnifiedShare';
@@ -291,6 +297,7 @@ export const FriendsScreen: React.FC<{
   const [selectedScorecard, setSelectedScorecard] = useState<ScorecardData | null>(null);
   const [scorecardStatFocus, setScorecardStatFocus] = useState<'iq' | 'level' | 'tasks' | null>(null);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [sharingScorecard, setSharingScorecard] = useState(false);
   const {
     shareDrawerPayload,
     copiedKey,
@@ -449,10 +456,7 @@ export const FriendsScreen: React.FC<{
   const coopProgress = Math.min(coopTarget, weeklyXp + coopSnapshot.partnerWeeklyXp);
   const coopReady = coopProgress >= coopTarget;
   const coopClaimed = claimedCoopWeeks.includes(currentWeekKey);
-  const inviteUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/invite/${profile.inviteCode}`
-      : `https://knowiq.app/invite/${profile.inviteCode}`;
+  const inviteUrl = buildInviteUrl(profile.inviteCode);
 
   const selfScorecard: ScorecardData = {
     isSelf: true,
@@ -1265,8 +1269,90 @@ export const FriendsScreen: React.FC<{
 
             <button
               type="button"
-              onClick={() => setShowShareModal(true)}
-              className="relative w-full min-h-[42px] rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              disabled={sharingScorecard}
+              onClick={() => {
+                if (sharingScorecard) return;
+                void (async () => {
+                  setSharingScorecard(true);
+                  try {
+                    const safeName =
+                      (selfScorecard.nickname || 'explorer')
+                        .toLowerCase()
+                        .replace(/[^a-z0-9]+/g, '-') || 'explorer';
+                    const imageFilename = `knowiq-scorecard-${safeName}.png`;
+                    const hasTasks = selfScorecard.tasksCompleted > 0;
+                    const shareText = buildViralScorecardMessage({
+                      nickname: selfScorecard.nickname,
+                      iqIndex: selfScorecard.iqIndex,
+                      knowledgeLevel: selfScorecard.knowledgeLevel,
+                      tasksCompleted: selfScorecard.tasksCompleted,
+                      topSkill,
+                      percentileLabel,
+                      xp: selfScorecard.totalXp,
+                      streakDays: selfScorecard.streakDays,
+                      leagueName: `${currentLeague.emoji} ${currentLeague.name}`,
+                      inviteCode: isChildSafe ? undefined : profile.inviteCode,
+                      isChildSafe,
+                    });
+                    const cardData: KnowIqShareCardData = {
+                      mode: 'scorecard',
+                      theme: 'obsidian',
+                      nickname: selfScorecard.nickname,
+                      avatarUrl: resolveAvatarShareUrl(selfScorecard.avatar),
+                      subtitle: `${currentLeague.emoji} ${currentLeague.name} · ${chapterTitle}`,
+                      badgeText: 'Brain Scorecard',
+                      heroLabel: 'Skill Index',
+                      heroValue: `${selfScorecard.iqIndex}`,
+                      heroSubtext: calibrationLabel,
+                      highlightLeft: `Strongest: ${topSkill}`,
+                      highlightRight: percentileLabel,
+                      stats: [
+                        {
+                          value: `${selfScorecard.knowledgeLevel}`,
+                          label: copy.knowledgeLabel,
+                        },
+                        {
+                          value: hasTasks
+                            ? `${selfScorecard.tasksCompleted}`
+                            : `${selfScorecard.streakDays}d`,
+                          label: hasTasks ? copy.tasksLabel : copy.streakLabel,
+                        },
+                        {
+                          value: `${selfScorecard.totalXp}`,
+                          label: copy.xpLabel,
+                        },
+                      ],
+                      streakDays: selfScorecard.streakDays,
+                      inviteCode: isChildSafe ? undefined : profile.inviteCode,
+                      shareUrl: isChildSafe ? undefined : inviteUrl,
+                      ctaText: 'JOIN FREE · +15 WELCOME SPARKS',
+                      isChildSafe,
+                    };
+                    const blob = await renderKnowIqShareCardBlob(cardData);
+                    const files = blob
+                      ? [new File([blob], imageFilename, { type: 'image/png' })]
+                      : undefined;
+                    await triggerUnifiedShare(
+                      {
+                        title: 'KnowIQ Scorecard',
+                        text: shareText,
+                        url: isChildSafe ? undefined : inviteUrl,
+                        inviteCode: isChildSafe ? undefined : profile.inviteCode,
+                        dialogTitle: copy.shareScorecard,
+                        isChildSafe,
+                        files,
+                        imageBlob: blob ?? undefined,
+                        imageFilename,
+                        cardData,
+                      },
+                      { childSafeCopyValue: shareText, key: 'friends-scorecard' }
+                    );
+                  } finally {
+                    setSharingScorecard(false);
+                  }
+                })();
+              }}
+              className="relative w-full min-h-[42px] rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] disabled:opacity-50 active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
               <Share2 className="w-4 h-4" /> {copy.shareScorecard}
             </button>

@@ -1,192 +1,31 @@
-import React, { useEffect, useState } from 'react';
-import { Check, Copy, Download, ExternalLink, Share2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  Image as ImageIcon,
+  Share2,
+  X,
+} from 'lucide-react';
 import { AppLanguage, AvatarRecipe } from '../types/knowiq';
 import { getCopyDeck } from '../data/i18n';
 import { getUiStrings } from '../data/uiStrings';
 import { getMindRank } from '../engine/gamification';
 import { SharePayload, buildInviteUrl, buildShareChannels } from '../utils/shareLoop';
+import {
+  KnowIqShareCardData,
+  SHARE_CARD_THEMES,
+  ShareCardTheme,
+  buildViralChallengeMessage,
+  buildViralScorecardMessage,
+  copyImageBlobToClipboard,
+  downloadBlobAsPng,
+  renderKnowIqShareCardBlob,
+} from '../utils/shareCardGenerator';
 import { useUnifiedShare } from '../hooks/useUnifiedShare';
 import { ShareAnywhereModal } from './ShareAnywhereModal';
-import { AvatarPortrait } from './AvatarRenderer';
-
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-async function renderScorecardPngBlob(params: {
-  nickname: string;
-  chapterTitle: string;
-  headline: string;
-  primaryStat: string;
-  calibrationLabel?: string;
-  topSkill?: string;
-  percentileLabel?: string;
-  stat1Val: string;
-  stat1Label: string;
-  stat2Val: string;
-  stat2Label: string;
-  stat3Val: string;
-  stat3Label: string;
-  streakDays: number;
-  inviteCode: string;
-}): Promise<Blob | null> {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1080;
-  canvas.height = 1350;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  // Background gradient
-  const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
-  bg.addColorStop(0, '#1B0A4E');
-  bg.addColorStop(0.55, '#3A1598');
-  bg.addColorStop(1, '#14083B');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 1080, 1350);
-
-  // Luminous ambient radial glow
-  const glow1 = ctx.createRadialGradient(880, 220, 20, 880, 220, 420);
-  glow1.addColorStop(0, 'rgba(206, 248, 24, 0.22)');
-  glow1.addColorStop(1, 'rgba(206, 248, 24, 0)');
-  ctx.fillStyle = glow1;
-  ctx.fillRect(0, 0, 1080, 1350);
-
-  const glow2 = ctx.createRadialGradient(200, 1120, 20, 200, 1120, 460);
-  glow2.addColorStop(0, 'rgba(180, 85, 252, 0.26)');
-  glow2.addColorStop(1, 'rgba(180, 85, 252, 0)');
-  ctx.fillStyle = glow2;
-  ctx.fillRect(0, 0, 1080, 1350);
-
-  // Outer card panel
-  drawRoundedRect(ctx, 72, 92, 936, 1166, 48);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(180, 85, 252, 0.45)';
-  ctx.stroke();
-
-  // Brand header
-  ctx.fillStyle = '#8B5CF6';
-  ctx.font = '800 54px "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('KnowIQ', 132, 200);
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-  ctx.font = '700 28px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText('COGNITIVE SCORECARD', 948, 194);
-  ctx.textAlign = 'left';
-
-  // Electric lime accent rule
-  drawRoundedRect(ctx, 132, 232, 120, 8, 4);
-  ctx.fillStyle = '#8B5CF6';
-  ctx.fill();
-
-  // User identity
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 56px "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(params.nickname.slice(0, 22), 132, 340);
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-  ctx.font = '600 30px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(`${params.headline} · ${params.chapterTitle}`.slice(0, 44), 132, 392);
-
-  // Primary Skill Index hero box
-  drawRoundedRect(ctx, 132, 448, 816, 260, 34);
-  ctx.fillStyle = 'rgba(20, 8, 59, 0.55)';
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(206, 248, 24, 0.45)';
-  ctx.stroke();
-
-  ctx.fillStyle = '#8B5CF6';
-  ctx.font = '800 92px "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(params.primaryStat, 180, 586);
-
-  if (params.calibrationLabel) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
-    ctx.font = '600 30px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(params.calibrationLabel.slice(0, 46), 180, 650);
-  }
-
-  // Strongest skill strip
-  if (params.topSkill) {
-    drawRoundedRect(ctx, 132, 744, 816, 94, 26);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 30px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(`Strongest Skill: ${params.topSkill}`, 172, 802);
-
-    if (params.percentileLabel) {
-      ctx.fillStyle = '#8B5CF6';
-      ctx.textAlign = 'right';
-      ctx.fillText(params.percentileLabel, 908, 802);
-      ctx.textAlign = 'left';
-    }
-  }
-
-  // 3-column metrics row
-  const statY = params.topSkill ? 876 : 780;
-  const colW = 256;
-  const gap = 24;
-  const stats = [
-    { val: params.stat1Val, label: params.stat1Label },
-    { val: params.stat2Val, label: params.stat2Label },
-    { val: params.stat3Val, label: params.stat3Label },
-  ];
-
-  stats.forEach((st, i) => {
-    const x = 132 + i * (colW + gap);
-    drawRoundedRect(ctx, x, statY, colW, 180, 28);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
-    ctx.fill();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '800 44px "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(st.val, x + colW / 2, statY + 88);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-    ctx.font = '600 24px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(st.label, x + colW / 2, statY + 136);
-  });
-  ctx.textAlign = 'left';
-
-  // Footer
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(132, 1126);
-  ctx.lineTo(948, 1126);
-  ctx.stroke();
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '700 28px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(
-    params.inviteCode
-      ? `${params.streakDays}d Streak · Invite Code: ${params.inviteCode}`
-      : `${params.streakDays}d Streak · Safe Explorer Keepsake`,
-    132,
-    1178
-  );
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-  ctx.font = '500 22px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('Personal cognitive tracking · Not a clinical IQ test', 132, 1218);
-
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
-}
+import { resolveAvatarShareUrl } from './AvatarRenderer';
 
 export const ShareStoryModal: React.FC<{
   nickname: string;
@@ -236,57 +75,54 @@ export const ShareStoryModal: React.FC<{
   const copy = getCopyDeck(language);
   const ui = getUiStrings(language);
   const mindRank = getMindRank(xp);
+  const [selectedTheme, setSelectedTheme] = useState<ShareCardTheme>('obsidian');
+  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const { shareDrawerPayload, share, copy: copySharedText, closeShareDrawer } = useUnifiedShare(2600);
   const appUrl = inviteCode && !isChildSafe ? buildInviteUrl(inviteCode) : 'https://knowiq.app';
+  const hasCompletedTasks = tasksCompleted !== undefined && tasksCompleted > 0;
+  const isChallengeMode = accuracyPct !== undefined;
 
-  const statsBits = [
-    iqIndex !== undefined
-      ? `Skill Index ${iqIndex}${calibrationLabel ? ` (${calibrationLabel})` : ''}`
-      : null,
-    knowledgeLevel !== undefined ? `${copy.knowledgeLabel} ${knowledgeLevel}` : null,
-    tasksCompleted !== undefined ? `${tasksCompleted} ${copy.tasksLabel}` : null,
-    topSkill ? `${copy.strongestLabel}: ${topSkill}${percentileLabel ? ` (${percentileLabel})` : ''}` : null,
-    leagueName ?? null,
-    `${xp} ${copy.xpLabel}`,
-    `${streakDays}d ${copy.streakLabel}`,
-    accuracyPct !== undefined ? `${accuracyPct}% ${copy.accuracyLabel}` : null,
-    starsEarned !== undefined ? `${starsEarned}/3 ★` : null,
-    sessionTimeLabel ? `${sessionTimeLabel}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-  const shareText = `KnowIQ — ${nickname} (${chapterTitle}): ${statsBits}! ${copy.inviteCodeLabel}: ${inviteCode}`;
-
-  const showNotice = (msg: string) => {
-    setStatusNotice(msg);
-    setTimeout(() => setStatusNotice(null), 2600);
-  };
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
-
-  const sharePayload: SharePayload = {
-    title: 'KnowIQ Scorecard',
-    text: shareText,
-    url: appUrl,
-    inviteCode: isChildSafe ? undefined : inviteCode,
-    dialogTitle: copy.myScorecard,
-    isChildSafe,
-  };
-  const socialChannels = buildShareChannels(sharePayload, true);
-
-  const copySummary = (platformName?: string) => {
-    void copySharedText(shareText);
-    showNotice(platformName ? `${copy.copiedLabel} (${platformName})` : copy.copiedLabel);
-  };
+  const shareText = useMemo(
+    () =>
+      isChallengeMode
+        ? buildViralChallengeMessage({
+            scorePct: accuracyPct,
+            inviteCode: isChildSafe ? undefined : inviteCode,
+            taskTitle: headline,
+          })
+        : buildViralScorecardMessage({
+            nickname,
+            iqIndex,
+            knowledgeLevel,
+            tasksCompleted,
+            topSkill,
+            percentileLabel,
+            xp,
+            streakDays,
+            leagueName,
+            inviteCode: isChildSafe ? undefined : inviteCode,
+            isChildSafe,
+          }),
+    [
+      isChallengeMode,
+      accuracyPct,
+      isChildSafe,
+      inviteCode,
+      headline,
+      nickname,
+      iqIndex,
+      knowledgeLevel,
+      tasksCompleted,
+      topSkill,
+      percentileLabel,
+      xp,
+      streakDays,
+      leagueName,
+    ]
+  );
 
   const stat1Val =
     accuracyPct !== undefined
@@ -303,25 +139,72 @@ export const ShareStoryModal: React.FC<{
   const stat2Val =
     bestCombo !== undefined
       ? `${bestCombo}x`
-      : tasksCompleted !== undefined
+      : hasCompletedTasks
         ? `${tasksCompleted}`
-        : `${xp} ${copy.xpLabel}`;
+        : `${streakDays}d`;
   const stat2Label =
     bestCombo !== undefined
       ? 'Combo'
-      : tasksCompleted !== undefined
+      : hasCompletedTasks
         ? copy.tasksLabel
-        : copy.xpLabel;
-  const stat3Val = sessionTimeLabel ?? `${xp} ${copy.xpLabel}`;
+        : copy.streakLabel;
+  const stat3Val = sessionTimeLabel ?? `${xp}`;
   const stat3Label = sessionTimeLabel ? 'Time' : copy.xpLabel;
 
-  const generatePng = async () => {
-    return renderScorecardPngBlob({
+  const cardData: KnowIqShareCardData = useMemo(
+    () => ({
+      mode: isChallengeMode ? 'challenge' : 'scorecard',
+      theme: selectedTheme,
       nickname,
+      avatarUrl: resolveAvatarShareUrl(avatarRecipe),
+      subtitle: `${mindRank.title} · ${headline ?? leagueName ?? chapterTitle}`,
+      badgeText: isChallengeMode ? 'Brain Challenge' : 'Brain Scorecard',
+      heroLabel: isChallengeMode
+        ? 'Task Score'
+        : iqIndex !== undefined
+          ? 'Skill Index'
+          : 'Total XP',
+      heroValue: isChallengeMode
+        ? `${accuracyPct}%`
+        : iqIndex !== undefined
+          ? `${iqIndex}`
+          : `${xp} XP`,
+      heroSubtext: !isChallengeMode ? calibrationLabel : undefined,
+      scorePct: accuracyPct,
+      starsEarned: isChallengeMode ? starsEarned : undefined,
+      highlightLeft: topSkill
+        ? `Strongest: ${topSkill}`
+        : headline
+          ? headline
+          : chapterTitle,
+      highlightRight: percentileLabel || (isChallengeMode ? 'Beat my score!' : leagueName),
+      stats: [
+        { value: stat1Val, label: stat1Label },
+        { value: stat2Val, label: stat2Label },
+        { value: stat3Val, label: stat3Label },
+      ],
+      streakDays,
+      inviteCode: isChildSafe ? undefined : inviteCode,
+      shareUrl: isChildSafe ? undefined : appUrl,
+      ctaText: isChallengeMode
+        ? 'BEAT MY SCORE · +15 WELCOME SPARKS'
+        : 'JOIN FREE · +15 WELCOME SPARKS',
+      isChildSafe,
+    }),
+    [
+      isChallengeMode,
+      selectedTheme,
+      nickname,
+      avatarRecipe,
+      mindRank.title,
+      headline,
+      leagueName,
       chapterTitle,
-      headline: `${mindRank.title} · ${headline ?? leagueName ?? 'Cognitive Scorecard'}`,
-      primaryStat: iqIndex !== undefined ? `Skill Index ${iqIndex}` : `${xp} XP`,
+      iqIndex,
+      accuracyPct,
+      xp,
       calibrationLabel,
+      starsEarned,
       topSkill,
       percentileLabel,
       stat1Val,
@@ -331,29 +214,104 @@ export const ShareStoryModal: React.FC<{
       stat3Val,
       stat3Label,
       streakDays,
-      inviteCode: isChildSafe ? '' : inviteCode,
+      isChildSafe,
+      inviteCode,
+      appUrl,
+    ]
+  );
+
+  // Live-render the actual 1080×1350 PNG card so preview matches the shared file pixel-for-pixel
+  useEffect(() => {
+    let active = true;
+    void renderKnowIqShareCardBlob(cardData).then((blob) => {
+      if (active && blob) setPreviewBlob(blob);
     });
+    return () => {
+      active = false;
+    };
+  }, [cardData]);
+
+  useEffect(() => {
+    if (!previewBlob) {
+      setPreviewUrl(null);
+      return;
+    }
+    const objUrl = URL.createObjectURL(previewBlob);
+    setPreviewUrl(objUrl);
+    return () => {
+      URL.revokeObjectURL(objUrl);
+    };
+  }, [previewBlob]);
+
+  const showNotice = (msg: string) => {
+    setStatusNotice(msg);
+    setTimeout(() => setStatusNotice(null), 2600);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  const sharePayload: SharePayload = {
+    title: isChallengeMode ? 'KnowIQ Challenge' : 'KnowIQ Scorecard',
+    text: shareText,
+    url: isChildSafe ? undefined : appUrl,
+    inviteCode: isChildSafe ? undefined : inviteCode,
+    dialogTitle: copy.myScorecard,
+    isChildSafe,
+    cardData,
+  };
+  const socialChannels = buildShareChannels(sharePayload, true);
+
+  const safeFileBase = nickname.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'explorer';
+  const imageFilename = `knowiq-${isChallengeMode ? 'challenge' : 'scorecard'}-${safeFileBase}.png`;
+
+  const getOrRenderBlob = async () => {
+    if (previewBlob) return previewBlob;
+    return renderKnowIqShareCardBlob(cardData);
+  };
+
+  const copySummary = (platformName?: string) => {
+    void copySharedText(isChildSafe ? shareText : `${shareText} ${appUrl}`);
+    showNotice(platformName ? `${copy.copiedLabel} (${platformName})` : copy.copiedLabel);
   };
 
   const handleDownloadPng = async () => {
     if (exporting) return;
     setExporting(true);
     try {
-      const blob = await generatePng();
+      const blob = await getOrRenderBlob();
       if (!blob) {
         showNotice('Could not generate image');
         return;
       }
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      const safeName = nickname.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'explorer';
-      link.href = url;
-      link.download = `knowiq-scorecard-${safeName}.png`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      downloadBlobAsPng(blob, imageFilename);
       showNotice(ui.pngSavedNotice);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleCopyImage = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const blob = await getOrRenderBlob();
+      if (!blob) {
+        showNotice('Could not generate image');
+        return;
+      }
+      const copied = await copyImageBlobToClipboard(blob);
+      if (copied) {
+        showNotice('Card image copied! Paste into WhatsApp, Discord, or Email.');
+      } else {
+        downloadBlobAsPng(blob, imageFilename);
+        showNotice(ui.pngSavedNotice);
+      }
     } finally {
       setExporting(false);
     }
@@ -363,19 +321,22 @@ export const ShareStoryModal: React.FC<{
     if (exporting) return;
     setExporting(true);
     try {
-      const blob = await generatePng();
+      const blob = await getOrRenderBlob();
       const files = blob
-        ? [new File([blob], 'knowiq-scorecard.png', { type: 'image/png' })]
+        ? [new File([blob], imageFilename, { type: 'image/png' })]
         : undefined;
       const result = await share(
-        { ...sharePayload, files },
+        {
+          ...sharePayload,
+          files,
+          imageBlob: blob ?? undefined,
+          imageFilename,
+          cardData,
+        },
         { childSafeCopyValue: shareText }
       );
       if (result === 'native' || result === 'web') {
         showNotice(ui.sharedScorecardNotice);
-      } else if (result === 'fallback') {
-        // Unified fallback opens ShareAnywhereModal; also keep PNG download easy
-        void copySharedText(shareText);
       }
     } finally {
       setExporting(false);
@@ -384,7 +345,7 @@ export const ShareStoryModal: React.FC<{
 
   return (
     <div
-      className="kq-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50  p-3 sm:p-4"
+      className="kq-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={copy.myScorecard}
@@ -392,93 +353,73 @@ export const ShareStoryModal: React.FC<{
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="kq-modal-panel w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-6 shadow-2xl space-y-4">
+      <div className="kq-modal-panel w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-3xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-5 shadow-2xl space-y-3.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-base sm:text-lg font-bold text-[var(--kq-text)]">{copy.myScorecard}</h2>
+          <div>
+            <h2 className="text-base sm:text-lg font-display font-bold text-[var(--kq-text)]">
+              {copy.myScorecard}
+            </h2>
+            {!isChildSafe && (
+              <p className="text-[11px] text-[var(--kq-muted)]">
+                Includes live QR code & app download details
+              </p>
+            )}
+          </div>
           <button
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]"
+            className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)] cursor-pointer"
             aria-label={copy.closeLabel}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Rich Adaptive Scorecard Preview */}
-        <div className="rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#2B126E] via-[#3B1896] to-[#111318] text-white space-y-3 border border-[#8B5CF6]/40">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <AvatarPortrait recipe={avatarRecipe} size={44} roundedSquare xp={xp} showLevelBadge />
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-violet-300 truncate">
-                  {mindRank.title} · {headline ?? leagueName ?? 'Cognitive Scorecard'}
-                </p>
-                <p className="text-xs text-white/80 truncate">
-                  {nickname} · {chapterTitle}
-                </p>
-              </div>
-            </div>
-            <span className="text-[11px] font-bold text-white/85 shrink-0">
-              KnowIQ
-            </span>
-          </div>
-
-          <div className="flex items-baseline justify-between gap-2 flex-wrap">
-            <div>
-              <p className="text-xl sm:text-2xl font-display font-bold tabular-nums">
-                {iqIndex !== undefined ? `Skill Index ${iqIndex}` : `${xp} XP`}
-              </p>
-              {calibrationLabel && (
-                <p className="text-[11px] font-semibold text-violet-300/90">{calibrationLabel}</p>
-              )}
-            </div>
-            {starsEarned !== undefined ? (
-              <span className="text-sm font-bold text-[#FFB020] tabular-nums">
-                {'★'.repeat(starsEarned)}
-                {'☆'.repeat(3 - starsEarned)} {starsEarned}/3
-              </span>
-            ) : knowledgeLevel !== undefined ? (
-              <span className="text-xs font-bold text-violet-300 tabular-nums">
-                Knowledge {knowledgeLevel}
-              </span>
-            ) : null}
-          </div>
-
-          {topSkill && (
-            <div className="px-3 py-1.5 rounded-xl bg-white/10 flex items-center justify-between text-xs font-bold">
-              <span className="text-white/85">Strongest: {topSkill}</span>
-              {percentileLabel && <span className="text-violet-300">{percentileLabel}</span>}
-            </div>
+        {/* Pixel-exact live preview of the exported 1080×1350 PNG collector card */}
+        <div className="mx-auto w-full max-w-[300px] aspect-[4/5] rounded-2xl overflow-hidden border border-[var(--kq-border)] shadow-xl bg-[#0B0D12] flex items-center justify-center">
+          {previewUrl ? (
+            <img
+              src={previewUrl}
+              alt="KnowIQ shareable card preview"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <p className="text-xs font-semibold text-white/70">Rendering your card…</p>
           )}
-
-          <div className="grid grid-cols-3 gap-2 pt-1 text-center">
-            <div className="p-2 rounded-xl bg-white/10">
-              <p className="text-xs font-bold tabular-nums">{stat1Val}</p>
-              <p className="text-[11px] text-white/85">{stat1Label}</p>
-            </div>
-            <div className="p-2 rounded-xl bg-white/10">
-              <p className="text-xs font-bold tabular-nums">{stat2Val}</p>
-              <p className="text-[11px] text-white/85">{stat2Label}</p>
-            </div>
-            <div className="p-2 rounded-xl bg-white/10">
-              <p className="text-xs font-bold tabular-nums">{stat3Val}</p>
-              <p className="text-[11px] text-white/85">{stat3Label}</p>
-            </div>
-          </div>
-
-          <div className="pt-2 border-t border-white/15 flex items-center justify-between text-[11px] text-white/85">
-            <span>{streakDays}d {copy.streakLabel} · Personal Skill Tracking</span>
-            <span>{isChildSafe ? 'Safe Explorer' : inviteCode}</span>
-          </div>
         </div>
 
-        {/* Primary Export Actions: PNG Download (+ Native Share for 13+) */}
+        {/* 3 Collector Edition Style Switcher */}
+        <div className="flex items-center justify-center gap-1.5">
+          {SHARE_CARD_THEMES.map((t) => {
+            const active = selectedTheme === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSelectedTheme(t.id)}
+                className={`min-h-[34px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 border transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[var(--kq-text)] text-[var(--kq-surface)] border-[var(--kq-text)]'
+                    : 'bg-[var(--kq-surface-tint)] text-[var(--kq-text)] border-[var(--kq-border)] hover:border-[var(--kq-accent)]'
+                }`}
+              >
+                <span
+                  className="w-3 h-3 rounded-full border border-black/20 shrink-0"
+                  style={{ backgroundColor: t.swatch }}
+                  aria-hidden="true"
+                />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Primary Export Actions: Direct Share Card, Save PNG, Copy Image */}
         {isChildSafe ? (
           <div className="space-y-2.5">
             <button
               disabled={exporting}
-              onClick={handleDownloadPng}
-              className="w-full min-h-[44px] px-4 rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
+              onClick={() => void handleDownloadPng()}
+              className="w-full min-h-[44px] px-4 rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <Download className="w-4 h-4" /> {ui.saveOfflinePngBtn}
             </button>
@@ -488,20 +429,28 @@ export const ShareStoryModal: React.FC<{
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2.5">
+            <button
+              disabled={exporting}
+              onClick={() => void handleNativeShare()}
+              className="kq-btn-primary w-full min-h-[46px] px-4 text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Share2 className="w-4 h-4" /> {ui.shareImageBtn}
+            </button>
+
+            <div className="grid grid-cols-2 gap-2">
               <button
                 disabled={exporting}
-                onClick={handleDownloadPng}
-                className="min-h-[44px] px-3 rounded-2xl bg-[var(--kq-accent)] hover:opacity-95 disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
+                onClick={() => void handleDownloadPng()}
+                className="min-h-[42px] px-3 rounded-xl bg-[var(--kq-surface-tint)] hover:bg-[var(--kq-accent-soft)] disabled:opacity-50 text-[var(--kq-text)] border border-[var(--kq-border)] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Download className="w-4 h-4" /> {ui.savePngBtn}
+                <Download className="w-4 h-4 text-[var(--kq-accent-ink)]" /> {ui.savePngBtn}
               </button>
               <button
                 disabled={exporting}
-                onClick={() => void handleNativeShare()}
-                className="min-h-[44px] px-3 rounded-2xl bg-[var(--kq-accent)] hover:opacity-95 disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
+                onClick={() => void handleCopyImage()}
+                className="min-h-[42px] px-3 rounded-xl bg-[var(--kq-surface-tint)] hover:bg-[var(--kq-accent-soft)] disabled:opacity-50 text-[var(--kq-text)] border border-[var(--kq-border)] font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Share2 className="w-4 h-4" /> {ui.shareImageBtn}
+                <ImageIcon className="w-4 h-4 text-[var(--kq-accent-ink)]" /> Copy Image
               </button>
             </div>
 
@@ -511,11 +460,11 @@ export const ShareStoryModal: React.FC<{
               </p>
             )}
 
-            <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex items-center justify-between gap-2 pt-0.5">
               <p className="text-xs font-bold text-[var(--kq-muted)]">{ui.shareLinkTextLabel}</p>
               <button
                 onClick={() => copySummary()}
-                className="px-3 py-1.5 rounded-lg bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1"
+                className="px-3 py-1.5 rounded-lg bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1 cursor-pointer"
               >
                 {statusNotice ? (
                   <Check className="w-3.5 h-3.5 text-teal-500" />
@@ -534,7 +483,7 @@ export const ShareStoryModal: React.FC<{
                   target={ch.isExternal ? '_blank' : undefined}
                   rel={ch.isExternal ? 'noopener noreferrer' : undefined}
                   onClick={() => copySummary(ch.label)}
-                  className="min-h-[40px] px-3 py-2 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[var(--kq-accent)] text-xs font-bold text-[var(--kq-text)] flex items-center justify-between transition-colors"
+                  className="min-h-[38px] px-3 py-2 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[var(--kq-accent)] text-xs font-bold text-[var(--kq-text)] flex items-center justify-between transition-colors"
                 >
                   <span className="truncate">{ch.label}</span>
                   <ExternalLink className="w-3.5 h-3.5 text-[var(--kq-muted)] shrink-0" />
@@ -552,7 +501,7 @@ export const ShareStoryModal: React.FC<{
 
         <button
           onClick={onClose}
-          className="w-full min-h-[42px] rounded-xl text-xs sm:text-sm font-bold text-[var(--kq-accent-ink)] hover:bg-[var(--kq-surface-tint)]"
+          className="w-full min-h-[40px] rounded-xl text-xs sm:text-sm font-bold text-[var(--kq-accent-ink)] hover:bg-[var(--kq-surface-tint)] cursor-pointer"
         >
           {copy.closeLabel}
         </button>

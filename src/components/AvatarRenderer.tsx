@@ -653,6 +653,14 @@ export function getProgressRank(xp: number): { level: number; title: string; rin
   return { level, title: 'Rising', ringClass: 'ring-[2.5px] ring-[#6D3DF5] shadow-[0_4px_12px_rgba(92,17,237,0.28)]' };
 }
 
+export function resolveAvatarShareUrl(recipe: AvatarRecipe): string | undefined {
+  if (recipe.portraitMode === 'custom_photo' && isSafeAvatarDataUrl(recipe.customPhotoDataUrl)) {
+    return recipe.customPhotoDataUrl;
+  }
+  const preset = AVATAR_3D_PRESETS.find((p) => p.id === (recipe.portraitPresetId || 'male_scholar'));
+  return preset?.src;
+}
+
 export const AvatarPortrait: React.FC<{
   recipe: AvatarRecipe;
   size?: number;

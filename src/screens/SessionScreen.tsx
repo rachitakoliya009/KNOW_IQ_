@@ -42,11 +42,16 @@ import {
 import { getCopyDeck } from '../data/i18n';
 import { getUiStrings } from '../data/uiStrings';
 import { resolveQuestionDisplayCopy } from '../data/simpleEnglish';
-import { buildChallengeShareText, buildInviteUrl } from '../utils/shareLoop';
+import { buildInviteUrl } from '../utils/shareLoop';
+import {
+  KnowIqShareCardData,
+  buildViralChallengeMessage,
+  renderKnowIqShareCardBlob,
+} from '../utils/shareCardGenerator';
 import { useUnifiedShare } from '../hooks/useUnifiedShare';
 import { ShareAnywhereModal } from '../components/ShareAnywhereModal';
 import { QuoMascot, QuoSpeechBubble } from '../components/QuoMascot';
-import { AvatarPortrait } from '../components/AvatarRenderer';
+import { AvatarPortrait, resolveAvatarShareUrl } from '../components/AvatarRenderer';
 import { QuestionAnswerState, QuestionInteractiveArea } from '../components/QuestionVisuals';
 import {
   QuestionMotionCue,
@@ -223,6 +228,7 @@ export const SessionScreen: React.FC<{
   const [hintEmptyNotice, setHintEmptyNotice] = useState(false);
   const [nowMs, setNowMs] = useState(Date.now());
   const [showShareModal, setShowShareModal] = useState(false);
+  const [challengeBusy, setChallengeBusy] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [copiedDailyGrid, setCopiedDailyGrid] = useState(false);
   const [adBusy, setAdBusy] = useState(false);
@@ -1319,25 +1325,77 @@ export const SessionScreen: React.FC<{
                   {!isChildSafe && (
                     <button
                       type="button"
+                      disabled={challengeBusy}
                       onClick={() => {
-                        const pct = Math.round(
-                          (summary.correctCount / Math.max(1, summary.outcomes.length)) * 100
-                        );
-                        void triggerUnifiedShare(
-                          {
-                            title: 'KnowIQ Challenge',
-                            text: buildChallengeShareText(language, pct, inviteCode),
-                            url: buildInviteUrl(inviteCode),
-                            inviteCode,
-                            dialogTitle: ui.challengeFriend,
-                            isChildSafe,
-                          },
-                          { key: 'session-challenge' }
-                        );
+                        if (challengeBusy) return;
+                        void (async () => {
+                          setChallengeBusy(true);
+                          try {
+                            const pct = Math.round(
+                              (summary.correctCount / Math.max(1, summary.outcomes.length)) * 100
+                            );
+                            const challengeUrl = buildInviteUrl(inviteCode);
+                            const safeName =
+                              nickname.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'explorer';
+                            const imageFilename = `knowiq-challenge-${safeName}.png`;
+                            const cardData: KnowIqShareCardData = {
+                              mode: 'challenge',
+                              theme: 'obsidian',
+                              nickname,
+                              avatarUrl: resolveAvatarShareUrl(avatarRecipe),
+                              subtitle: config.worldTitle ?? 'KnowIQ Brain Training',
+                              badgeText: 'Brain Challenge',
+                              heroLabel: 'Task Score',
+                              heroValue: `${pct}%`,
+                              scorePct: pct,
+                              starsEarned: summary.starsEarned,
+                              highlightLeft: config.title,
+                              benchmarkLine:
+                                pct >= 100
+                                  ? 'Flawless run · Think you can match it?'
+                                  : `Completed in ${timeLabel} · Beat my score!`,
+                              stats: [
+                                { value: `${streakDays}d`, label: copy.streakLabel },
+                                { value: `+${summary.xpEarned}`, label: copy.xpLabel },
+                                { value: timeLabel, label: 'Time' },
+                              ],
+                              streakDays,
+                              inviteCode,
+                              shareUrl: challengeUrl,
+                              ctaText: 'BEAT MY SCORE · +15 WELCOME SPARKS',
+                              isChildSafe,
+                            };
+                            const blob = await renderKnowIqShareCardBlob(cardData);
+                            const files = blob
+                              ? [new File([blob], imageFilename, { type: 'image/png' })]
+                              : undefined;
+                            await triggerUnifiedShare(
+                              {
+                                title: 'KnowIQ Challenge',
+                                text: buildViralChallengeMessage({
+                                  scorePct: pct,
+                                  inviteCode,
+                                  taskTitle: config.title,
+                                }),
+                                url: challengeUrl,
+                                inviteCode,
+                                dialogTitle: ui.challengeFriend,
+                                isChildSafe,
+                                files,
+                                imageBlob: blob ?? undefined,
+                                imageFilename,
+                                cardData,
+                              },
+                              { key: 'session-challenge' }
+                            );
+                          } finally {
+                            setChallengeBusy(false);
+                          }
+                        })();
                       }}
                       aria-label={challengeCopied ? ui.linkCopied : ui.challengeFriend}
                       title={challengeCopied ? ui.linkCopied : ui.challengeFriend}
-                      className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kq-border)] bg-[var(--kq-bg)] hover:bg-[var(--kq-surface-tint)] text-[var(--kq-muted)] hover:text-[var(--kq-text)] flex items-center justify-center transition-colors cursor-pointer"
+                      className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kq-border)] bg-[var(--kq-bg)] hover:bg-[var(--kq-surface-tint)] disabled:opacity-50 text-[var(--kq-muted)] hover:text-[var(--kq-text)] flex items-center justify-center transition-colors cursor-pointer"
                     >
                       {challengeCopied ? (
                         <CheckCircle2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />

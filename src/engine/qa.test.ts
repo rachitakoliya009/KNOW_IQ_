@@ -3513,6 +3513,85 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
     expect(indexHtml).toContain('viewport-fit=cover');
   });
+
+  it('shares real PNG cards directly, hides 0 Tasks, prevents localhost invite leaks, and deduplicates challenge text', () => {
+    const invite = buildInviteUrl('JG95HE');
+    expect(invite).toContain('/invite/JG95HE');
+    expect(invite).not.toMatch(/localhost|127\.0\.0\.1|capacitor:\/\/|file:\/\//i);
+
+    const challengeCopy = buildChallengeShareText('en', 100, 'JG95HE');
+    expect(challengeCopy).toContain('100%');
+    expect(challengeCopy).toContain('JG95HE');
+    expect(challengeCopy).not.toContain('Train your brain with me on KnowIQ!');
+
+    const cardGenSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/utils/shareCardGenerator.ts'),
+      'utf8'
+    );
+    expect(cardGenSrc).toContain('QRCode.toCanvas');
+    expect(cardGenSrc).toContain('SHARE_CARD_THEMES');
+    expect(cardGenSrc).toContain('obsidian');
+    expect(cardGenSrc).toContain('ivory');
+    expect(cardGenSrc).toContain('cobalt');
+    expect(cardGenSrc).toContain('Get KnowIQ Free');
+    expect(cardGenSrc).toContain('SCAN TO PLAY FREE');
+    expect(cardGenSrc).toContain('buildViralChallengeMessage');
+    expect(cardGenSrc).toContain('buildViralScorecardMessage');
+    expect(cardGenSrc).toContain('renderKnowIqShareCardBlob');
+    expect(cardGenSrc).toContain('copyImageBlobToClipboard');
+    expect(cardGenSrc).toContain('downloadBlobAsPng');
+
+    const anywhereSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/ShareAnywhereModal.tsx'),
+      'utf8'
+    );
+    expect(anywhereSrc).toContain('URL.createObjectURL(activeBlob)');
+    expect(anywhereSrc).toContain('SHARE_CARD_THEMES');
+    expect(anywhereSrc).toContain('Copy Image');
+    expect(anywhereSrc).toContain('buildShareChannels(payload, true)');
+
+    const storySrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/ShareStoryModal.tsx'),
+      'utf8'
+    );
+    expect(storySrc).toContain('renderKnowIqShareCardBlob');
+    expect(storySrc).toContain('SHARE_CARD_THEMES');
+    expect(storySrc).toContain('tasksCompleted !== undefined && tasksCompleted > 0');
+    expect(storySrc).toContain('Copy Image');
+    expect(storySrc).toContain('imageBlob');
+
+    const hookSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/hooks/useUnifiedShare.ts'),
+      'utf8'
+    );
+    expect(hookSrc).toContain('cardData: payload.cardData');
+
+    const sessionSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/screens/SessionScreen.tsx'),
+      'utf8'
+    );
+    expect(sessionSrc).toContain('renderKnowIqShareCardBlob');
+    expect(sessionSrc).toContain('buildViralChallengeMessage');
+    expect(sessionSrc).toContain('imageBlob: blob ?? undefined');
+    expect(sessionSrc).toContain('files,');
+
+    const friendsSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/screens/FriendsScreen.tsx'),
+      'utf8'
+    );
+    expect(friendsSrc).not.toContain('${window.location.origin}/invite/');
+    expect(friendsSrc).toContain('buildInviteUrl(profile.inviteCode)');
+    expect(friendsSrc).toContain('buildViralScorecardMessage');
+    expect(friendsSrc).toContain('renderKnowIqShareCardBlob');
+    expect(friendsSrc).toContain('imageBlob: blob ?? undefined');
+
+    const duelLobbySrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/components/CloudDuelLobbyModal.tsx'),
+      'utf8'
+    );
+    expect(duelLobbySrc).not.toContain('${window.location.origin}/duel/');
+    expect(duelLobbySrc).toContain('resolvePublicShareOrigin()');
+  });
 });
 
 
