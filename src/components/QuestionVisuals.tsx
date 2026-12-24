@@ -13,6 +13,15 @@ import {
 } from './InteractiveMechanics';
 import { AppErrorBoundary } from './AppErrorBoundary';
 import { SpatialStudioLoader } from './LoadingTransitions';
+import {
+  ChimpTestBoard,
+  CubeNetBoard,
+  DigitSpanBoard,
+  DominoSequenceBoard,
+  FeatureMatchBoard,
+  NumberMatrixBoard,
+  SymbolAlgebraBoard,
+} from './IqPuzzleBoards';
 
 const Object3DPuzzleStage = lazy(() =>
   import('./Object3DPuzzleStage').then((m) => ({ default: m.Object3DPuzzleStage }))
@@ -129,6 +138,9 @@ export interface QuestionAnswerState {
   logicGridMarks: Record<string, 'yes' | 'no'>;
   selectedPathTarget: number | null;
   selectedGroupIndices: number[];
+  chimpOrder: number[];
+  digitInput: string;
+  selectedTileIndex: number | null;
 }
 
 export const QuestionInteractiveArea: React.FC<{
@@ -169,6 +181,107 @@ export const QuestionInteractiveArea: React.FC<{
     }
     return undefined;
   }, [disabled, question.type]);
+
+  if (question.type === 'DOMINO_SEQUENCE' && payload?.kind === 'DominoSequence') {
+    return (
+      <DominoSequenceBoard
+        question={question}
+        mode={payload.mode}
+        tiles={payload.tiles}
+        optionTiles={payload.optionTiles}
+        selectedIndex={answerState.selectedMcqIndex}
+        disabled={disabled}
+        onSelect={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}
+      />
+    );
+  }
+
+  if (question.type === 'NUMBER_MATRIX' && payload?.kind === 'NumberMatrix') {
+    return (
+      <NumberMatrixBoard
+        question={question}
+        mode={payload.mode}
+        cells={payload.cells}
+        cols={payload.cols}
+        equationParts={payload.equationParts}
+        selectedIndex={answerState.selectedMcqIndex}
+        disabled={disabled}
+        onSelect={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}
+      />
+    );
+  }
+
+  if (question.type === 'SYMBOL_ALGEBRA' && payload?.kind === 'SymbolAlgebra') {
+    return (
+      <SymbolAlgebraBoard
+        question={question}
+        equations={payload.equations}
+        selectedIndex={answerState.selectedMcqIndex}
+        disabled={disabled}
+        onSelect={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}
+      />
+    );
+  }
+
+  if (question.type === 'CHIMP_TEST' && payload?.kind === 'ChimpTest') {
+    return (
+      <ChimpTestBoard
+        questionId={question.id}
+        gridCols={payload.gridCols}
+        gridRows={payload.gridRows}
+        positions={payload.positions}
+        hideMode={payload.hideMode}
+        flashMillis={payload.flashMillis}
+        tappedOrder={answerState.chimpOrder}
+        disabled={disabled}
+        onChange={(nextOrder) => onChange({ ...answerState, chimpOrder: nextOrder })}
+      />
+    );
+  }
+
+  if (question.type === 'DIGIT_SPAN' && payload?.kind === 'DigitSpan') {
+    return (
+      <DigitSpanBoard
+        questionId={question.id}
+        digits={payload.digits}
+        reverse={payload.reverse}
+        stepMillis={payload.stepMillis}
+        value={answerState.digitInput}
+        disabled={disabled}
+        onChange={(nextVal) => onChange({ ...answerState, digitInput: nextVal })}
+      />
+    );
+  }
+
+  if (question.type === 'FEATURE_MATCH' && payload?.kind === 'FeatureMatch') {
+    return (
+      <FeatureMatchBoard
+        mode={payload.mode}
+        gridSize={payload.gridSize}
+        leftCells={payload.leftCells}
+        rightCells={payload.rightCells}
+        changedIndex={payload.changedIndex}
+        selectedTileIndex={answerState.selectedTileIndex}
+        selectedMcqIndex={answerState.selectedMcqIndex}
+        disabled={disabled}
+        onSelectTile={(tileIdx) => onChange({ ...answerState, selectedTileIndex: tileIdx })}
+        onSelectMcq={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}
+      />
+    );
+  }
+
+  if (question.type === 'CUBE_NET' && payload?.kind === 'CubeNet') {
+    return (
+      <CubeNetBoard
+        question={question}
+        faces={payload.faces}
+        cubeOptions={payload.cubeOptions}
+        selectedIndex={answerState.selectedMcqIndex}
+        disabled={disabled}
+        onSelect={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}
+      />
+    );
+  }
 
   if (question.type === 'BALANCE_SCALE' && payload?.kind === 'BalanceScale') {
     return (

@@ -51,12 +51,13 @@ export interface GeneratorLocale {
 }
 
 const EN_GEN: GeneratorLocale = {
-  numberSeriesDefault: (seq) => `What number comes next? ${seq}, ?`,
+  numberSeriesDefault: (seq) => `Next number: ${seq.replace(/,\s+/g, ',')}, ?`,
   numberSeriesScenario: (scenario, seq) => {
-    if (scenario === 'planning') return `Daily minutes: ${seq}, ?. What comes next?`;
-    if (scenario === 'travel') return `Route signs: ${seq}, ?. Which comes next?`;
-    if (scenario === 'everyday') return `Box numbers: ${seq}, ?. What comes next?`;
-    return `What number comes next? ${seq}, ?`;
+    const compact = seq.replace(/,\s+/g, ',');
+    if (scenario === 'planning') return `Daily minutes: ${compact}, ?`;
+    if (scenario === 'travel') return `Route signs: ${compact}, ?`;
+    if (scenario === 'everyday') return `Box numbers: ${compact}, ?`;
+    return `Next number: ${compact}, ?`;
   },
   numberSeriesHint1: 'Check the jump between the first two numbers.',
   numberSeriesHint2: 'Does the jump stay the same or grow?',
@@ -78,8 +79,8 @@ const EN_GEN: GeneratorLocale = {
   memoryGridHint2: 'Count how many squares are in the top row.',
   memoryGridExplain1: (count, squares) => `${count} squares lit up: ${squares}.`,
   memoryGridExplain2: 'Grouping squares into a shape helps recall.',
-  wmReverseStem: (seq) => `Tap these numbers backwards: ${seq}`,
-  wmAscStem: (seq) => `Tap these numbers smallest to biggest: ${seq}`,
+  wmReverseStem: (seq) => `Tap backwards: ${seq.replace(/\s*·\s*/g, '·')}`,
+  wmAscStem: (seq) => `Tap smallest first: ${seq.replace(/\s*·\s*/g, '·')}`,
   wmHintReverse: (last) => `Start with the last number (${last}).`,
   wmHintAsc: (first) => `Pick the smallest number (${first}) first.`,
   wmHint2: 'Say the numbers in pairs as you tap.',
@@ -96,11 +97,11 @@ const EN_GEN: GeneratorLocale = {
   pairsHint2: 'Think of one clear link between each pair.',
   pairsConnect: (a, b) => `${a} pairs with ${b}.`,
   arithL1: (a, b, c) => `Solve: ${a} + ${b} − ${c} = ?`,
-  arithL2: (packs, perPack, bonus) => `${packs} boxes × ${perPack} pens + ${bonus} more = ?`,
+  arithL2: (packs, perPack, bonus) => `${packs}×${perPack} + ${bonus} pens = ?`,
   arithL3: (price, pct) => `${price} coins with ${pct}% off. Final price?`,
-  arithL4: (m, k, total) => `If ${m} × ★ + ${k} = ${total}, find ★.`,
-  arithL5Speed: (speed, hours, extraMin) => `${speed} km/h for ${hours}h ${extraMin}m. How far?`,
-  arithL5Rate: (liters1, t1, t2) => `${liters1} L in ${t1} min. How much in ${t2} min?`,
+  arithL4: (m, k, total) => `Find ★: ${m}×★ + ${k} = ${total}`,
+  arithL5Speed: (speed, hours, extraMin) => `${speed} km/h for ${hours}h${extraMin}m. Distance?`,
+  arithL5Rate: (liters1, t1, t2) => `${liters1}L in ${t1}m. How much in ${t2}m?`,
   arithStepIntro: 'Break it into small, simple steps.',
   arithHintEstimate: 'Estimate first to spot close answers.',
 };

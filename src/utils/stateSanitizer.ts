@@ -165,6 +165,10 @@ export function sanitizePersistedState(
       : ageToAgeMode(age);
   const ageMode: AgeModeId = rawAgeMode === 'unknown' ? 'adult' : rawAgeMode;
   const email = sanitizeOptionalEmail(rawProfile.email);
+  const phone =
+    typeof rawProfile.phone === 'string'
+      ? rawProfile.phone.replace(/[^\d+\-() ]/g, '').trim().slice(0, 20)
+      : '';
   const language: AppLanguage =
     typeof rawProfile.language === 'string' && VALID_LANGUAGES.has(rawProfile.language)
       ? (rawProfile.language as AppLanguage)
@@ -173,11 +177,15 @@ export function sanitizePersistedState(
     typeof rawProfile.gender === 'string' && VALID_GENDERS.has(rawProfile.gender as GenderOption)
       ? (rawProfile.gender as GenderOption)
       : base.profile.gender;
+  const rawTextScale = rawProfile.textScale;
   const textScale: TextComfortScale =
-    typeof rawProfile.textScale === 'string' &&
-    VALID_TEXT_SCALES.has(rawProfile.textScale as TextComfortScale)
-      ? (rawProfile.textScale as TextComfortScale)
-      : base.profile.textScale ?? 'standard';
+    rawTextScale === 'comfortable'
+      ? 'comfortable'
+      : rawTextScale === 'compact'
+        ? 'standard'
+        : typeof rawTextScale === 'string' && VALID_TEXT_SCALES.has(rawTextScale as TextComfortScale)
+          ? (rawTextScale as TextComfortScale)
+          : base.profile.textScale ?? 'standard';
   const dailyGoalMinutes =
     typeof rawProfile.dailyGoalMinutes === 'number' && VALID_DAILY_GOALS.has(rawProfile.dailyGoalMinutes)
       ? rawProfile.dailyGoalMinutes
@@ -344,6 +352,7 @@ export function sanitizePersistedState(
       age,
       country: asCleanString(rawProfile.country, 48, base.profile.country),
       email,
+      ...(phone ? { phone } : {}),
       ageMode,
       language,
       avatarRecipe: {

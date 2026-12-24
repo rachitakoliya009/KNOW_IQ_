@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type AppTabId = 'home' | 'growth' | 'friends' | 'me';
+export type AppTabId = 'home' | 'practice' | 'growth' | 'friends' | 'me';
 export type InfoPageId = 'science' | 'privacy' | 'terms';
 
 export interface ParsedRoute {
@@ -52,6 +52,9 @@ export function parseAppPathname(pathname: string, search = ''): ParsedRoute {
   if (lower === '/terms') {
     return { tab: 'home', infoPage: 'terms', duelCode: null, inviteCode: refCode, openDaily: false, dailyNumber: null, pathname: clean };
   }
+  if (lower === '/practice' || lower === '/lab' || lower === '/drills') {
+    return { tab: 'practice', infoPage: null, duelCode: null, inviteCode: refCode, openDaily: false, dailyNumber: null, pathname: clean };
+  }
   if (lower === '/growth') {
     return { tab: 'growth', infoPage: null, duelCode: null, inviteCode: refCode, openDaily: false, dailyNumber: null, pathname: clean };
   }
@@ -96,6 +99,8 @@ export function tabToPath(tab: AppTabId): string {
   switch (tab) {
     case 'home':
       return '/';
+    case 'practice':
+      return '/practice';
     case 'growth':
       return '/growth';
     case 'friends':

@@ -1198,17 +1198,17 @@ export const FriendsScreen: React.FC<{
             <div className="relative grid grid-cols-3 gap-2 text-center">
               <button
                 type="button"
-                onClick={() => setScorecardStatFocus((cur) => (cur === 'iq' ? null : 'iq'))}
-                aria-pressed={scorecardStatFocus === 'iq'}
+                onClick={() => setScorecardStatFocus((cur) => (cur === 'tasks' ? null : 'tasks'))}
+                aria-pressed={scorecardStatFocus === 'tasks'}
                 className={`p-2.5 rounded-xl transition-all active:scale-95 cursor-pointer ${
-                  scorecardStatFocus === 'iq'
-                    ? 'bg-[#6D3DF5]/45 ring-1 ring-violet-300'
+                  scorecardStatFocus === 'tasks'
+                    ? 'bg-amber-500/30 ring-1 ring-amber-300'
                     : 'bg-white/10 hover:bg-white/16'
                 }`}
               >
-                <span className="text-sm leading-none block mb-1 select-none" aria-hidden="true">🧠</span>
-                <p className="text-base font-bold tabular-nums leading-tight">{iqIndex}</p>
-                <p className="text-[11px] text-white/80 mt-0.5">Skill Index</p>
+                <span className="text-sm leading-none block mb-1 select-none" aria-hidden="true">🔥</span>
+                <p className="text-base font-bold tabular-nums leading-tight">{streakDays}d</p>
+                <p className="text-[11px] text-white/80 mt-0.5">Streak</p>
               </button>
               <button
                 type="button"
@@ -1216,27 +1216,27 @@ export const FriendsScreen: React.FC<{
                 aria-pressed={scorecardStatFocus === 'level'}
                 className={`p-2.5 rounded-xl transition-all active:scale-95 cursor-pointer ${
                   scorecardStatFocus === 'level'
-                    ? 'bg-amber-500/30 ring-1 ring-amber-300'
+                    ? 'bg-[#6D3DF5]/45 ring-1 ring-violet-300'
                     : 'bg-white/10 hover:bg-white/16'
                 }`}
               >
-                <span className="text-sm leading-none block mb-1 select-none" aria-hidden="true">⭐</span>
-                <p className="text-base font-bold tabular-nums leading-tight">{knowledgeLevel}</p>
-                <p className="text-[11px] text-white/80 mt-0.5">{copy.knowledgeLabel}</p>
+                <span className="text-sm leading-none block mb-1 select-none" aria-hidden="true">⚡</span>
+                <p className="text-base font-bold tabular-nums leading-tight">{totalXp.toLocaleString()}</p>
+                <p className="text-[11px] text-white/80 mt-0.5">XP</p>
               </button>
               <button
                 type="button"
-                onClick={() => setScorecardStatFocus((cur) => (cur === 'tasks' ? null : 'tasks'))}
-                aria-pressed={scorecardStatFocus === 'tasks'}
+                onClick={() => setScorecardStatFocus((cur) => (cur === 'iq' ? null : 'iq'))}
+                aria-pressed={scorecardStatFocus === 'iq'}
                 className={`p-2.5 rounded-xl transition-all active:scale-95 cursor-pointer ${
-                  scorecardStatFocus === 'tasks'
+                  scorecardStatFocus === 'iq'
                     ? 'bg-teal-500/30 ring-1 ring-teal-300'
                     : 'bg-white/10 hover:bg-white/16'
                 }`}
               >
-                <span className="text-sm leading-none block mb-1 select-none" aria-hidden="true">✅</span>
-                <p className="text-base font-bold tabular-nums leading-tight">{tasksCompleted}</p>
-                <p className="text-[11px] text-white/80 mt-0.5">{copy.tasksDoneLabel}</p>
+                <span className="text-sm leading-none block mb-1 select-none" aria-hidden="true">🧠</span>
+                <p className="text-base font-bold tabular-nums leading-tight">{iqIndex}</p>
+                <p className="text-[11px] text-white/80 mt-0.5">Skill Score</p>
               </button>
             </div>
 

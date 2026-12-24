@@ -109,8 +109,8 @@ export function generateRuleSwitchQuestion(
   const activeRuleLabel = axisLabel(activeAxis);
   const previousRuleLabel = ruleShifted ? axisLabel(prevAxis) : undefined;
   const stem = ruleShifted
-    ? `Rule shifted from ${previousRuleLabel} to ${activeRuleLabel}. Sort this card into the right bin.`
-    : `Follow the active rule (${activeRuleLabel}) and sort this card cleanly.`;
+    ? `Rule changed to ${activeRuleLabel}. Sort this card.`
+    : `Sort this card by ${activeRuleLabel}.`;
 
   return {
     id: `rule_switch_${seed}_${difficulty}`,
@@ -197,7 +197,7 @@ export function generateStroopSprintQuestion(
       language: 'en',
       type: 'STROOP_SPRINT',
       gameName,
-      stem: `Tap the INK COLOR of the word below — ignore what the text spells.`,
+      stem: `Tap the ink color, not the word.`,
       options: shuffledChoices.map((c) => c.name),
       correctIndex: correctChoiceIndex,
       explanationSteps: [
@@ -302,56 +302,56 @@ interface SentenceBankEntry {
 
 const SENTENCE_BANK: readonly SentenceBankEntry[] = [
   {
-    context: 'Rebuild the clear rule about scientific observation:',
+    context: 'Rebuild this rule about science:',
     modeLabel: 'Sentence Reconstruction',
     expected: ['Careful', 'evidence', 'always', 'outweighs', 'hasty', 'guesses'],
     area: 'verbal',
     gameName: 'Sentence Reconstruction',
   },
   {
-    context: 'Assemble the sentence describing focused reading:',
+    context: 'Rebuild this rule about reading:',
     modeLabel: 'Sentence Reconstruction',
     expected: ['Context', 'clues', 'reveal', 'unfamiliar', 'word', 'meanings'],
     area: 'verbal',
     gameName: 'Sentence Reconstruction',
   },
   {
-    context: 'Arrange the detective steps from first clue to final verdict:',
+    context: 'Order the detective steps, first to last:',
     modeLabel: 'Decision Tree Quest',
     expected: ['Gather clues', 'Spot pattern', 'Test theory', 'Eliminate doubt', 'Confirm verdict'],
     area: 'logic',
     gameName: 'Decision Tree Quest',
   },
   {
-    context: 'Order the evidence from strongest proof to weakest rumor:',
+    context: 'Rank evidence from strongest to weakest:',
     modeLabel: 'Evidence Ranking',
     expected: ['Direct measurement', 'Verified record', 'Eyewitness note', 'Secondhand rumor'],
     area: 'logic',
     gameName: 'Evidence Ranking',
   },
   {
-    context: 'Build the best engineering plan to repair a stalled bridge sensor:',
+    context: 'Order the bridge repair steps:',
     modeLabel: 'Strategy Simulator',
     expected: ['Isolate power', 'Inspect cable', 'Swap module', 'Run safety test'],
     area: 'creativity',
     gameName: 'Strategy Simulator',
   },
   {
-    context: 'Teach the robot the exact morning greenhouse routine:',
+    context: 'Order the morning greenhouse steps:',
     modeLabel: 'Teach the Robot',
     expected: ['Check moisture', 'Open vents', 'Water roots', 'Log reading'],
     area: 'crystallized',
     gameName: 'Teach the Robot',
   },
   {
-    context: 'Connect the word chain from spark to discovery:',
+    context: 'Order the discovery chain:',
     modeLabel: 'Word Association Chain',
     expected: ['Curiosity', 'Question', 'Experiment', 'Insight', 'Breakthrough'],
     area: 'verbal',
     gameName: 'Word Association Chain',
   },
   {
-    context: 'Rebuild the true timeline of how planets form:',
+    context: 'Order how planets form:',
     modeLabel: 'Story Recall',
     expected: ['Gas cloud', 'Spinning disk', 'Rocky core', 'Full orbit'],
     area: 'long_term',
@@ -403,7 +403,7 @@ export function generateSentenceBuildQuestion(
       language: 'en',
       type: 'SENTENCE_BUILD',
       gameName: gameName ?? 'Reverse Memory',
-      stem: `Read this sequence: ${forward.join(' → ')}. Now assemble it in REVERSE order.`,
+      stem: `Build in reverse: ${forward.join('→')}`,
       options: [expectedTokens.join(' → ')],
       correctIndex: 0,
       explanationSteps: [

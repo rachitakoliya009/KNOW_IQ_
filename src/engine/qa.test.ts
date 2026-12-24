@@ -18,12 +18,30 @@ import { SPEECH_LOCALE_BY_LANGUAGE, sanitizeForSpeech } from '../utils/speech';
 import { SpeakButton } from '../components/SpeakButton';
 import { generateForArea } from './generators';
 import {
+  HINDI_ITEMS,
+  KIDS_ITEMS,
+  WRITTEN_ITEMS,
   buildAssessmentQuestions,
   buildDailyWorkoutQuestions,
   buildSessionQuestions,
   createFreshSessionSeed,
+  fitMcqOptionCount,
+  resolveTargetMcqOptionCount,
 } from './seedBank';
+import { WORLD_PUZZLE_THEMES } from './themePuzzles';
+import { buildGlobalDailyPuzzle } from './dailyPuzzle';
 import { build3DMindLabQuestions } from './object3dGenerators';
+import {
+  createUnpredictableSeed,
+  generateChimpTest,
+  generateCubeNet,
+  generateDigitSpan,
+  generateDominoSequence,
+  generateFeatureMatch,
+  generateNumberMatrix,
+  generatePureIqTwist,
+  generateSymbolAlgebra,
+} from './iqGenerators';
 import {
   ALL_MINDVERSE_GAMES,
   MINDVERSE_WORLDS,
@@ -111,7 +129,7 @@ import {
 import { StreakFlame } from '../components/StreakFlame';
 import { WORLD_ENVIRONMENTS } from '../components/worldEnvironments';
 import { resolveTaskIcon } from '../components/TaskNodeVisual';
-import { AVATAR_3D_PRESETS } from '../components/AvatarRenderer';
+import { AVATAR_3D_PRESETS, AvatarBuilderModal, BRANDED_3D_FRAMES } from '../components/AvatarRenderer';
 import {
   generateShortInviteCode,
   isSafeAvatarDataUrl,
@@ -793,9 +811,10 @@ describe('QA Verification — 12-World 3D Artifact Alignment, 9-League Weekly Ar
       })
     );
     expect(homeHtml).toContain('Bright Schoolhouse');
-    expect(homeHtml).toContain('Spatial Explorer Lab');
-    expect(homeHtml).toContain('12-Domain Assessment');
-    expect(homeHtml).toContain('Start Assessment');
+    expect(homeHtml).toContain('3-Min Workout');
+    expect(homeHtml).toContain('Streak');
+    expect(homeHtml).toContain('XP');
+    expect(homeHtml).toContain('Skill Score');
     expect(homeHtml).not.toContain('aria-label="Cognitive Mode"');
     expect(homeHtml).not.toMatch(/\b(2D|3D)\b/);
     expect(homeHtml).not.toContain('undefined');
@@ -1343,7 +1362,7 @@ describe('QA Verification — Trustworthy Synthetic Community & Live Benchmarks'
       })
     );
     expect(worldHtml).toContain('exploring today');
-    expect(worldHtml).toContain('solved · Avg');
+    expect(worldHtml).toContain('Skill Score');
 
     const growthHtml = renderToStaticMarkup(
       React.createElement(GrowthScreen, {
@@ -1621,10 +1640,22 @@ describe('QA Verification — Chapter Selector UX, Modal Safety & Smooth Theme T
             q.type === 'SYMBOL_SEARCH' ||
             q.type === 'RULE_SWITCH' ||
             q.type === 'STROOP_SPRINT' ||
-            q.type === 'SENTENCE_BUILD'
+            q.type === 'SENTENCE_BUILD' ||
+            q.type === 'DOMINO_SEQUENCE' ||
+            q.type === 'NUMBER_MATRIX' ||
+            q.type === 'SYMBOL_ALGEBRA' ||
+            q.type === 'CHIMP_TEST' ||
+            q.type === 'DIGIT_SPAN' ||
+            q.type === 'FEATURE_MATCH' ||
+            q.type === 'CUBE_NET'
         ).length;
         const mindOpenerCount = built.questions.filter(
-          (q) => q.generatorName === 'world_mind_opener'
+          (q) =>
+            q.generatorName === 'world_mind_opener' ||
+            q.generatorName === 'symbol_algebra' ||
+            q.generatorName === 'domino_sequence' ||
+            q.generatorName?.startsWith('number_matrix') ||
+            q.generatorName === 'cube_net'
         ).length;
 
         expect(threeDCount).toBeGreaterThanOrEqual(1);
@@ -2032,7 +2063,7 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
     expect(appSrc).not.toContain('prefersReducedOs');
     expect(appSrc).toContain('pathTheme: destChapter.spec.pathTheme');
-    expect(appSrc).toContain('pathTheme: curCh.spec.pathTheme');
+    expect(appSrc).toContain('GrowingUpOverlay');
 
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const keyframe of [
@@ -2196,7 +2227,8 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     const speakHtml = renderToStaticMarkup(
       React.createElement(SpeakButton, { text: 'Tap the star', language: 'hi' })
     );
-    expect(speakHtml).toContain('Listen');
+    expect(speakHtml).toContain('aria-label="Read aloud"');
+    expect(speakHtml).not.toContain('Listen');
     expect(speakHtml).toContain('aria-pressed="false"');
 
     const base = makeBaseState();
@@ -2224,7 +2256,7 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     );
     expect(worldHtml).toContain('Stage map guide');
     expect(worldHtml).toContain('Tap to play');
-    expect(worldHtml).toContain('Listen');
+    expect(worldHtml).not.toContain('Listen');
 
     const meHtml = renderToStaticMarkup(
       React.createElement(MeScreen, {
@@ -2242,12 +2274,31 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
       })
     );
     expect(meHtml).toContain('Read Aloud Automatically');
-    expect(meHtml).toContain('Small');
+    expect(meHtml).not.toContain('Small');
     expect(meHtml).toContain('Normal');
     expect(meHtml).toContain('Large');
+    expect(meHtml).not.toContain('Browse all →');
+    expect(meHtml).toContain('Edit Avatar');
+
+    expect(BRANDED_3D_FRAMES).toHaveLength(6);
+    expect(new Set(BRANDED_3D_FRAMES.map((f) => f.id)).size).toBe(6);
+    expect(new Set(BRANDED_3D_FRAMES.map((f) => f.persona)).size).toBe(6);
+    const builderHtml = renderToStaticMarkup(
+      React.createElement(AvatarBuilderModal, {
+        initialRecipe: base.profile.avatarRecipe,
+        xp: base.streak.xp,
+        onSave: () => undefined,
+        onClose: () => undefined,
+      })
+    );
+    expect(builderHtml).toContain('Branded Outer Frame');
+    for (const frame of BRANDED_3D_FRAMES) {
+      expect(builderHtml).toContain(frame.label);
+      expect(builderHtml).toContain(frame.persona);
+    }
   });
 
-  it('enforces safe-area spacing across devices, 3D unit tags, sequential locks, direct Start button, and clean ad-free Home', () => {
+  it('enforces safe-area spacing across devices, 3D unit tags, sequential locks, direct Start button, and child-safe Home feed ad gating', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     expect(css).toContain('--kq-safe-top');
     expect(css).toContain('.kq-safe-top');
@@ -2277,7 +2328,8 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     expect(tagHtml).toContain('Locked');
 
     const worldSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/screens/WorldMapScreen.tsx'), 'utf8');
-    expect(worldSrc).not.toContain('home_feed');
+    expect(worldSrc).toContain('home_feed');
+    expect(worldSrc).toContain('isChildSafe={isChildSafe}');
     expect(worldSrc).toContain('isChapterUnlocked');
     expect(worldSrc).toContain('isUnitUnlocked');
     expect(worldSrc).toContain('Unit3DTag');
@@ -2304,6 +2356,7 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
         dueReviewCount: 0,
         dailyWorkoutDoneToday: true,
         rewardedAdsRemaining: 3,
+        isChildSafe: true,
         onWatchAdForSparks: async () => true,
         onStartDailyWorkout: () => undefined,
         onSelectChapterUnit: () => undefined,
@@ -2320,9 +2373,40 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     expect(previewHtml).toContain('Tasks Locked');
     expect(previewHtml).toContain('Start');
     expect(previewHtml).toContain('W1 U1');
-    expect(previewHtml).toContain('Watch 5s Ad · +10 Bonus Sparks');
-    expect(previewHtml).not.toContain('home_feed');
+    expect(previewHtml).not.toContain('Watch 5s Ad · +10 Bonus Sparks');
+    expect(previewHtml).not.toContain('Sponsored');
     expect(previewHtml).not.toMatch(/\b(2D|3D)\b/);
+
+    const adultHomeHtml = renderToStaticMarkup(
+      React.createElement(WorldMapScreen, {
+        nickname: base.profile.nickname,
+        language: 'en',
+        themeMode: 'LIGHT',
+        streak: base.streak,
+        gameProgress: base.gameProgress,
+        previewTarget: null,
+        resources: base.resources,
+        unlimitedHintsActive: false,
+        unlimitedHeartsActive: false,
+        doubleXpActive: false,
+        dueReviewCount: 0,
+        dailyWorkoutDoneToday: true,
+        rewardedAdsRemaining: 3,
+        isChildSafe: false,
+        onWatchAdForSparks: async () => true,
+        onStartDailyWorkout: () => undefined,
+        onSelectChapterUnit: () => undefined,
+        onStartTask: () => undefined,
+        onStartDailySpecial: () => undefined,
+        onStartDailyChallenge: () => undefined,
+        onStart3DMindLab: () => undefined,
+        onStartMistakeReview: () => undefined,
+        onBuyPowerUp: () => undefined,
+        onTogglePinWidget: () => undefined,
+      })
+    );
+    expect(adultHomeHtml).toContain('Watch 5s Ad · +10 Bonus Sparks');
+    expect(adultHomeHtml).toContain('data-ad-placement="home_feed"');
 
     const adCfgSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/ads/adConfig.ts'), 'utf8');
     expect(adCfgSrc).toContain('VITE_AD_REWARDED_MAX_PER_DAY');
@@ -2641,9 +2725,11 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
       })
     );
     expect(homeEs).toContain('Entreno de 3 min de hoy');
-    expect(homeEs).toContain('Más práctica y prueba');
-    expect(homeEs).toContain('Laboratorio espacial');
-    expect(homeEs).toContain('Evaluación de 12 áreas');
+    expect(homeEs).not.toContain('Más práctica y prueba');
+    const practiceSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/screens/PracticeScreen.tsx'), 'utf8');
+    expect(practiceSrc).toContain('ui.morePracticeTitle');
+    expect(practiceSrc).toContain('ui.spatialLabTitle');
+    expect(practiceSrc).toContain('ui.assessmentTitle');
 
     // FriendsScreen shows localized WhatsApp invite for 13+ and hides it for Under-13
     const friendsAdult = renderToStaticMarkup(
@@ -2885,9 +2971,11 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
 
     const worldSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/screens/WorldMapScreen.tsx'), 'utf8');
     expect(worldSrc).toContain('{copy.activeLabel}:');
-    expect(worldSrc).toContain('ui.playDailyPuzzleBtn');
-    expect(worldSrc).toContain('ui.spatialLabTitle');
-    expect(worldSrc).toContain('ui.assessmentTitle');
+    expect(worldSrc).toContain('kq-next-stage-glow');
+    const practiceScreenSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/screens/PracticeScreen.tsx'), 'utf8');
+    expect(practiceScreenSrc).toContain('ui.playDailyPuzzleBtn');
+    expect(practiceScreenSrc).toContain('ui.spatialLabTitle');
+    expect(practiceScreenSrc).toContain('ui.assessmentTitle');
 
     const storySrc = fs.readFileSync(path.resolve(process.cwd(), 'src/components/ShareStoryModal.tsx'), 'utf8');
     expect(storySrc).not.toContain('const PLATFORMS');
@@ -2904,6 +2992,239 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
       expect(ui.assessmentTitle, `${lang} assessmentTitle`).not.toBe('12-Domain Assessment');
       expect(ui.safeModeActiveTitle, `${lang} safeModeActiveTitle`).not.toBe('Safe Explorer Mode Active');
     }
+  });
+
+  it('keeps only the top-bar stem-only Listen icon inside SessionScreen', () => {
+    const sessionSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/screens/SessionScreen.tsx'),
+      'utf8'
+    );
+    expect(sessionSrc).not.toContain('SpeakButton');
+    expect(sessionSrc).toContain('handleToggleListenQuestion');
+    expect(sessionSrc).toContain('Stop reading question');
+    expect(sessionSrc).toContain('Read question aloud');
+
+    const speakCalls = [...sessionSrc.matchAll(/speakText\(([^,]+),/g)].map((m) => m[1].trim());
+    expect(speakCalls.length).toBeGreaterThanOrEqual(1);
+    for (const arg of speakCalls) {
+      expect(arg).toBe('question.stem');
+    }
+  });
+
+  it('enforces <=9 words per prompt, <=6 words per MCQ option, 3/4/5 option scaling, and >=70% puzzle floor', () => {
+    const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+    const isCorePuzzle = (q: { type: string; area: string }) =>
+      (q.type !== 'MULTIPLE_CHOICE' && q.type !== 'ODD_ONE_OUT' && q.type !== 'SENTENCE_BUILD') ||
+      ['quantitative', 'visual_spatial', 'fluid'].includes(q.area);
+
+    const checkPromptAndOptions = (
+      label: string,
+      q: { id?: string; type: string; stem: string; options?: string[] }
+    ) => {
+      expect(countWords(q.stem), `${label}/${q.id} stem too long: "${q.stem}"`).toBeLessThanOrEqual(9);
+      if (q.type === 'MULTIPLE_CHOICE' || q.type === 'ODD_ONE_OUT') {
+        for (const opt of q.options ?? []) {
+          expect(countWords(opt), `${label}/${q.id} option too long: "${opt}"`).toBeLessThanOrEqual(6);
+        }
+      }
+    };
+
+    WRITTEN_ITEMS.forEach((q) => checkPromptAndOptions('WRITTEN', q));
+    KIDS_ITEMS.forEach((q) => checkPromptAndOptions('KIDS', q));
+    HINDI_ITEMS.forEach((q) => checkPromptAndOptions('HINDI', q));
+    for (const theme of Object.values(WORLD_PUZZLE_THEMES)) {
+      theme.mindOpeners.forEach((m) =>
+        checkPromptAndOptions(`THEME_${theme.worldId}`, { ...m, type: 'MULTIPLE_CHOICE' })
+      );
+    }
+
+    for (const area of COGNITIVE_AREAS) {
+      for (let d = 1; d <= 5; d++) {
+        const q = generateForArea(area.id, 2100 + d * 73, d, 'en');
+        if (q) checkPromptAndOptions(`GEN_${area.id}_L${d}`, q);
+      }
+    }
+
+    build3DMindLabQuestions(42, 3, 'en').forEach((q) => checkPromptAndOptions('3D_LAB', q));
+
+    // Progressive option counts: 3 (easy/kids), 4 (normal), 5 (hard/boss/mystery)
+    expect(resolveTargetMcqOptionCount({ difficultyLevel: 1, ageMode: 'tiny' })).toBe(3);
+    expect(resolveTargetMcqOptionCount({ difficultyLevel: 2, ageMode: 'adult' })).toBe(3);
+    expect(resolveTargetMcqOptionCount({ difficultyLevel: 3, ageMode: 'adult' })).toBe(4);
+    expect(resolveTargetMcqOptionCount({ difficultyLevel: 4, ageMode: 'adult' })).toBe(4);
+    expect(resolveTargetMcqOptionCount({ difficultyLevel: 5, ageMode: 'adult' })).toBe(5);
+    expect(resolveTargetMcqOptionCount({ difficultyLevel: 3, ageMode: 'adult', taskType: 'BOSS' })).toBe(5);
+    expect(resolveTargetMcqOptionCount({ difficultyLevel: 3, ageMode: 'adult', taskType: 'MYSTERY' })).toBe(5);
+
+    const sampleClock = {
+      ...WRITTEN_ITEMS[0],
+      type: 'MULTIPLE_CHOICE' as const,
+      visualPayload: undefined,
+      optionVisualCells: undefined,
+      stem: 'Clock reads 3:15. Mirror time?',
+      options: ['8:45', '9:15', '3:45', '9:45'],
+      correctIndex: 0,
+    };
+    const kidsClock = fitMcqOptionCount(sampleClock, 3, 11);
+    expect(kidsClock.options).toHaveLength(3);
+    expect(kidsClock.options[kidsClock.correctIndex]).toBe('8:45');
+    const normalClock = fitMcqOptionCount(sampleClock, 4, 11);
+    expect(normalClock.options).toHaveLength(4);
+    expect(normalClock.options[normalClock.correctIndex]).toBe('8:45');
+    const bossClock = fitMcqOptionCount(sampleClock, 5, 11);
+    expect(bossClock.options).toHaveLength(5);
+    expect(new Set(bossClock.options).size).toBe(5);
+    expect(bossClock.options[bossClock.correctIndex]).toBe('8:45');
+
+    // >=70% puzzle share across all 12 Worlds, Daily Puzzle, Assessment, and Daily Workout
+    for (const wid of Object.keys(WORLD_PUZZLE_THEMES)) {
+      const round = buildSessionQuestions({
+        ageMode: 'adult',
+        language: 'en',
+        difficulty: 3,
+        count: 10,
+        seed: 300 + wid.charCodeAt(2),
+        worldId: wid,
+        unitTitle: wid,
+      });
+      round.questions.forEach((q) => checkPromptAndOptions(`WORLD_${wid}`, q));
+      expect(round.questions.filter(isCorePuzzle).length / round.questions.length).toBeGreaterThanOrEqual(0.7);
+    }
+
+    const daily = buildGlobalDailyPuzzle('2026-12-23', 'en');
+    daily.questions.forEach((q) => checkPromptAndOptions('DAILY', q));
+    expect(daily.questions.filter(isCorePuzzle).length / daily.questions.length).toBeGreaterThanOrEqual(0.7);
+
+    const assess = buildAssessmentQuestions({ seed: 99, language: 'en' });
+    assess.questions.forEach((q) => checkPromptAndOptions('ASSESS', q));
+    expect(assess.questions.filter(isCorePuzzle).length / assess.questions.length).toBeGreaterThanOrEqual(0.7);
+
+    const base = makeBaseState();
+    const workout = buildDailyWorkoutQuestions({
+      ageMode: 'adult',
+      language: 'en',
+      seed: 123,
+      areaProgress: base.areaProgress,
+      weakestArea: 'logic',
+      worldId: 'C01',
+    });
+    workout.questions.forEach((q) => checkPromptAndOptions('WORKOUT', q));
+    expect(workout.questions.filter(isCorePuzzle).length / workout.questions.length).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it('generates valid, culture-fair Domino, Number Matrix, Symbol Algebra, Chimp, Digit Span, Feature Match, and Cube Net IQ puzzles', () => {
+    const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
+    const validCubeTriples = new Set([
+      '0,1,2', '0,2,3', '0,3,4', '0,4,1',
+      '5,2,1', '5,3,2', '5,4,3', '5,1,4',
+    ]);
+
+    for (let lvl = 1; lvl <= 5; lvl++) {
+      const seed = 4200 + lvl * 137;
+      const optCount: 3 | 4 | 5 = lvl <= 2 ? 3 : lvl <= 4 ? 4 : 5;
+
+      const domino = generateDominoSequence(seed, lvl, 'en', optCount);
+      expect(domino.type).toBe('DOMINO_SEQUENCE');
+      expect(countWords(domino.stem)).toBeLessThanOrEqual(9);
+      expect(domino.options).toHaveLength(optCount);
+      expect(domino.correctIndex).toBeGreaterThanOrEqual(0);
+      expect(domino.correctIndex).toBeLessThan(optCount);
+
+      const nGrid = generateNumberMatrix(seed + 1, lvl, 'en', 'grid', optCount);
+      const nPyr = generateNumberMatrix(seed + 2, lvl, 'en', 'pyramid', optCount);
+      const nOp = generateNumberMatrix(seed + 3, lvl, 'en', 'operator', optCount);
+      for (const nm of [nGrid, nPyr, nOp]) {
+        expect(nm.type).toBe('NUMBER_MATRIX');
+        expect(countWords(nm.stem)).toBeLessThanOrEqual(9);
+        expect(nm.options.length).toBeGreaterThanOrEqual(3);
+        expect(nm.correctIndex).toBeLessThan(nm.options.length);
+      }
+
+      const symAlg = generateSymbolAlgebra(seed + 4, lvl, 'en', optCount);
+      expect(symAlg.type).toBe('SYMBOL_ALGEBRA');
+      expect(countWords(symAlg.stem)).toBeLessThanOrEqual(9);
+      expect(symAlg.options).toHaveLength(optCount);
+      expect(symAlg.correctIndex).toBeLessThan(optCount);
+
+      const chimp = generateChimpTest(seed + 5, lvl, 'en');
+      expect(chimp.type).toBe('CHIMP_TEST');
+      expect(countWords(chimp.stem)).toBeLessThanOrEqual(9);
+      if (chimp.visualPayload?.kind === 'ChimpTest') {
+        expect(new Set(chimp.visualPayload.positions).size).toBe(chimp.visualPayload.positions.length);
+        expect(chimp.openAnswer).toBe(chimp.visualPayload.positions.join(','));
+      }
+
+      const dSpan = generateDigitSpan(seed + 6, lvl, 'en');
+      expect(dSpan.type).toBe('DIGIT_SPAN');
+      expect(countWords(dSpan.stem)).toBeLessThanOrEqual(9);
+      if (dSpan.visualPayload?.kind === 'DigitSpan') {
+        const expected = dSpan.visualPayload.reverse
+          ? [...dSpan.visualPayload.digits].reverse().join('')
+          : dSpan.visualPayload.digits.join('');
+        expect(dSpan.openAnswer).toBe(expected);
+      }
+
+      const fMatch = generateFeatureMatch(seed + 7, lvl, 'en');
+      expect(fMatch.type).toBe('FEATURE_MATCH');
+      expect(countWords(fMatch.stem)).toBeLessThanOrEqual(9);
+
+      const cube = generateCubeNet(seed + 8, lvl, 'en', optCount);
+      expect(cube.type).toBe('CUBE_NET');
+      expect(countWords(cube.stem)).toBeLessThanOrEqual(9);
+      if (cube.visualPayload?.kind === 'CubeNet') {
+        cube.visualPayload.cubeOptions.forEach((triple, idx) => {
+          const k = triple.join(',');
+          if (idx === cube.correctIndex) {
+            expect(validCubeTriples.has(k), `Expected valid answer triple ${k}`).toBe(true);
+          } else {
+            expect(validCubeTriples.has(k), `Expected invalid distractor triple ${k}`).toBe(false);
+          }
+        });
+      }
+
+      const twist = generatePureIqTwist(seed + 9, lvl, 'en', optCount);
+      expect(countWords(twist.stem)).toBeLessThanOrEqual(9);
+      expect(twist.generatorName).not.toBe('world_mind_opener');
+    }
+
+    // Unpredictable seed helper returns positive integers
+    expect(createUnpredictableSeed()).toBeGreaterThan(0);
+
+    // Normal sessions wipe old world_mind_opener trivia and include memory puzzles often (~82%, not rigidly 100%)
+    let memoryRounds = 0;
+    const totalTrials = 30;
+    const typeSignatures = new Set<string>();
+    for (let t = 0; t < totalTrials; t++) {
+      const s = buildSessionQuestions({
+        count: 8,
+        seed: 9100 + t * 977,
+        ageMode: 'adult',
+        language: 'en',
+        difficulty: 3,
+        worldId: 'C05',
+        deterministic: true,
+      });
+      expect(s.questions.some((q) => q.generatorName === 'world_mind_opener')).toBe(false);
+      if (
+        s.questions.some(
+          (q) => q.type === 'MEMORY_GRID' || q.type === 'CHIMP_TEST' || q.type === 'DIGIT_SPAN'
+        )
+      ) {
+        memoryRounds += 1;
+      }
+      typeSignatures.add(s.questions.map((q) => q.type).join('|'));
+    }
+    expect(memoryRounds).toBeGreaterThanOrEqual(15);
+    expect(typeSignatures.size).toBeGreaterThanOrEqual(10);
+
+    // SessionScreen wires 1s animated icon cue + soft focus timer bar (+2 Focus XP)
+    const sessionSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/screens/SessionScreen.tsx'),
+      'utf8'
+    );
+    expect(sessionSrc).toContain('QuestionMotionCue');
+    expect(sessionSrc).toContain('SoftFocusTimerBar');
+    expect(sessionSrc).toContain('focusBonusXp');
   });
 });
 

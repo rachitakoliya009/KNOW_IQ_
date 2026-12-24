@@ -57,7 +57,7 @@ import { AVATAR_3D_PRESETS, AvatarBuilderModal, AvatarPortrait } from '../compon
 import { HomeWidgetSetupSteps, KnowIQWidgetPreview } from '../components/HomeWidgetGuide';
 import { ParentGateModal } from '../components/ParentGateModal';
 import { AppErrorBoundary } from '../components/AppErrorBoundary';
-import { ModalLoadingShell, SmoothImage } from '../components/LoadingTransitions';
+import { ModalLoadingShell } from '../components/LoadingTransitions';
 
 const Artifact3DModal = lazy(() =>
   import('../components/Artifact3DModal').then((m) => ({ default: m.Artifact3DModal }))
@@ -145,7 +145,6 @@ export const MeScreen: React.FC<{
   );
   const [showAvatarStudio, setShowAvatarStudio] = useState(false);
   const [avatarStudioCategory, setAvatarStudioCategory] = useState<'Male' | 'Female' | 'Other'>('Male');
-  const [showcaseCat, setShowcaseCat] = useState<'Male' | 'Female' | 'Other'>('Male');
   const [showWidgetGuide, setShowWidgetGuide] = useState(false);
   const [activeArtifact, setActiveArtifact] = useState<WorldArtifactSpec | null>(null);
   const {
@@ -160,6 +159,9 @@ export const MeScreen: React.FC<{
   const [editingProfile, setEditingProfile] = useState(false);
   const [draftName, setDraftName] = useState(profile.nickname);
   const [draftAge, setDraftAge] = useState(String(profile.age));
+  const [draftEmail, setDraftEmail] = useState(profile.email ?? '');
+  const [draftPhone, setDraftPhone] = useState(profile.phone ?? '');
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [gatedAction, setGatedAction] = useState<PendingGatedAction>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [backupNotice, setBackupNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -174,7 +176,8 @@ export const MeScreen: React.FC<{
   const ageSpec = AGE_MODES[effMode];
   const isChildSafe = ageSpec.isUnder13;
 
-  const textScale: TextComfortScale = profile.textScale ?? 'standard';
+  const textScale: TextComfortScale =
+    profile.textScale === 'comfortable' ? 'comfortable' : 'standard';
   const soundEnabled = profile.soundEnabled ?? true;
   const voiceGuideEnabled = Boolean(profile.voiceGuideEnabled);
   const reducedMotion = profile.reducedMotion ?? false;
@@ -183,6 +186,9 @@ export const MeScreen: React.FC<{
   const openProfileEditor = () => {
     setDraftName(profile.nickname);
     setDraftAge(String(profile.age));
+    setDraftEmail(profile.email ?? cloudUserEmail ?? '');
+    setDraftPhone(profile.phone ?? '');
+    setProfileError(null);
     if (isChildSafe) {
       setGatedAction({ kind: 'EDIT_PROFILE' });
     } else {
@@ -193,10 +199,19 @@ export const MeScreen: React.FC<{
   const handleSaveProfile = () => {
     const cleanName = draftName.trim().slice(0, 24) || 'Explorer';
     const parsedAge = Math.max(3, Math.min(99, parseInt(draftAge, 10) || profile.age));
+    const cleanEmail = draftEmail.trim().slice(0, 120);
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setProfileError('Please enter a valid email address or leave it blank.');
+      return;
+    }
+    const cleanPhone = draftPhone.replace(/[^\d+\-() ]/g, '').trim().slice(0, 20);
+    setProfileError(null);
     onUpdateProfile({
       nickname: cleanName,
       age: parsedAge,
       ageMode: ageToAgeMode(parsedAge),
+      email: cleanEmail || undefined,
+      phone: cleanPhone || undefined,
     });
     setEditingProfile(false);
   };
@@ -316,7 +331,10 @@ export const MeScreen: React.FC<{
             </button>
             <button
               onClick={() => {
-                setAvatarStudioCategory(showcaseCat);
+                const cur = AVATAR_3D_PRESETS.find(
+                  (p) => p.id === (profile.avatarRecipe.portraitPresetId ?? 'male_scholar')
+                );
+                setAvatarStudioCategory(cur?.genderHint ?? 'Male');
                 setShowAvatarStudio(true);
               }}
               className="min-h-[40px] px-3.5 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b font-bold text-xs flex items-center gap-1.5"
@@ -378,8 +396,43 @@ export const MeScreen: React.FC<{
                 />
               </div>
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-[var(--kq-muted)] mb-1">
+                  Email (optional)
+                </label>
+                <input
+                  type="email"
+                  inputMode="email"
+                  maxLength={120}
+                  placeholder="you@example.com"
+                  value={draftEmail}
+                  onChange={(e) => setDraftEmail(e.target.value)}
+                  className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] text-sm font-semibold text-[var(--kq-text)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--kq-muted)] mb-1">
+                  Mobile Number (optional)
+                </label>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  maxLength={20}
+                  placeholder="+91 98765 43210"
+                  value={draftPhone}
+                  onChange={(e) => setDraftPhone(e.target.value)}
+                  className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] text-sm font-semibold text-[var(--kq-text)] tabular-nums"
+                />
+              </div>
+            </div>
+            {profileError && (
+              <p className="text-xs font-semibold text-rose-500" role="alert">
+                {profileError}
+              </p>
+            )}
             <p className="text-[11px] text-[var(--kq-muted)]">
-              Safe Mode turns on automatically under 13 🛡️
+              Safe Mode turns on automatically under 13 🛡️ · Email &amp; mobile stay private.
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -447,91 +500,6 @@ export const MeScreen: React.FC<{
               {copy.hintLabel}
             </p>
           </div>
-        </div>
-      </section>
-
-      {/* Interactive 1-Tap Character Showcase Strip (no numbers displayed) */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-5 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 sm:gap-5 border-b border-transparent">
-            {([
-              { id: 'Male', label: '👨 Men' },
-              { id: 'Female', label: '👩 Women' },
-              { id: 'Other', label: '✨ Originals' },
-            ] as const).map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setShowcaseCat(cat.id)}
-                className={`relative pb-1.5 text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
-                  showcaseCat === cat.id
-                    ? 'text-[var(--kq-text)]'
-                    : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
-                }`}
-              >
-                {cat.label}
-                {showcaseCat === cat.id && (
-                  <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#6D3DF5]" />
-                )}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setAvatarStudioCategory(showcaseCat);
-              setShowAvatarStudio(true);
-            }}
-            className="text-xs font-bold text-[#6D3DF5] dark:text-violet-300 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Browse all →
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-1.5 snap-x">
-          {AVATAR_3D_PRESETS.filter((p) => p.genderHint === showcaseCat).map((preset) => {
-            const selected =
-              profile.avatarRecipe.portraitMode !== 'custom_photo' &&
-              (profile.avatarRecipe.portraitPresetId ?? 'man_pilot') === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() =>
-                  onUpdateProfile({
-                    avatarRecipe: {
-                      ...profile.avatarRecipe,
-                      portraitMode: '3d_preset',
-                      portraitPresetId: preset.id,
-                    },
-                  })
-                }
-                className={`group snap-start shrink-0 w-[70px] flex flex-col items-center gap-1 p-1 rounded-2xl border-2 transition-all duration-200 cursor-pointer hover:-translate-y-0.5 ${
-                  selected
-                    ? 'border-[#6D3DF5] bg-[#6D3DF5]/10 scale-[1.03] shadow-sm shadow-[#6D3DF5]/20'
-                    : 'border-transparent hover:border-[#6D3DF5]/35'
-                }`}
-              >
-                <div className="relative w-13 h-13 rounded-xl overflow-hidden bg-[var(--kq-surface-tint)]">
-                  <SmoothImage
-                    src={preset.src}
-                    alt={preset.label}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                  {selected && (
-                    <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#6D3DF5] text-white flex items-center justify-center shadow ring-1 ring-white">
-                      <Check className="w-2.5 h-2.5 stroke-[3]" />
-                    </span>
-                  )}
-                </div>
-                <span className="text-[11px] font-semibold text-[var(--kq-text)] truncate w-full text-center">
-                  {preset.label}
-                </span>
-              </button>
-            );
-          })}
         </div>
       </section>
 
@@ -687,20 +655,19 @@ export const MeScreen: React.FC<{
           </div>
         </div>
 
-        {/* Text Size — Visual A/A/A preview for all ages */}
+        {/* Text Size — Normal or Large */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-bold text-[var(--kq-muted)] flex items-center gap-1.5">
               <Type className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" /> Text Size
             </p>
             <span className="text-[11px] text-[var(--kq-muted)]">
-              {textScale === 'compact' ? 'Small' : textScale === 'comfortable' ? 'Large' : 'Normal'}
+              {textScale === 'comfortable' ? 'Large' : 'Normal'}
             </span>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {(
               [
-                { id: 'compact', label: 'Small', sampleClass: 'text-xs' },
                 { id: 'standard', label: 'Normal', sampleClass: 'text-sm' },
                 { id: 'comfortable', label: 'Large', sampleClass: 'text-base' },
               ] as const
@@ -1059,24 +1026,23 @@ export const MeScreen: React.FC<{
               <p className="text-xs text-[var(--kq-muted)]">
                 {isChildSafe
                   ? 'Zero ads · Social links locked behind Parent Gate.'
-                  : `${ageSpec.label} (${ageSpec.rangeLabel})${
-                      cloudUserEmail || profile.email
-                        ? ` · ${cloudUserEmail || profile.email}`
-                        : ' · 18+ Default'
-                    }`}
+                  : `${ageSpec.label} (${ageSpec.rangeLabel})`}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Play Store Ad Privacy Preferences & Live Ad Format Preview (13+ only; Under-13 always sees zero ads) */}
-        {!isChildSafe && onChangeAdConsent && (() => {
+        {/* Clean native feed ad unit directly on Me tab (13+ only; zero ads for Under-13) */}
+        <NativeFeedAdCard placement="me_feed" isChildSafe={isChildSafe} />
+
+        {/* Boost status & optional ad format preview (13+ only) */}
+        {!isChildSafe && (() => {
           const adCfg = getAdConfig();
           return (
             <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[var(--kq-text)]">Ad Privacy &amp; Boosts</p>
+                  <p className="text-xs font-bold text-[var(--kq-text)]">Free Boosts</p>
                   <p className="text-[11px] text-[var(--kq-muted)]">
                     {rewardedAdsRemaining}/{adCfg.rewardedMaxPerDay} free boosts left today
                     {adCfg.isTestMode ? ' · Test Preview' : ' · Live'}
@@ -1092,32 +1058,6 @@ export const MeScreen: React.FC<{
                     <span>{showAdPreview ? 'Hide' : 'Preview Ads'}</span>
                   </button>
                 )}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => onChangeAdConsent('personalized')}
-                  aria-pressed={adConsent === 'personalized'}
-                  className={`min-h-[38px] px-3 rounded-xl border-2 text-xs font-bold transition-colors ${
-                    adConsent === 'personalized'
-                      ? 'border-[#6D3DF5] bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300'
-                      : 'border-[var(--kq-border)] bg-[var(--kq-surface)] text-[var(--kq-muted)]'
-                  }`}
-                >
-                  Personalized Ads
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeAdConsent('non_personalized')}
-                  aria-pressed={adConsent === 'non_personalized'}
-                  className={`min-h-[38px] px-3 rounded-xl border-2 text-xs font-bold transition-colors ${
-                    adConsent === 'non_personalized'
-                      ? 'border-[#6D3DF5] bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300'
-                      : 'border-[var(--kq-border)] bg-[var(--kq-surface)] text-[var(--kq-muted)]'
-                  }`}
-                >
-                  Non-Personalized
-                </button>
               </div>
 
               {showAdPreview && (
@@ -1147,7 +1087,6 @@ export const MeScreen: React.FC<{
                   <p className="text-[11px] text-[var(--kq-muted)] tabular-nums">
                     Daily caps · Rewarded: {adCfg.rewardedMaxPerDay}/day · Interstitial: {adCfg.interstitialMaxPerDay}/day · App Open: {adCfg.appOpenMaxPerDay}/day
                   </p>
-                  <NativeFeedAdCard placement="me_feed" isChildSafe={isChildSafe} />
                 </div>
               )}
             </div>

@@ -2,13 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Bell,
-  Box,
-  Calendar,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Gift,
   Heart,
   Lightbulb,
@@ -45,28 +42,17 @@ import {
   isUnitCompleted,
   isUnitUnlocked,
 } from '../engine/progression';
-import {
-  buildDailyMindOpener,
-  buildDailyShareText,
-  formatDailyElapsed,
-  getDailyPuzzleNumber,
-  getLocalDateKey,
-} from '../engine/dailyPuzzle';
-import { copyTextSafely } from '../utils/clipboard';
+import { getLocalDateKey } from '../engine/dailyPuzzle';
 import { QUO_ACCESSORIES, QuoAccessoryId, QuoMascot } from '../components/QuoMascot';
 import { DailyQuestChestModal } from '../components/DailyQuestChestModal';
 import { Unit3DBadge, Unit3DTag, World3DMedallion } from '../components/RealWorld3DBadge';
 import { StreakFlame } from '../components/StreakFlame';
+import { NativeFeedAdCard } from '../components/NativeFeedAdCard';
 import { TaskNodeVisual } from '../components/TaskNodeVisual';
 import { ThemedPathRenderer, computeThemeNodeCoords } from '../components/ThemedPathRenderer';
-import { SpeakButton } from '../components/SpeakButton';
 import { QUO_COMPANION_LINES, evaluateDailyQuests, getMindRank } from '../engine/gamification';
 import { getNextStreakMilestone } from '../engine/streakMilestones';
-import {
-  getDailyCommunityPulse,
-  getLiveCommunityFeedItem,
-  getWorldExplorerCount,
-} from '../engine/syntheticCommunity';
+import { getWorldExplorerCount } from '../engine/syntheticCommunity';
 import { playFeedbackSound } from '../utils/feedbackAudio';
 import { formatCountdown } from '../utils/formatCountdown';
 import { getCopyDeck } from '../data/i18n';
@@ -100,6 +86,7 @@ export const WorldMapScreen: React.FC<{
   rewardedAdsRemaining?: number;
   weakestAreaTitle?: string;
   dailyWorkoutDoneToday?: boolean;
+  focusNextStageSignal?: number;
   showEveningReminder?: boolean;
   onDismissEveningReminder?: () => void;
   onStartDailyWorkout?: () => void;
@@ -137,6 +124,7 @@ export const WorldMapScreen: React.FC<{
   rewardedAdsRemaining = 0,
   weakestAreaTitle,
   dailyWorkoutDoneToday = false,
+  focusNextStageSignal = 0,
   showEveningReminder = false,
   onDismissEveningReminder,
   onStartDailyWorkout,
@@ -168,9 +156,17 @@ export const WorldMapScreen: React.FC<{
   const [showChestModal, setShowChestModal] = useState(false);
   const [quoTipIndex, setQuoTipIndex] = useState<number | null>(null);
   const [lockNotice, setLockNotice] = useState<string | null>(null);
-  const [copiedDaily, setCopiedDaily] = useState(false);
   const [adBusy, setAdBusy] = useState(false);
   const [nowMs, setNowMs] = useState(Date.now());
+
+  useEffect(() => {
+    if (!focusNextStageSignal) return;
+    const t = window.setTimeout(() => {
+      const el = document.getElementById('kq-active-stage-node');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 180);
+    return () => window.clearTimeout(t);
+  }, [focusNextStageSignal]);
 
   useEffect(() => {
     if (!showSwitchModal) return;
@@ -329,13 +325,8 @@ export const WorldMapScreen: React.FC<{
 
   const todayKey = getLocalDateKey(nowDate);
   const todayXp = streak.dailyXpHistory?.[todayKey] ?? 0;
-  const todayPuzzleNumber = getDailyPuzzleNumber(todayKey);
-  const todayDailyRecord = streak.dailyPuzzleHistory?.[todayKey];
-  const dailySolvedToday =
-    Boolean(todayDailyRecord) || streak.dailySpecialCompletedDate === todayKey;
-  const dailyPulse = getDailyCommunityPulse(todayKey, nowMs);
+  const dailySolvedToday = streak.dailySpecialCompletedDate === todayKey;
   const worldExplorers = getWorldExplorerCount(spec.number, nowMs);
-  const liveFeedItem = getLiveCommunityFeedItem(nowMs);
   const mindRank = getMindRank(streak.xp);
   const questSummary = evaluateDailyQuests(todayKey, streak, gameProgress);
   const completedQuestsCount = questSummary.quests.filter((q) => q.completed).length;
@@ -401,6 +392,106 @@ export const WorldMapScreen: React.FC<{
         </div>
       )}
 
+      {/* Primary #1 Hero: Today's 3-Min Workout + 3 Core Scores (🔥 Streak · ⚡ XP · 🧠 Skill Score) */}
+      <section className="kq-card p-5 sm:p-6 space-y-5 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-12 w-44 h-44 rounded-full bg-[#6D3DF5]/10 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-14 -left-10 w-36 h-36 rounded-full bg-teal-500/10 blur-3xl"
+        />
+        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform hover:scale-105 ${
+                dailyWorkoutDoneToday
+                  ? 'bg-teal-500/14 text-teal-600 dark:text-teal-400'
+                  : 'bg-[var(--kq-accent-soft)] text-[var(--kq-accent)]'
+              }`}
+            >
+              {dailyWorkoutDoneToday ? (
+                <Check className="w-6 h-6 stroke-[2.5]" />
+              ) : (
+                <Zap className="w-6 h-6 fill-current" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-display font-extrabold text-[var(--kq-text)] truncate tracking-tight">
+                  {ui.todayWorkoutTitle}
+                </h1>
+                {dailyWorkoutDoneToday && (
+                  <span className="text-xs font-semibold text-teal-600 dark:text-teal-400 shrink-0">
+                    {ui.doneLabel}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm text-[var(--kq-muted)] truncate mt-0.5">
+                {weakestAreaTitle
+                  ? `${ui.focusPrefix}: ${weakestAreaTitle} · 2–3 min`
+                  : ui.quickSprintSubtitle}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onStartDailyWorkout ?? handleDirectStart}
+            className="kq-btn-primary w-full sm:w-auto sm:min-w-[196px] min-h-[50px] px-6 text-sm sm:text-base font-extrabold flex items-center justify-center gap-2 shrink-0 active:scale-[0.98] transition-transform"
+          >
+            <Play className="w-4 h-4 fill-current shrink-0" />
+            <span>{dailyWorkoutDoneToday ? ui.playAgain : ui.startWorkout}</span>
+          </button>
+        </div>
+
+        {/* Strict 3-Score Interactive Summary Strip: 🔥 Streak · ⚡ XP · 🧠 Skill Score */}
+        <div className="relative grid grid-cols-3 gap-2.5 pt-3.5 border-t border-[var(--kq-border)] text-center">
+          <button
+            type="button"
+            onClick={() => {
+              setHubTab('streak');
+              document.getElementById('kq-daily-hub')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }}
+            className="rounded-xl bg-amber-500/8 hover:bg-amber-500/16 active:scale-[0.97] border border-amber-500/20 py-2.5 px-2 transition-all cursor-pointer"
+          >
+            <p className="text-lg sm:text-xl font-display font-extrabold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1">
+              <span aria-hidden="true">🔥</span>
+              <span>{streak.currentStreak}d</span>
+            </p>
+            <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 mt-0.5">Streak</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setHubTab('quests');
+              document.getElementById('kq-daily-hub')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }}
+            className="rounded-xl bg-[#6D3DF5]/8 hover:bg-[#6D3DF5]/16 active:scale-[0.97] border border-[#6D3DF5]/20 py-2.5 px-2 transition-all cursor-pointer"
+          >
+            <p className="text-lg sm:text-xl font-display font-extrabold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1">
+              <span aria-hidden="true">⚡</span>
+              <span>{streak.xp.toLocaleString()}</span>
+            </p>
+            <p className="text-[11px] font-semibold text-[var(--kq-accent-ink)] mt-0.5">XP</p>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              document.getElementById('kq-active-stage-node')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }}
+            className="rounded-xl bg-teal-500/8 hover:bg-teal-500/16 active:scale-[0.97] border border-teal-500/20 py-2.5 px-2 transition-all cursor-pointer"
+          >
+            <p className="text-lg sm:text-xl font-display font-extrabold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1">
+              <span aria-hidden="true">🧠</span>
+              <span>{skillIndex ?? 100}</span>
+            </p>
+            <p className="text-[11px] font-semibold text-teal-700 dark:text-teal-300 mt-0.5">Skill Score</p>
+          </button>
+        </div>
+      </section>
+
       {/* Golden Ratio (61.8% / 38.2%) Editorial Desktop Layout / Single-Column Mobile */}
       <div className="kq-phi-grid items-start">
         {/* PRIMARY ZONE (61.8%): Active World Header + Interactive Tactile Stage Path */}
@@ -431,11 +522,11 @@ export const WorldMapScreen: React.FC<{
                         </span>
                       )}
                     </p>
-                    <h1 className="text-lg sm:text-xl font-extrabold text-[var(--kq-text)] leading-tight truncate tracking-tight">
+                    <h2 className="text-lg sm:text-xl font-extrabold text-[var(--kq-text)] leading-tight truncate tracking-tight">
                       {currentUnit.title}
-                    </h1>
+                    </h2>
                     <p className="text-xs text-[var(--kq-muted)] truncate mt-0.5">
-                      {mindWorld.parameterName} · Level {masteryInfo.current.level}/5 {masteryInfo.current.title}
+                      {mindWorld.parameterName} · Level {masteryInfo.current.level}/5
                     </p>
                   </div>
                 </div>
@@ -523,38 +614,19 @@ export const WorldMapScreen: React.FC<{
                 )}
               </div>
 
-              {/* Always-Available Direct Start Action (jumps straight to active resume task) + Listen */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleDirectStart}
-                  className="kq-btn-primary flex-1 min-h-[52px] px-5 text-base font-extrabold flex items-center justify-center gap-2 tracking-tight shadow-[0_8px_20px_-6px_rgba(109,61,245,0.55)]"
-                >
-                  <Play className="w-4 h-4 fill-current shrink-0" />
-                  <span className="truncate">Start</span>
-                  {isViewingDifferentFromResume ? (
-                    <span className="text-xs font-semibold text-white/90 truncate">
-                      · W{resumeChapter.spec.number} U{resumeUnitIndex + 1}
-                    </span>
-                  ) : resumeTaskIndex >= 0 ? (
-                    <span className="hidden sm:inline text-xs font-semibold text-white/85 truncate">
-                      · {resumeTask.skin}
-                    </span>
-                  ) : null}
-                </button>
-                <SpeakButton
-                  language={language}
-                  size="md"
-                  variant="outline"
-                  label="Listen"
-                  text={
-                    !currentUnitUnlocked
-                      ? `Showcasing World ${spec.number}, ${spec.title}, ${currentUnit.title}. Tasks here are locked. Tap start to continue World ${resumeChapter.spec.number}, Unit ${resumeUnitIndex + 1}.`
-                      : `World ${spec.number}, ${spec.title}. ${currentUnit.title}. Tap start to play ${resumeTask.skin}.`
-                  }
-                  ariaLabel="Hear current world and next stage"
-                />
-              </div>
+              {/* Compact direct jump to active stage (secondary to Today's Workout hero) */}
+              <button
+                type="button"
+                onClick={handleDirectStart}
+                className="kq-btn-secondary w-full min-h-[44px] px-4 text-sm font-bold flex items-center justify-center gap-2"
+              >
+                <Play className="w-3.5 h-3.5 fill-current shrink-0 text-[var(--kq-accent)]" />
+                <span className="truncate">
+                  {isViewingDifferentFromResume
+                    ? `Resume W${resumeChapter.spec.number} U${resumeUnitIndex + 1}`
+                    : `Play ${resumeTask.skin}`}
+                </span>
+              </button>
 
               {/* Sculpted Unit Tags Strip + World Stepper (tap any unit/world to showcase with transition) */}
               <div className="space-y-2.5 pt-2.5 border-t border-[var(--kq-border)]">
@@ -703,22 +775,14 @@ export const WorldMapScreen: React.FC<{
             {quoTipIndex !== null && (
               <div className="w-full mb-3 px-3.5 py-2.5 rounded-xl bg-[var(--kq-accent-soft)] text-xs font-medium text-[var(--kq-text)] flex items-center justify-between gap-2">
                 <span className="min-w-0 flex-1">{QUO_COMPANION_LINES[quoTipIndex]}</span>
-                <div className="flex items-center gap-1 shrink-0">
-                  <SpeakButton
-                    language={language}
-                    variant="ghost"
-                    label="Listen"
-                    text={QUO_COMPANION_LINES[quoTipIndex]}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setQuoTipIndex(null)}
-                    className="min-w-[32px] min-h-[32px] flex items-center justify-center text-[var(--kq-muted)] hover:text-[var(--kq-text)] shrink-0 cursor-pointer"
-                    aria-label="Dismiss tip"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setQuoTipIndex(null)}
+                  className="min-w-[32px] min-h-[32px] flex items-center justify-center text-[var(--kq-muted)] hover:text-[var(--kq-text)] shrink-0 cursor-pointer"
+                  aria-label="Dismiss tip"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
 
@@ -765,7 +829,7 @@ export const WorldMapScreen: React.FC<{
                         !unlocked
                           ? 'bg-[var(--kq-surface-tint)] border-[var(--kq-border)] text-[var(--kq-muted)] cursor-not-allowed'
                           : isNextActive
-                            ? 'node-3d border-white dark:border-[#0F1115] ring-[3px] ring-[var(--kq-accent)]/40 text-white hover:scale-105'
+                            ? 'node-3d kq-next-stage-glow border-white dark:border-[#0F1115] ring-[4px] ring-[var(--kq-accent)]/60 text-white scale-105 hover:scale-110'
                             : 'node-3d border-white dark:border-[#0F1115] text-white hover:scale-105'
                       }`}
                       style={
@@ -971,72 +1035,25 @@ export const WorldMapScreen: React.FC<{
           </section>
         </div>
 
-        {/* RIGHT COLUMN (Sticky Rail on Desktop): Daily Focus, Global Daily, Hub, Lab */}
+        {/* RIGHT COLUMN (Sticky Rail on Desktop): Gentle Reminders & Daily Hub */}
         <div className="space-y-5 lg:space-y-6 min-w-0">
-          {/* Primary Focus Action Card (Today's 3-Min Workout) */}
-          {onStartDailyWorkout && (
-            <section className="kq-card p-5 sm:p-6 space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                      dailyWorkoutDoneToday
-                        ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
-                        : 'bg-[var(--kq-accent-soft)] text-[var(--kq-accent)]'
-                    }`}
-                  >
-                    {dailyWorkoutDoneToday ? (
-                      <Check className="w-5 h-5 stroke-[2.5]" />
-                    ) : (
-                      <Zap className="w-5 h-5 fill-current" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-base font-bold text-[var(--kq-text)] truncate">
-                        {ui.todayWorkoutTitle}
-                      </h2>
-                      {dailyWorkoutDoneToday && (
-                        <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 shrink-0">
-                          {ui.doneLabel}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-[var(--kq-muted)] truncate mt-0.5">
-                      {weakestAreaTitle
-                        ? `${ui.focusPrefix}: ${weakestAreaTitle} · 2–3 min`
-                        : ui.quickSprintSubtitle}
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onStartDailyWorkout}
-                className="kq-btn-primary w-full px-4 text-sm flex items-center justify-center gap-2"
-              >
-                <Play className="w-4 h-4 fill-current" />
-                {dailyWorkoutDoneToday ? ui.playAgain : ui.startWorkout}
-              </button>
-              {dailyWorkoutDoneToday && !isChildSafe && onWatchAdForSparks && rewardedAdsRemaining > 0 && (
-                <button
-                  type="button"
-                  disabled={adBusy}
-                  onClick={async () => {
-                    setAdBusy(true);
-                    try {
-                      await onWatchAdForSparks();
-                    } finally {
-                      setAdBusy(false);
-                    }
-                  }}
-                  className="kq-btn-secondary w-full min-h-[40px] px-3 text-xs font-bold flex items-center justify-center gap-1.5 text-[var(--kq-accent-ink)] disabled:opacity-50"
-                >
-                  <PlayCircle className="w-4 h-4 shrink-0" />
-                  <span>{ui.watchBonusAd}</span>
-                </button>
-              )}
-            </section>
+          {dailyWorkoutDoneToday && !isChildSafe && onWatchAdForSparks && rewardedAdsRemaining > 0 && (
+            <button
+              type="button"
+              disabled={adBusy}
+              onClick={async () => {
+                setAdBusy(true);
+                try {
+                  await onWatchAdForSparks();
+                } finally {
+                  setAdBusy(false);
+                }
+              }}
+              className="kq-btn-secondary w-full min-h-[44px] px-4 text-xs font-bold flex items-center justify-center gap-1.5 text-[var(--kq-accent-ink)] disabled:opacity-50"
+            >
+              <PlayCircle className="w-4 h-4 shrink-0" />
+              <span>{ui.watchBonusAd}</span>
+            </button>
           )}
 
           {/* Gentle Evening Streak Reminder (only when reminders enabled, today untouched, late day) */}
@@ -1100,116 +1117,23 @@ export const WorldMapScreen: React.FC<{
             </section>
           )}
 
-          {/* Global Daily KnowIQ Puzzle Card */}
-          <section className="kq-card divide-y divide-[var(--kq-border)]">
-            <div className="p-5 flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3 min-w-0">
-                <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
-                    dailySolvedToday
-                      ? 'bg-teal-500/12 text-teal-600 dark:text-teal-400'
-                      : 'bg-[var(--kq-surface-tint)] text-[var(--kq-text)]'
-                  }`}
-                >
-                  {dailySolvedToday ? <Check className="w-4 h-4" /> : <Calendar className="w-4 h-4" />}
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-[var(--kq-accent-ink)]">
-                    KnowIQ Daily #{todayPuzzleNumber}
-                  </p>
-                  <h2 className="text-sm font-bold text-[var(--kq-text)] leading-snug">
-                    {dailySolvedToday
-                      ? todayDailyRecord
-                        ? `Solved ${todayDailyRecord.correctCount}/${todayDailyRecord.results.length} in ${formatDailyElapsed(todayDailyRecord.elapsedMs)}`
-                        : copy.todaysSpecialDone
-                      : '5 puzzles · Same worldwide 🌍'}
-                  </h2>
-                  {!isChildSafe && (
-                    <div className="mt-1 space-y-0.5">
-                      <p className="text-[11px] text-[var(--kq-muted)] tabular-nums truncate">
-                        {dailyPulse.solversToday.toLocaleString()} solved · Avg {dailyPulse.avgScoreOutOf5}/5 · {dailyPulse.avgTimeSec}s
-                      </p>
-                      <p
-                        key={liveFeedItem.id}
-                        className="hidden sm:block kq-panel-fade text-[11px] text-[var(--kq-muted)] truncate"
-                      >
-                        {liveFeedItem.flag} {liveFeedItem.learnerName} — {liveFeedItem.actionText} ({liveFeedItem.timeAgoLabel})
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="px-4 py-3 flex items-center justify-between gap-2">
-              {dailySolvedToday ? (
-                <>
-                  {todayDailyRecord ? (
-                    <div className="flex items-center gap-1">
-                      {todayDailyRecord.results.map((res, idx) => (
-                        <span
-                          key={idx}
-                          className={`w-4 h-4 rounded-sm inline-block ${
-                            res === 'clean'
-                              ? 'bg-emerald-500'
-                              : res === 'hinted'
-                                ? 'bg-amber-400'
-                                : 'bg-[var(--kq-surface-tint)] border border-[var(--kq-border)]'
-                          }`}
-                          title={`Q${idx + 1}: ${res}`}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-xs text-[var(--kq-muted)]">Completed</span>
-                  )}
-                  {todayDailyRecord && (
-                    <button
-                      onClick={() => {
-                        const txt = buildDailyShareText(
-                          todayDailyRecord,
-                          streak.currentStreak,
-                          skillIndex
-                        );
-                        void copyTextSafely(txt);
-                        setCopiedDaily(true);
-                        setTimeout(() => setCopiedDaily(false), 2000);
-                      }}
-                      className="kq-btn-secondary min-h-[34px] px-3 text-xs flex items-center gap-1.5 shrink-0"
-                    >
-                      {copiedDaily ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copiedDaily ? copy.copiedLabel : 'Copy Grid'}
-                    </button>
-                  )}
-                </>
-              ) : (
-                <button
-                  onClick={onStartDailySpecial}
-                  className="kq-btn-secondary w-full min-h-[38px] text-xs font-semibold flex items-center justify-center gap-1.5"
-                >
-                  {ui.playDailyPuzzleBtn} <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            {dueReviewCount > 0 && (
-              <button
-                onClick={onStartMistakeReview}
-                className="w-full px-4 py-2.5 text-xs font-semibold text-[var(--kq-accent-ink)] hover:bg-[var(--kq-accent-soft)] flex items-center justify-between transition-colors cursor-pointer"
-              >
-                <span className="flex items-center gap-2">
-                  <Target className="w-4 h-4 shrink-0" />
-                  <span>
-                    {copy.mistakeTuneUp} ({dueReviewCount} due)
-                  </span>
+          {dueReviewCount > 0 && (
+            <button
+              onClick={onStartMistakeReview}
+              className="kq-card w-full px-4 py-3.5 text-xs font-semibold text-[var(--kq-accent-ink)] hover:bg-[var(--kq-accent-soft)] flex items-center justify-between transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Target className="w-4 h-4 shrink-0" />
+                <span>
+                  {copy.mistakeTuneUp} ({dueReviewCount} due)
                 </span>
-                <ChevronRight className="w-4 h-4 shrink-0" />
-              </button>
-            )}
-          </section>
+              </span>
+              <ChevronRight className="w-4 h-4 shrink-0" />
+            </button>
+          )}
 
           {/* Compact 3-Tab Daily Hub (Single-level container with hairline dividers) */}
-          <section className="kq-card overflow-hidden">
+          <section id="kq-daily-hub" className="kq-card overflow-hidden">
             <div
               role="tablist"
               aria-label="Daily Hub"
@@ -1320,16 +1244,16 @@ export const WorldMapScreen: React.FC<{
                           {day.label}
                         </span>
                         <div
-                          className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold ${
+                          className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold transition-transform ${
                             day.isCompleted
-                              ? 'bg-amber-500 text-white'
+                              ? 'bg-gradient-to-br from-amber-400/25 via-orange-500/20 to-amber-500/30 ring-1 ring-amber-500/50 shadow-[0_0_12px_-2px_rgba(245,158,11,0.55)] scale-105'
                               : day.isToday
                                 ? 'border-2 border-dashed border-[var(--kq-accent)] text-[var(--kq-accent-ink)]'
                                 : 'border border-[var(--kq-border)] text-[var(--kq-muted)]'
                           }`}
                         >
                           {day.isCompleted ? (
-                            <Check className="w-4 h-4 stroke-[2.5]" />
+                            <StreakFlame days={Math.max(1, streak.currentStreak)} size={22} lit />
                           ) : (
                             <span className="tabular-nums">{day.dayNumber}</span>
                           )}
@@ -1668,102 +1592,11 @@ export const WorldMapScreen: React.FC<{
             </div>
           </section>
 
-          {/* Calm Unified More Practice & Benchmark Card */}
-          {(onStartDailyMindOpener || onStart3DMindLab || onStartAssessment) && (
-            <section className="kq-card overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-[var(--kq-border)]">
-                <h2 className="text-xs font-bold text-[var(--kq-text)]">
-                  {ui.morePracticeTitle}
-                </h2>
-                <p className="text-xs text-[var(--kq-muted)] mt-0.5">
-                  {ui.morePracticeSubtitle}
-                </p>
-              </div>
-              <div className="divide-y divide-[var(--kq-border)]">
-                {onStartDailyMindOpener && (() => {
-                  const todayKey = getLocalDateKey();
-                  const dailyMo = buildDailyMindOpener(todayKey, language);
-                  const moDoneToday = streak.dailyMindOpenerCompletedDate === todayKey;
-                  return (
-                    <div className="px-5 py-3.5 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
-                          {moDoneToday ? <Check className="w-4 h-4 stroke-[2.5]" /> : <Lightbulb className="w-4 h-4" />}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-[var(--kq-text)] truncate">
-                            {ui.dailyMindOpenerTitle} #{dailyMo.puzzleNumber}
-                          </p>
-                          <p className="text-[11px] text-[var(--kq-muted)] truncate">
-                            {dailyMo.question.stem}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={onStartDailyMindOpener}
-                        className="kq-btn-secondary px-3 min-h-[34px] text-xs font-bold shrink-0"
-                      >
-                        {moDoneToday ? ui.replayTwist : ui.solveTwist}
-                      </button>
-                    </div>
-                  );
-                })()}
-
-                {onStart3DMindLab && (
-                  <div className="px-5 py-3.5 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-violet-500/12 text-[#6D3DF5] dark:text-violet-300 flex items-center justify-center shrink-0">
-                        <Box className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-[var(--kq-text)] truncate">
-                          {ui.spatialLabTitle}
-                        </p>
-                        <p className="text-[11px] text-[var(--kq-muted)] truncate">
-                          {ui.spatialLabDesc}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={onStart3DMindLab}
-                      className="kq-btn-secondary px-3 min-h-[34px] text-xs font-bold shrink-0"
-                    >
-                      {ui.playSpatialLab}
-                    </button>
-                  </div>
-                )}
-
-                {onStartAssessment && (
-                  <div className="px-5 py-3.5 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-[var(--kq-surface-tint)] text-[var(--kq-text)] flex items-center justify-center shrink-0">
-                        <Target className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-[var(--kq-text)] truncate">
-                          {ui.assessmentTitle}
-                        </p>
-                        <p className="text-[11px] text-[var(--kq-muted)] truncate">
-                          {ui.assessmentDesc}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={onStartAssessment}
-                      className="kq-btn-ink px-3 min-h-[34px] text-xs font-bold shrink-0"
-                    >
-                      {ui.startAssessment}
-                    </button>
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
         </div>
       </div>
+
+      {/* Non-intrusive Native Feed Ad Slot (13+ only; strictly zero ads in Under-13 Safe Mode) */}
+      <NativeFeedAdCard placement="home_feed" isChildSafe={isChildSafe} />
 
       {/* Viewport-anchored Locked Stage Toast */}
       {lockNotice &&

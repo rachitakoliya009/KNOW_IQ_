@@ -9,7 +9,12 @@ export type RewardedPlacementId =
   | 'home_free_heart'
   | 'home_streak_freeze';
 
-export type NativePlacementId = 'home_feed' | 'growth_feed' | 'friends_feed' | 'me_feed';
+export type NativePlacementId =
+  | 'home_feed'
+  | 'practice_feed'
+  | 'growth_feed'
+  | 'friends_feed'
+  | 'me_feed';
 
 export type AdConsentPreference = 'personalized' | 'non_personalized';
 

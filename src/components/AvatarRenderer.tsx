@@ -73,30 +73,77 @@ export const ACCESSORIES = ['none', 'glasses_round', 'cap', 'headphones', 'grad_
 export const PET_TYPES = ['none', 'dog', 'cat', 'bird', 'rabbit'];
 export const BACKGROUNDS = ['gradient_violet', 'lavender_soft', 'night_lime', 'sunrise', 'sparkle'];
 
-export const BRANDED_3D_FRAMES = [
+export interface BrandedAvatarFrame {
+  id: string;
+  label: string;
+  persona: string;
+  outerGradient: string;
+  innerRim: string;
+  shadow: string;
+  accentColor: string;
+  badgeTextColor: string;
+}
+
+export const BRANDED_3D_FRAMES: BrandedAvatarFrame[] = [
   {
     id: 'lime_ring',
-    label: 'KnowIQ Neon',
-    outerGradient: 'linear-gradient(135deg, #6D3DF5 0%, #8B5CF6 50%, #8B5CF6 100%)',
-    shadow: '0 4px 12px rgba(92, 17, 237, 0.45)',
-  },
-  {
-    id: 'violet_badge',
-    label: 'Royal Violet',
-    outerGradient: 'linear-gradient(135deg, #5E2FE0 0%, #6D3DF5 50%, #E9D5FF 100%)',
-    shadow: '0 4px 12px rgba(124, 58, 237, 0.45)',
+    label: 'Celestial Pulse',
+    persona: 'Visionary',
+    outerGradient: 'conic-gradient(from 140deg, #4F46E5 0%, #7C3AED 32%, #38BDF8 62%, #A78BFA 84%, #4F46E5 100%)',
+    innerRim: 'rgba(186, 230, 253, 0.55)',
+    shadow: '0 6px 16px rgba(79, 70, 229, 0.42)',
+    accentColor: '#38BDF8',
+    badgeTextColor: '#E0F2FE',
   },
   {
     id: 'gold_star',
-    label: 'Gold Champion',
-    outerGradient: 'linear-gradient(135deg, #D97706 0%, #FBBF24 55%, #FEF08A 100%)',
-    shadow: '0 4px 12px rgba(245, 158, 11, 0.45)',
+    label: 'Sovereign Gold',
+    persona: 'Champion',
+    outerGradient: 'conic-gradient(from 160deg, #92400E 0%, #D97706 24%, #FDE68A 48%, #F59E0B 72%, #FEF3C7 88%, #92400E 100%)',
+    innerRim: 'rgba(254, 243, 199, 0.72)',
+    shadow: '0 6px 16px rgba(217, 119, 6, 0.44)',
+    accentColor: '#FBBF24',
+    badgeTextColor: '#FEF3C7',
+  },
+  {
+    id: 'violet_badge',
+    label: 'Royal Amethyst',
+    persona: 'Architect',
+    outerGradient: 'conic-gradient(from 120deg, #3B0764 0%, #6D3DF5 36%, #E9D5FF 58%, #9333EA 80%, #3B0764 100%)',
+    innerRim: 'rgba(233, 213, 255, 0.65)',
+    shadow: '0 6px 16px rgba(109, 61, 245, 0.44)',
+    accentColor: '#C084FC',
+    badgeTextColor: '#F3E8FF',
   },
   {
     id: 'cyber_prism',
     label: 'Cyber Prism',
-    outerGradient: 'linear-gradient(135deg, #06B6D4 0%, #6D3DF5 55%, #10B981 100%)',
-    shadow: '0 4px 12px rgba(6, 182, 212, 0.45)',
+    persona: 'Futurist',
+    outerGradient: 'conic-gradient(from 180deg, #0891B2 0%, #06B6D4 25%, #6366F1 52%, #10B981 78%, #0891B2 100%)',
+    innerRim: 'rgba(165, 243, 252, 0.62)',
+    shadow: '0 6px 16px rgba(6, 182, 212, 0.42)',
+    accentColor: '#22D3EE',
+    badgeTextColor: '#ECFEFF',
+  },
+  {
+    id: 'emerald_aura',
+    label: 'Emerald Aura',
+    persona: 'Strategist',
+    outerGradient: 'conic-gradient(from 150deg, #064E3B 0%, #059669 30%, #A7F3D0 56%, #14B8A6 80%, #064E3B 100%)',
+    innerRim: 'rgba(167, 243, 208, 0.65)',
+    shadow: '0 6px 16px rgba(16, 185, 129, 0.4)',
+    accentColor: '#34D399',
+    badgeTextColor: '#D1FAE5',
+  },
+  {
+    id: 'obsidian_ember',
+    label: 'Obsidian Ember',
+    persona: 'Pioneer',
+    outerGradient: 'conic-gradient(from 135deg, #0F172A 0%, #BE123C 34%, #FB923C 60%, #E11D48 82%, #0F172A 100%)',
+    innerRim: 'rgba(254, 215, 170, 0.58)',
+    shadow: '0 6px 16px rgba(225, 29, 72, 0.42)',
+    accentColor: '#FB923C',
+    badgeTextColor: '#FFEDD5',
   },
 ];
 
@@ -668,16 +715,19 @@ export const AvatarPortrait: React.FC<{
 
     return (
       <div className="relative inline-block shrink-0" style={{ width: size, height: size }}>
-        {/* 3D KnowIQ Branded Outer Visual Frame */}
+        {/* Prestige Branded Outer Frame */}
         <div
           className={`w-full h-full ${outerRadius} relative`}
           style={{
             padding: `${bezelPad}px`,
             background: brandedFrame.outerGradient,
-            boxShadow: `${brandedFrame.shadow}, inset 0 2px 3px rgba(255,255,255,0.55), inset 0 -2px 4px rgba(30,11,92,0.55)`,
+            boxShadow: `${brandedFrame.shadow}, inset 0 1.5px 2.5px rgba(255,255,255,0.58), inset 0 -2px 4px rgba(15,23,42,0.55)`,
           }}
         >
-          <div className={`w-full h-full overflow-hidden relative bg-[#111318] ${innerRadius}`}>
+          <div
+            className={`w-full h-full overflow-hidden relative bg-[#111318] ${innerRadius}`}
+            style={{ boxShadow: `inset 0 0 0 1px ${brandedFrame.innerRim}` }}
+          >
             <img
               src={safeCustomPhotoUrl}
               alt="Your KnowIQ avatar"
@@ -685,20 +735,21 @@ export const AvatarPortrait: React.FC<{
               onError={() => setImgError(true)}
               className="w-full h-full object-cover contrast-[1.06] saturate-[1.12] brightness-[1.03]"
             />
-            {/* Glossy 3D studio rim & specular glass reflection */}
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
                 background:
-                  'linear-gradient(155deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.03) 38%, rgba(92,17,237,0.12) 78%, rgba(30,11,92,0.38) 100%)',
-                boxShadow: 'inset 0 0 8px rgba(206,248,24,0.28)',
+                  'linear-gradient(155deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.02) 40%, rgba(15,23,42,0.22) 100%)',
               }}
             />
           </div>
         </div>
 
         {showLevelBadge && rank && size >= 44 && (
-          <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-[#111318] text-violet-200 border border-violet-400 text-[11px] font-bold leading-none whitespace-nowrap shadow-md tabular-nums">
+          <span
+            className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-[#0F172A] border text-[11px] font-bold leading-none whitespace-nowrap shadow-md tabular-nums"
+            style={{ borderColor: brandedFrame.accentColor, color: brandedFrame.badgeTextColor }}
+          >
             Lv.{rank.level}
           </span>
         )}
@@ -706,13 +757,34 @@ export const AvatarPortrait: React.FC<{
     );
   }
 
+  const outerRadius = roundedSquare ? 'rounded-2xl' : 'rounded-full';
+  const innerRadius = roundedSquare ? 'rounded-[13px]' : 'rounded-full';
+  const bezelPad = size >= 64 ? 4 : size >= 44 ? 3 : 2;
+  const hasExplicitFrame = BRANDED_3D_FRAMES.some((f) => f.id === recipe.frameId);
+  const useBrandedBezel = hasExplicitFrame;
+
   return (
     <div className="relative inline-block shrink-0" style={{ width: size, height: size }}>
       <div
-        className={`w-full h-full overflow-hidden bg-gradient-to-br ${bgGradient} ${frameClass} ${
-          roundedSquare ? 'rounded-2xl' : 'rounded-full'
-        }`}
+        className={`w-full h-full ${outerRadius} ${useBrandedBezel ? '' : frameClass}`}
+        style={
+          useBrandedBezel
+            ? {
+                padding: `${bezelPad}px`,
+                background: brandedFrame.outerGradient,
+                boxShadow: `${brandedFrame.shadow}, inset 0 1.5px 2px rgba(255,255,255,0.52), inset 0 -2px 3px rgba(15,23,42,0.45)`,
+              }
+            : undefined
+        }
       >
+        <div
+          className={`w-full h-full overflow-hidden bg-gradient-to-br ${bgGradient} ${innerRadius}`}
+          style={
+            useBrandedBezel
+              ? { boxShadow: `inset 0 0 0 1px ${brandedFrame.innerRim}` }
+              : undefined
+          }
+        >
         {show3DPreset ? (
           <img
             src={preset.src}
@@ -762,10 +834,18 @@ export const AvatarPortrait: React.FC<{
             )}
           </svg>
         )}
+        </div>
       </div>
 
       {showLevelBadge && rank && size >= 44 && (
-        <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-[#111318] text-violet-200 border border-violet-400 text-[11px] font-bold leading-none whitespace-nowrap shadow-md tabular-nums">
+        <span
+          className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-[#0F172A] border text-[11px] font-bold leading-none whitespace-nowrap shadow-md tabular-nums"
+          style={
+            useBrandedBezel
+              ? { borderColor: brandedFrame.accentColor, color: brandedFrame.badgeTextColor }
+              : { borderColor: '#A78BFA', color: '#DDD6FE' }
+          }
+        >
           Lv.{rank.level}
         </span>
       )}
@@ -1071,43 +1151,76 @@ export const AvatarBuilderModal: React.FC<{
                 <p className="text-xs font-semibold text-rose-500 pt-1">{uploadError}</p>
               )}
             </div>
-
-            {/* Branded Outer Frame Picker */}
-            <div className="text-left space-y-2 pt-2 border-t border-[var(--kq-border)]">
-              <p className="text-xs font-bold text-[var(--kq-muted)]">
-                Branded Outer Frame
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {BRANDED_3D_FRAMES.map((frame) => {
-                  const selected = (recipe.frameId || 'lime_ring') === frame.id;
-                  return (
-                    <button
-                      key={frame.id}
-                      onClick={() =>
-                        setRecipe((prev) => ({
-                          ...prev,
-                          portraitMode: prev.customPhotoDataUrl ? 'custom_photo' : prev.portraitMode,
-                          frameId: frame.id,
-                        }))
-                      }
-                      className={`p-2 rounded-xl border-2 flex items-center gap-2 text-xs font-bold ${
-                        selected
-                          ? 'border-[#6D3DF5] bg-[#6D3DF5]/10 text-[var(--kq-text)]'
-                          : 'border-[var(--kq-border)] bg-[var(--kq-surface)] text-[var(--kq-muted)]'
-                      }`}
-                    >
-                      <span
-                        className="w-5 h-5 rounded-full shrink-0"
-                        style={{ background: frame.outerGradient }}
-                      />
-                      <span className="truncate">{frame.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           </div>
         )}
+
+        {/* Branded Outer Frame Picker (6 Signature Personality Frames) */}
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-[var(--kq-text)]">
+              Branded Outer Frame
+            </p>
+            <span className="text-[11px] font-semibold text-[var(--kq-muted)]">
+              {(BRANDED_3D_FRAMES.find((f) => f.id === (recipe.frameId || 'lime_ring')) ?? BRANDED_3D_FRAMES[0]).persona}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {BRANDED_3D_FRAMES.map((frame) => {
+              const selected = (recipe.frameId || 'lime_ring') === frame.id;
+              return (
+                <button
+                  key={frame.id}
+                  type="button"
+                  onClick={() =>
+                    setRecipe((prev) => ({
+                      ...prev,
+                      frameId: frame.id,
+                    }))
+                  }
+                  aria-pressed={selected}
+                  className={`p-2.5 rounded-xl border-2 flex items-center gap-2.5 text-left transition-all cursor-pointer ${
+                    selected
+                      ? 'bg-[var(--kq-surface)] shadow-sm scale-[1.02]'
+                      : 'border-[var(--kq-border)] bg-[var(--kq-surface)]/70 hover:bg-[var(--kq-surface)]'
+                  }`}
+                  style={
+                    selected
+                      ? { borderColor: frame.accentColor, boxShadow: frame.shadow }
+                      : undefined
+                  }
+                >
+                  <span
+                    className="relative w-8 h-8 rounded-full p-[3px] shrink-0 flex items-center justify-center"
+                    style={{
+                      background: frame.outerGradient,
+                      boxShadow: `0 2px 8px rgba(15,23,42,0.18), inset 0 1px 1.5px rgba(255,255,255,0.5)`,
+                    }}
+                  >
+                    <span
+                      className="w-full h-full rounded-full bg-[var(--kq-surface)] flex items-center justify-center"
+                      style={{ boxShadow: `inset 0 0 0 1px ${frame.innerRim}` }}
+                    >
+                      {selected && (
+                        <Check
+                          className="w-3 h-3 stroke-[3]"
+                          style={{ color: frame.accentColor }}
+                        />
+                      )}
+                    </span>
+                  </span>
+                  <div className="min-w-0 leading-tight">
+                    <p className="text-[11px] font-bold text-[var(--kq-text)] truncate">
+                      {frame.label}
+                    </p>
+                    <p className="text-[10px] font-semibold text-[var(--kq-muted)] truncate">
+                      {frame.persona}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
 
 

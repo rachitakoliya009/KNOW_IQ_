@@ -59,7 +59,6 @@ import { FireworksCanvas } from '../components/FireworksCanvas';
 import { playFeedbackSound } from '../utils/feedbackAudio';
 import { sanitizeOptionalEmail } from '../utils/stateSanitizer';
 import { computeCohortSkillBenchmark } from '../engine/syntheticCommunity';
-import { SpeakButton } from '../components/SpeakButton';
 import {
   OnboardingCalibrationPayload,
   StarterCalibrationOutcome,
@@ -138,6 +137,9 @@ const EMPTY_ANSWER: QuestionAnswerState = {
   logicGridMarks: {},
   selectedPathTarget: null,
   selectedGroupIndices: [],
+  chimpOrder: [],
+  digitInput: '',
+  selectedTileIndex: null,
 };
 
 const STARTER_PILLARS: { id: CognitiveAreaId; title: string; subtitle: string }[] = [
@@ -625,17 +627,6 @@ export const OnboardingFlow: React.FC<{
                 48,000+ daily thinkers · 12 Adventure Worlds · 13 Mind Skills
               </p>
 
-              <div className="pt-1 flex justify-center">
-                <SpeakButton
-                  language={language}
-                  size="md"
-                  variant="soft"
-                  label="Listen"
-                  text={`${copy.appTagline}. ${copy.openingChallengePrompt}. Tap the button below to begin.`}
-                  ariaLabel="Hear welcome message"
-                />
-              </div>
-
               {profile.referredByCode && (
                 <div className="pt-1 flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
                   <Ticket className="w-3.5 h-3.5 shrink-0" />
@@ -731,17 +722,9 @@ export const OnboardingFlow: React.FC<{
               size={56}
             />
             <div className="min-w-0 flex-1 space-y-1.5">
-              <div className="flex items-start justify-between gap-2">
-                <h2 className="text-base sm:text-lg font-bold text-[var(--kq-text)] leading-snug">
-                  {teaserQuestion.stem}
-                </h2>
-                <SpeakButton
-                  language={language}
-                  label="Listen"
-                  text={teaserQuestion.stem}
-                  ariaLabel="Read puzzle aloud"
-                />
-              </div>
+              <h2 className="text-base sm:text-lg font-bold text-[var(--kq-text)] leading-snug">
+                {teaserQuestion.stem}
+              </h2>
               {teaserChecked && (
                 <p
                   className={`text-xs font-bold mt-1 ${
@@ -1849,17 +1832,9 @@ export const OnboardingFlow: React.FC<{
                 </div>
               </div>
 
-              <div className="flex items-start justify-between gap-2.5">
-                <h2 className="flex-1 min-w-0 text-base sm:text-lg font-bold text-[var(--kq-text)] leading-snug">
-                  {currentStarterItem.stem}
-                </h2>
-                <SpeakButton
-                  language={language}
-                  label="Listen"
-                  text={currentStarterItem.stem}
-                  ariaLabel="Read question aloud"
-                />
-              </div>
+              <h2 className="text-base sm:text-lg font-bold text-[var(--kq-text)] leading-snug">
+                {currentStarterItem.stem}
+              </h2>
 
               <QuestionInteractiveArea
                 question={currentStarterItem}

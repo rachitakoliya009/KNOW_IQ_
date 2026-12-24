@@ -16,7 +16,9 @@ import {
   Share2,
   Shield,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
+  Square,
   Star,
   Timer,
   Trophy,
@@ -47,6 +49,11 @@ import { QuoMascot, QuoSpeechBubble } from '../components/QuoMascot';
 import { AvatarPortrait } from '../components/AvatarRenderer';
 import { QuestionAnswerState, QuestionInteractiveArea } from '../components/QuestionVisuals';
 import {
+  QuestionMotionCue,
+  SoftFocusTimerBar,
+  getSoftTimerTargetMs,
+} from '../components/IqCueAndTimer';
+import {
   MechanicMicroDemo,
   resolveMechanicDemoKey,
 } from '../components/MechanicMicroDemo';
@@ -60,7 +67,6 @@ import {
 } from '../engine/syntheticCommunity';
 import { playFeedbackSound } from '../utils/feedbackAudio';
 import { copyTextSafely } from '../utils/clipboard';
-import { SpeakButton } from '../components/SpeakButton';
 import { speakText, stopSpeaking } from '../utils/speech';
 import { formatCountdown, formatDurationShort } from '../utils/formatCountdown';
 
@@ -100,6 +106,9 @@ const EMPTY_ANSWER: QuestionAnswerState = {
   logicGridMarks: {},
   selectedPathTarget: null,
   selectedGroupIndices: [],
+  chimpOrder: [],
+  digitInput: '',
+  selectedTileIndex: null,
 };
 
 export const SessionScreen: React.FC<{
@@ -197,6 +206,8 @@ export const SessionScreen: React.FC<{
   const [combo, setCombo] = useState(0);
   const [bestCombo, setBestCombo] = useState(0);
   const [overdriveHits, setOverdriveHits] = useState(0);
+  const [focusBonusXp, setFocusBonusXp] = useState(0);
+  const inFocusWindowRef = useRef(true);
   const [consecutiveMisses, setConsecutiveMisses] = useState(0);
   const [floatingPopup, setFloatingPopup] = useState<{ id: number; text: string; tone: 'emerald' | 'overdrive' } | null>(null);
   const [bossShakeKey, setBossShakeKey] = useState(0);
@@ -230,6 +241,8 @@ export const SessionScreen: React.FC<{
   const [competitors, setCompetitors] = useState<CompetitionParticipant[]>(
     () => config.competitionRoom?.participants ?? []
   );
+  const [showHeaderControls, setShowHeaderControls] = useState(false);
+  const [isSpeakingQuestion, setIsSpeakingQuestion] = useState(false);
 
   const sessionStartRef = useRef(Date.now());
   const qStartRef = useRef(Date.now());
@@ -237,29 +250,44 @@ export const SessionScreen: React.FC<{
   const question = config.questions[index];
   const isCompetition = config.mode === 'COMPETITION';
 
-  // Auto read each new question (and result feedback) aloud when Voice Guide is enabled
+  // Stop any active speech whenever the question changes or session finishes
   useEffect(() => {
-    if (!voiceGuideEnabled || !question || summary) return;
-    if (feedback) {
-      const msg = feedback.correct
-        ? `${feedback.title}`
-        : `${feedback.title}. ${feedback.correctAnswerText}`;
-      const t = window.setTimeout(() => speakText(msg, language), 180);
-      return () => {
-        window.clearTimeout(t);
-        stopSpeaking();
-      };
-    }
+    setIsSpeakingQuestion(false);
+    stopSpeaking();
+  }, [question?.id, summary]);
+
+  // Auto read ONLY the question stem aloud when Voice Guide is enabled
+  useEffect(() => {
+    if (!voiceGuideEnabled || !question || feedback || summary) return;
     const t = window.setTimeout(() => {
-      speakText(question.stem, language);
+      const ok = speakText(question.stem, language, {
+        onStart: () => setIsSpeakingQuestion(true),
+        onEnd: () => setIsSpeakingQuestion(false),
+      });
+      if (!ok) setIsSpeakingQuestion(false);
     }, 260);
     return () => {
       window.clearTimeout(t);
+      setIsSpeakingQuestion(false);
       stopSpeaking();
     };
   }, [voiceGuideEnabled, question, feedback, summary, language]);
 
   useEffect(() => () => stopSpeaking(), []);
+
+  const handleToggleListenQuestion = useCallback(() => {
+    if (!question) return;
+    if (isSpeakingQuestion) {
+      stopSpeaking();
+      setIsSpeakingQuestion(false);
+      return;
+    }
+    const ok = speakText(question.stem, language, {
+      onStart: () => setIsSpeakingQuestion(true),
+      onEnd: () => setIsSpeakingQuestion(false),
+    });
+    if (!ok) setIsSpeakingQuestion(false);
+  }, [isSpeakingQuestion, language, question]);
   const isAssessmentMode = Boolean(config.isAssessmentMode || config.mode === 'ASSESSMENT');
   const isBossStage = !isAssessmentMode && (config.taskType === 'BOSS' || config.taskType === 'GUARDIAN');
   const bossTotalShields = isBossStage ? Math.max(3, Math.ceil(config.questions.length * 0.7)) : 0;
@@ -376,6 +404,17 @@ export const SessionScreen: React.FC<{
     if (question.type === 'PAIRS_MATCH' && question.visualPayload?.kind === 'Pairs') {
       return Object.keys(answer.selectedPairs).length === question.visualPayload.leftItems.length;
     }
+    if (question.type === 'CHIMP_TEST' && question.visualPayload?.kind === 'ChimpTest') {
+      return answer.chimpOrder.length === question.visualPayload.positions.length;
+    }
+    if (question.type === 'DIGIT_SPAN' && question.visualPayload?.kind === 'DigitSpan') {
+      return answer.digitInput.length === question.visualPayload.digits.length;
+    }
+    if (question.type === 'FEATURE_MATCH' && question.visualPayload?.kind === 'FeatureMatch') {
+      return question.visualPayload.mode === 'spot'
+        ? answer.selectedTileIndex !== null
+        : answer.selectedMcqIndex !== null;
+    }
     return answer.selectedMcqIndex !== null;
   })();
 
@@ -482,6 +521,30 @@ export const SessionScreen: React.FC<{
       correctAnswerText = Object.entries(payload.correctPairs)
         .map(([k, v]) => `${payload.leftItems[Number(k)]}→${payload.rightItems[v]}`)
         .join(', ');
+    } else if (question.type === 'CHIMP_TEST' && payload?.kind === 'ChimpTest') {
+      correct =
+        answer.chimpOrder.length === payload.positions.length &&
+        payload.positions.every((pos, i) => answer.chimpOrder[i] === pos);
+      userAnswerText = answer.chimpOrder.map((p) => `#${p + 1}`).join(' → ');
+      correctAnswerText = payload.positions.map((p) => `#${p + 1}`).join(' → ');
+    } else if (question.type === 'DIGIT_SPAN' && payload?.kind === 'DigitSpan') {
+      const expected = payload.reverse
+        ? [...payload.digits].reverse().join('')
+        : payload.digits.join('');
+      correct = answer.digitInput === expected;
+      userAnswerText = answer.digitInput || '—';
+      correctAnswerText = expected;
+    } else if (question.type === 'FEATURE_MATCH' && payload?.kind === 'FeatureMatch') {
+      if (payload.mode === 'spot') {
+        correct = answer.selectedTileIndex === payload.changedIndex;
+        userAnswerText = answer.selectedTileIndex !== null ? `Tile ${answer.selectedTileIndex + 1}` : '—';
+        correctAnswerText = payload.changedIndex !== null ? `Tile ${payload.changedIndex + 1}` : 'Same';
+      } else {
+        const expectedIdx = payload.changedIndex === null ? 0 : 1;
+        correct = answer.selectedMcqIndex === expectedIdx;
+        userAnswerText = answer.selectedMcqIndex === 0 ? 'Same' : 'Different';
+        correctAnswerText = expectedIdx === 0 ? 'Same' : 'Different';
+      }
     } else {
       correct = answer.selectedMcqIndex === question.correctIndex;
       userAnswerText =
@@ -523,7 +586,15 @@ export const SessionScreen: React.FC<{
     const estSkillGain = correct
       ? 8 + question.difficultyLevel * 2 + (enteredFever ? 5 : enteredOverdrive ? 3 : 0)
       : 0;
-    const estXpPop = isAssessmentMode ? 0 : correct ? (enteredFever ? 10 : enteredOverdrive ? 8 : 5) : 0;
+    const gotFocusBonus = !isAssessmentMode && correct && inFocusWindowRef.current;
+    if (gotFocusBonus) {
+      setFocusBonusXp((x) => x + 2);
+    }
+    const estXpPop = isAssessmentMode
+      ? 0
+      : correct
+        ? (enteredFever ? 10 : enteredOverdrive ? 8 : 5) + (gotFocusBonus ? 2 : 0)
+        : 0;
 
     if (correct) {
       let critHit = false;
@@ -540,6 +611,7 @@ export const SessionScreen: React.FC<{
         playFeedbackSound('correct', soundEnabled, nextCombo);
       }
       if (!isAssessmentMode) {
+        const focusTag = gotFocusBonus ? ' · Focus +2' : '';
         const popText = isBossStage
           ? critHit
             ? `CRIT HIT -2 Shields! +${estXpPop} XP`
@@ -548,7 +620,7 @@ export const SessionScreen: React.FC<{
             ? `FEVER 2× (${nextCombo} streak) · +${estXpPop} XP`
             : enteredOverdrive
               ? `Overdrive ${nextCombo}× · +${estXpPop} XP`
-              : `+${estXpPop} XP · ${areaShort} +${estSkillGain}`;
+              : `+${estXpPop} XP${focusTag} · ${areaShort} +${estSkillGain}`;
         const popId = Date.now();
         setFloatingPopup({ id: popId, text: popText, tone: enteredOverdrive || isBossStage ? 'overdrive' : 'emerald' });
         window.setTimeout(() => {
@@ -666,7 +738,13 @@ export const SessionScreen: React.FC<{
       const beatGhost = Boolean(ghostBestTimeMs && elapsedMs < ghostBestTimeMs && accPct >= 80);
       const ghostBonusXp = beatGhost ? 10 : 0;
       const baseXp =
-        15 + correctCount * 5 + speedBonusXp + specialBonusXp + overdriveBonusXp + ghostBonusXp;
+        15 +
+        correctCount * 5 +
+        speedBonusXp +
+        specialBonusXp +
+        overdriveBonusXp +
+        ghostBonusXp +
+        (isAssessmentMode ? 0 : focusBonusXp);
       const xpEarned = doubleXpActive ? baseXp * 2 : baseXp;
       const bossDefeated = isBossStage && bossShieldsLeft === 0;
 
@@ -724,6 +802,8 @@ export const SessionScreen: React.FC<{
     totalHints,
     bestCombo,
     overdriveHits,
+    focusBonusXp,
+    isAssessmentMode,
     isSpecialTask,
     isBossStage,
     bossShieldsLeft,
@@ -1149,72 +1229,80 @@ export const SessionScreen: React.FC<{
                         setAdBusy(false);
                       }
                     }}
-                    className="w-full min-h-[46px] px-4 rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] disabled:opacity-50 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors"
+                    className="w-full min-h-[50px] px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-[#111318] font-extrabold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
-                    <PlayCircle className="w-4 h-4 shrink-0" />
+                    <PlayCircle className="w-5 h-5 shrink-0" />
                     <span>
-                      Watch Ad · Get +{bonusSparks} Sparks &amp; +{bonusXp} {copy.xpLabel}
+                      Watch Ad · 2× Sparks (+{bonusSparks}) &amp; +{bonusXp} {copy.xpLabel}
                     </span>
                   </button>
                 )}
 
                 {doubledRewardsViaAd && (
-                  <div className="px-3.5 py-2 rounded-2xl bg-emerald-500/12 border border-emerald-500/30 text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1.5">
+                  <div className="px-3.5 py-2.5 rounded-2xl bg-teal-500/12 border border-teal-500/30 text-xs font-bold text-teal-700 dark:text-teal-300 flex items-center justify-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>{ui.doubleSparksApplied}</span>
                   </div>
                 )}
 
+                <button
+                  type="button"
+                  onClick={() => onFinish(summary)}
+                  className="kq-btn-primary w-full min-h-[50px] text-sm sm:text-base font-extrabold"
+                >
+                  {copy.collectContinue}
+                </button>
+
                 {canRetryMissed && (
                   <button
+                    type="button"
                     onClick={() => onRetryMissed?.(missedItems, summary)}
-                    className="w-full min-h-[44px] rounded-2xl border-2 border-[#6D3DF5]/35 bg-[#6D3DF5]/8 hover:bg-[#6D3DF5]/15 text-[#6D3DF5] dark:text-violet-300 font-bold text-sm flex items-center justify-center gap-2 transition-colors"
+                    className="kq-btn-secondary w-full min-h-[44px] font-bold text-sm flex items-center justify-center gap-2"
                   >
                     <RotateCcw className="w-4 h-4" /> {ui.retryMissed} ({missedItems.length}{' '}
                     {missedItems.length === 1 ? 'Puzzle' : 'Puzzles'})
                   </button>
                 )}
-                {!isChildSafe && (
+
+                <div className="flex items-center justify-center gap-3 pt-1">
+                  {!isChildSafe && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pct = Math.round(
+                          (summary.correctCount / Math.max(1, summary.outcomes.length)) * 100
+                        );
+                        void triggerUnifiedShare(
+                          {
+                            title: 'KnowIQ Challenge',
+                            text: buildChallengeShareText(language, pct, inviteCode),
+                            url: buildInviteUrl(inviteCode),
+                            inviteCode,
+                            dialogTitle: ui.challengeFriend,
+                            isChildSafe,
+                          },
+                          { key: 'session-challenge' }
+                        );
+                      }}
+                      aria-label={challengeCopied ? ui.linkCopied : ui.challengeFriend}
+                      title={challengeCopied ? ui.linkCopied : ui.challengeFriend}
+                      className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kq-border)] bg-[var(--kq-bg)] hover:bg-[var(--kq-surface-tint)] text-[var(--kq-muted)] hover:text-[var(--kq-text)] flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      {challengeCopied ? (
+                        <CheckCircle2 className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                      ) : (
+                        <Users className="w-4 h-4" />
+                      )}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => {
-                      const pct = Math.round(
-                        (summary.correctCount / Math.max(1, summary.outcomes.length)) * 100
-                      );
-                      void triggerUnifiedShare(
-                        {
-                          title: 'KnowIQ Challenge',
-                          text: buildChallengeShareText(language, pct, inviteCode),
-                          url: buildInviteUrl(inviteCode),
-                          inviteCode,
-                          dialogTitle: ui.challengeFriend,
-                          isChildSafe,
-                        },
-                        { key: 'session-challenge' }
-                      );
-                    }}
-                    className="w-full min-h-[44px] rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    {challengeCopied ? (
-                      <CheckCircle2 className="w-4 h-4" />
-                    ) : (
-                      <Share2 className="w-4 h-4" />
-                    )}
-                    <span>{challengeCopied ? ui.linkCopied : ui.challengeFriend}</span>
-                  </button>
-                )}
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <button
                     onClick={() => setShowShareModal(true)}
-                    className="flex-1 min-h-[46px] rounded-2xl border border-[var(--kq-border)] bg-[var(--kq-bg)] hover:bg-[var(--kq-surface-tint)] text-[var(--kq-text)] font-bold text-sm flex items-center justify-center gap-2"
+                    aria-label={copy.shareReportOnline}
+                    title={copy.shareReportOnline}
+                    className="min-w-[44px] min-h-[44px] rounded-xl border border-[var(--kq-border)] bg-[var(--kq-bg)] hover:bg-[var(--kq-surface-tint)] text-[var(--kq-muted)] hover:text-[var(--kq-text)] flex items-center justify-center transition-colors cursor-pointer"
                   >
-                    <Share2 className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300" /> {copy.shareReportOnline}
-                  </button>
-                  <button
-                    onClick={() => onFinish(summary)}
-                    className="flex-1 min-h-[46px] rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b font-bold text-sm"
-                  >
-                    {copy.collectContinue}
+                    <Share2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -1309,61 +1397,94 @@ export const SessionScreen: React.FC<{
             })}
           </div>
 
-          {!isAssessmentMode && !feedback && (
+          {question && !summary && (
             <button
               type="button"
-              onClick={() => {
-                const next = !isTimerEnabled;
-                setLocalTimedOverride(next);
-                onToggleTimedPractice?.(next);
-              }}
-              className={`min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold tabular-nums shrink-0 transition-colors ${
-                isTimerEnabled
-                  ? 'bg-[var(--kq-accent-soft)] text-[var(--kq-accent-ink)]'
-                  : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
-              }`}
-              title={isTimerEnabled ? 'Switch to calm untimed mode' : 'Turn on pace timer'}
-              aria-label={isTimerEnabled ? 'Turn off timer' : 'Turn on timer'}
-            >
-              <Timer className="w-3 h-3 shrink-0" />
-              <span>{isTimerEnabled ? `${qElapsedSec}s` : 'Calm'}</span>
-            </button>
-          )}
-
-          {onToggleVoiceGuide && (
-            <button
-              type="button"
-              onClick={() => {
-                if (voiceGuideEnabled) stopSpeaking();
-                onToggleVoiceGuide();
-              }}
-              aria-pressed={voiceGuideEnabled}
-              aria-label={voiceGuideEnabled ? 'Turn off auto read aloud' : 'Turn on auto read aloud'}
-              title={voiceGuideEnabled ? 'Auto-Read On' : 'Auto-Read Off'}
-              className={`min-h-[36px] px-2.5 rounded-xl flex items-center gap-1 text-[11px] font-semibold shrink-0 transition-colors cursor-pointer ${
-                voiceGuideEnabled
+              onClick={handleToggleListenQuestion}
+              aria-pressed={isSpeakingQuestion}
+              aria-label={isSpeakingQuestion ? 'Stop reading question' : 'Read question aloud'}
+              title={isSpeakingQuestion ? 'Stop' : 'Read question'}
+              className={`min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                isSpeakingQuestion
                   ? 'bg-[var(--kq-accent)] text-white'
                   : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
               }`}
             >
-              <Volume2 className="w-3.5 h-3.5 shrink-0" />
-              <span>{voiceGuideEnabled ? 'On' : 'Voice'}</span>
+              {isSpeakingQuestion ? (
+                <Square className="w-3.5 h-3.5 fill-current shrink-0" aria-hidden="true" />
+              ) : (
+                <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
             </button>
           )}
 
-          {onToggleSound && (
-            <button
-              onClick={onToggleSound}
-              className="min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)] shrink-0"
-              aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-              title={soundEnabled ? 'Sound On' : 'Sound Off'}
-            >
-              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            </button>
+          {((!isAssessmentMode && !feedback) || onToggleSound) && (
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowHeaderControls((v) => !v)}
+                aria-expanded={showHeaderControls}
+                aria-label="Session controls"
+                title="Controls"
+                className={`min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                  showHeaderControls
+                    ? 'bg-[var(--kq-accent-soft)] text-[var(--kq-accent-ink)]'
+                    : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+                }`}
+              >
+                <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+              </button>
+              {showHeaderControls && (
+                <div className="kq-panel-fade absolute right-0 top-11 z-40 w-44 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] shadow-xl p-2 space-y-1">
+                  {!isAssessmentMode && !feedback && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = !isTimerEnabled;
+                        setLocalTimedOverride(next);
+                        onToggleTimedPractice?.(next);
+                        setShowHeaderControls(false);
+                      }}
+                      className="w-full min-h-[40px] px-3 rounded-xl hover:bg-[var(--kq-surface-tint)] flex items-center justify-between text-xs font-semibold text-[var(--kq-text)] cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Timer className="w-4 h-4 text-[var(--kq-muted)]" />
+                        <span>Timer</span>
+                      </span>
+                      <span className="tabular-nums text-[var(--kq-accent-ink)]">
+                        {isTimerEnabled ? `${qElapsedSec}s` : 'Off'}
+                      </span>
+                    </button>
+                  )}
+                  {onToggleSound && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onToggleSound();
+                        setShowHeaderControls(false);
+                      }}
+                      className="w-full min-h-[40px] px-3 rounded-xl hover:bg-[var(--kq-surface-tint)] flex items-center justify-between text-xs font-semibold text-[var(--kq-text)] cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        {soundEnabled ? (
+                          <Volume2 className="w-4 h-4 text-[var(--kq-muted)]" />
+                        ) : (
+                          <VolumeX className="w-4 h-4 text-[var(--kq-muted)]" />
+                        )}
+                        <span>Sound</span>
+                      </span>
+                      <span className="text-[var(--kq-accent-ink)]">
+                        {soundEnabled ? 'On' : 'Off'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           )}
 
           {doubleXpActive && (
-            <span className="px-2 py-1 rounded-lg bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-[11px] font-bold flex items-center gap-0.5 shrink-0">
+            <span className="px-2 py-1 rounded-lg bg-[#6D3DF5] text-white text-[11px] font-bold flex items-center gap-0.5 shrink-0">
               <Zap className="w-3 h-3 fill-current" /> 2×
             </span>
           )}
@@ -1572,7 +1693,16 @@ export const SessionScreen: React.FC<{
               </div>
             )}
 
-            <div className="space-y-1">
+            <SoftFocusTimerBar
+              questionId={question.id}
+              targetMs={getSoftTimerTargetMs(question.type, question.difficultyLevel)}
+              paused={Boolean(feedback) || showExitConfirm}
+              onTickFocus={(inWin) => {
+                inFocusWindowRef.current = inWin;
+              }}
+            />
+
+            <div className="space-y-1.5">
               {(config.worldTitle || config.unitTitle || isAssessmentMode) && (
                 <p className="text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300 truncate">
                   {isAssessmentMode
@@ -1581,41 +1711,60 @@ export const SessionScreen: React.FC<{
                 </p>
               )}
               <div className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--kq-muted)]">
-                <span className="truncate">
-                  {question.gameName
-                    ? question.gameName
-                    : question.type === 'OBJECT_3D_CHALLENGE'
-                      ? 'Turn & look at the shape'
-                      : question.type === 'BALANCE_SCALE'
-                        ? 'Make both sides equal'
-                        : question.type === 'PATH_TRACE'
-                          ? 'Tap where it lands'
-                          : question.type === 'LOGIC_DEDUCTION'
-                            ? 'Use clues · Mark ✓'
-                            : question.type === 'GROUP_SORT'
-                              ? 'Pick matching tiles'
-                              : question.type === 'MEMORY_GRID'
-                                ? 'Remember the lights'
-                                : question.type === 'ROTATION_CHOICE'
-                                  ? 'Turn the shape in your mind'
-                                  : question.type === 'PATTERN_MATRIX'
-                                    ? 'Find the missing pattern'
-                                    : question.type === 'PAIRS_MATCH'
-                                      ? 'Match the pairs'
-                                      : question.type === 'ORDER_SEQUENCE'
-                                        ? 'Tap in the right order'
-                                        : question.type === 'SYMBOL_SEARCH'
-                                          ? 'Spot the matching symbol'
-                                          : question.type === 'RULE_SWITCH'
-                                            ? 'Follow the new rule'
-                                            : question.type === 'STROOP_SPRINT'
-                                              ? 'Quick tap challenge'
-                                              : question.type === 'SENTENCE_BUILD'
-                                                ? 'Put words in order'
-                                                : question.generatorName === 'world_mind_opener'
-                                                  ? 'Fun thinking twist'
-                                                  : `${question.area.replace('_', ' ')} · ${config.beatLabels[index] ?? 'Practice'}`}
-                </span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <QuestionMotionCue
+                    questionId={question.id}
+                    questionType={question.type}
+                    reducedMotion={reducedMotion}
+                  />
+                  <span className="truncate">
+                    {question.gameName
+                      ? question.gameName
+                      : question.type === 'DOMINO_SEQUENCE'
+                        ? 'Domino pattern'
+                        : question.type === 'NUMBER_MATRIX'
+                          ? 'Number puzzle'
+                          : question.type === 'SYMBOL_ALGEBRA'
+                            ? 'Symbol math'
+                            : question.type === 'CHIMP_TEST'
+                              ? 'Tap 1 to N'
+                              : question.type === 'DIGIT_SPAN'
+                                ? 'Digit recall'
+                                : question.type === 'FEATURE_MATCH'
+                                  ? 'Spot changed tile'
+                                  : question.type === 'CUBE_NET'
+                                    ? 'Fold the cube'
+                                    : question.type === 'OBJECT_3D_CHALLENGE'
+                                      ? 'Turn the shape'
+                                      : question.type === 'BALANCE_SCALE'
+                                        ? 'Balance both sides'
+                                        : question.type === 'PATH_TRACE'
+                                          ? 'Tap where it lands'
+                                          : question.type === 'LOGIC_DEDUCTION'
+                                            ? 'Use clues · Mark ✓'
+                                            : question.type === 'GROUP_SORT'
+                                              ? 'Pick matching tiles'
+                                              : question.type === 'MEMORY_GRID'
+                                                ? 'Remember the lights'
+                                                : question.type === 'ROTATION_CHOICE'
+                                                  ? 'Turn & match'
+                                                  : question.type === 'PATTERN_MATRIX'
+                                                    ? 'Missing tile'
+                                                    : question.type === 'PAIRS_MATCH'
+                                                      ? 'Match pairs'
+                                                      : question.type === 'ORDER_SEQUENCE'
+                                                        ? 'Tap in order'
+                                                        : question.type === 'SYMBOL_SEARCH'
+                                                          ? 'Find matches'
+                                                          : question.type === 'RULE_SWITCH'
+                                                            ? 'Follow new rule'
+                                                            : question.type === 'STROOP_SPRINT'
+                                                              ? 'Quick tap'
+                                                              : question.type === 'SENTENCE_BUILD'
+                                                                ? 'Put in order'
+                                                                : `${question.area.replace('_', ' ')} · ${config.beatLabels[index] ?? 'Practice'}`}
+                  </span>
+                </div>
                 <span className="tabular-nums shrink-0">
                   {!isAssessmentMode && config.beatLabels[index] && config.beatLabels[index] !== question.gameName
                     ? `${config.beatLabels[index]} · `
@@ -1660,20 +1809,6 @@ export const SessionScreen: React.FC<{
                       </p>
                     )}
                   </div>
-                  <SpeakButton
-                    language={language}
-                    label="Listen"
-                    text={
-                      question.options.length > 0 &&
-                      (question.type === 'MULTIPLE_CHOICE' ||
-                        question.type === 'ODD_ONE_OUT' ||
-                        question.type === 'PICTURE_MATCH')
-                        ? `${displayCopy.primaryStem}. Options: ${question.options.join(', ')}`
-                        : displayCopy.primaryStem
-                    }
-                    ariaLabel="Read question aloud"
-                    className="mt-0.5"
-                  />
                 </div>
               );
             })()}
@@ -1764,13 +1899,6 @@ export const SessionScreen: React.FC<{
                     </p>
                   ))}
                 </div>
-                <SpeakButton
-                  language={language}
-                  variant="ghost"
-                  label="Listen"
-                  text={question.hints.slice(0, hintsShown).join('. ')}
-                  ariaLabel="Read hint aloud"
-                />
               </div>
             )}
 
@@ -1793,17 +1921,6 @@ export const SessionScreen: React.FC<{
                     }
                   />
                   <div className="flex items-center gap-2 shrink-0">
-                    <SpeakButton
-                      language={language}
-                      variant="ghost"
-                      label="Listen"
-                      text={
-                        feedback.correct
-                          ? feedback.title
-                          : `${feedback.title}. ${feedback.correctAnswerText}`
-                      }
-                      ariaLabel="Hear feedback aloud"
-                    />
                     {feedback.skillBoostLabel && (
                       <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
                         {feedback.skillBoostLabel}
@@ -1852,13 +1969,6 @@ export const SessionScreen: React.FC<{
                           )}
                         </div>
                       </div>
-                      <SpeakButton
-                        language={language}
-                        variant="ghost"
-                        label="Listen"
-                        text={takeawayCopy.shortTakeaway || feedback.takeaway}
-                        ariaLabel="Read explanation aloud"
-                      />
                     </div>
                   );
                 })()}

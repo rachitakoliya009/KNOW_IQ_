@@ -18,6 +18,12 @@ const PLACEMENT_CREATIVES: Record<
     subtitle: 'Native in-feed card placed below the World Map path for smooth scrolling.',
     cta: 'Learn More',
   },
+  practice_feed: {
+    category: 'Daily Practice',
+    title: 'Sponsored Partner Slot · Practice Hub',
+    subtitle: 'Contextual native card placed cleanly between Daily Modes and Skill Drills.',
+    cta: 'Explore',
+  },
   growth_feed: {
     category: 'Learning Tools',
     title: 'Sponsored Partner Slot · Growth Insights',

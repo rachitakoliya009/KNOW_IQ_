@@ -5,14 +5,14 @@ import {
   BookOpen,
   Check,
   Cloud,
+  Compass,
   Copy,
-  Heart,
   Home,
-  Lightbulb,
   LogIn,
   Menu,
   Moon,
   Sun,
+  TrendingUp,
   Trophy,
   User,
   Users,
@@ -126,6 +126,11 @@ import { build3DMindLabQuestions } from './engine/object3dGenerators';
 import type { SessionCompletionPayload } from './screens/SessionScreen';
 import { QuoAccessoryId, setGlobalQuoAccessory } from './components/QuoMascot';
 import { WorldMapScreen } from './screens/WorldMapScreen';
+import { GrowingUpCelebrationData, GrowingUpOverlay } from './components/GrowingUpOverlay';
+
+const PracticeScreen = lazy(() =>
+  import('./screens/PracticeScreen').then((m) => ({ default: m.PracticeScreen }))
+);
 
 const CloudDuelLobbyModal = lazy(() =>
   import('./components/CloudDuelLobbyModal').then((m) => ({ default: m.CloudDuelLobbyModal }))
@@ -409,13 +414,21 @@ export default function App() {
     milestone: StreakMilestoneSpec;
     freezeGranted: boolean;
   } | null>(null);
+  const [growingUpData, setGrowingUpData] = useState<GrowingUpCelebrationData | null>(null);
+  const [focusNextStageSignal, setFocusNextStageSignal] = useState(0);
+  const postCelebrationQueueRef = useRef<{
+    trophy?: { titles: string[]; bonusSparks: number };
+    notice?: string;
+    milestone?: { milestone: StreakMilestoneSpec; freezeGranted: boolean };
+    pendingInterstitial?: boolean;
+  }>({});
 
   const cloudHydratedUidRef = useRef<string | null>(null);
   const lastSyncedFingerprintRef = useRef<string>('');
   const autoOpenedDailyRef = useRef<boolean>(false);
 
   const activeTab: AppTabId = route.tab;
-  const TAB_ORDER: AppTabId[] = ['home', 'growth', 'friends', 'me'];
+  const TAB_ORDER: AppTabId[] = ['home', 'practice', 'growth', 'friends', 'me'];
   const activeTabIndex = Math.max(0, TAB_ORDER.indexOf(activeTab));
   const prevTabRef = useRef<AppTabId>(activeTab);
   const desktopNavBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -766,7 +779,8 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.textScale = appState.profile.textScale ?? 'standard';
+    root.dataset.textScale =
+      appState.profile.textScale === 'comfortable' ? 'comfortable' : 'standard';
     if (appState.profile.reducedMotion) {
       root.dataset.reducedMotion = 'true';
     } else {
@@ -1257,10 +1271,21 @@ export default function App() {
     const todayKey = getLocalDateKey(new Date());
     const now = Date.now();
     const cloudRoomCode = payload.config.cloudDuelRoomCode;
-    let transitionScheduled = false;
-    let trophyToastScheduled = false;
-    let freezeSavedScheduled = false;
-    let milestoneScheduled = false;
+    const isDailyTwistSession = payload.config.title.startsWith('Daily Twist');
+    const prevSkillScore = computeCalibratedIqTelemetry(
+      appState.areaProgress,
+      appState.streak.completedEpochDays.length
+    ).skillIndex;
+    const prevCompletedCount = appState.streak.completedEpochDays.length;
+    const prevStreakVal = appState.streak.currentStreak;
+    const prevTotalGames = appState.streak.gamesPlayed;
+    let computedNewSkillScore = prevSkillScore;
+    let computedNewStreak = prevStreakVal;
+    let computedNewXp = appState.streak.xp + payload.xpEarned;
+    let computedNextStageLabel = currentChapter.spec.title;
+    let queuedTrophy: { titles: string[]; bonusSparks: number } | undefined;
+    let queuedNotice: string | undefined;
+    let queuedMilestone: { milestone: StreakMilestoneSpec; freezeGranted: boolean } | undefined;
     const celebratedMilestones = loadCelebratedMilestones();
     setAppState((prev) => {
       const nextAreas = { ...prev.areaProgress };
@@ -1369,13 +1394,7 @@ export default function App() {
         } else if (missedDays === 2 && nextFreezes > 0) {
           nextFreezes -= 1;
           nextStreak = prev.streak.currentStreak + 1;
-          if (!freezeSavedScheduled) {
-            freezeSavedScheduled = true;
-            const savedDays = nextStreak;
-            window.setTimeout(() => {
-              setAuthNotice(`Streak Freeze saved your ${savedDays}-day streak!`);
-            }, 220);
-          }
+          queuedNotice = `Streak Freeze saved your ${nextStreak}-day streak!`;
         } else if (missedDays > 1) {
           nextStreak = 1;
         }
@@ -1393,51 +1412,13 @@ export default function App() {
         ? Math.max(prev.gameProgress.doubleXpUntilMs ?? 0, now) + FIFTEEN_MIN_MS
         : prev.gameProgress.doubleXpUntilMs;
 
-      const prevChIdx = Math.max(
-        0,
-        CHAPTERS.findIndex((c) => c.spec.id === prev.gameProgress.currentChapterId)
-      );
-      const prevUnitIdx = prev.gameProgress.currentUnitIndex;
-      const autoId = `auto_${Date.now()}`;
-      if (nextChapterId !== prev.gameProgress.currentChapterId && !transitionScheduled) {
-        transitionScheduled = true;
-        const destCh = CHAPTERS.find((c) => c.spec.id === nextChapterId) ?? CHAPTERS[0];
-        const prevCh = CHAPTERS[prevChIdx] ?? CHAPTERS[0];
-        setTimeout(() => {
-          setActiveTransition({
-            id: autoId,
-            kind: 'CHAPTER_CLOUD_WIPE',
-            fromTitle: prevCh.spec.title,
-            toTitle: destCh.spec.title,
-            planetName: destCh.spec.planetName,
-            toEmoji: destCh.spec.guideEmoji,
-            worldNumber: destCh.spec.number,
-            pathTheme: destCh.spec.pathTheme,
-            direction: destCh.spec.number >= prevCh.spec.number ? 'forward' : 'backward',
-            accentColorHex: destCh.spec.accentColorHex,
-            onCommit: () => {},
-          });
-        }, 80);
-      } else if (nextUnitIndex !== prevUnitIdx && curCh && !transitionScheduled) {
-        transitionScheduled = true;
-        const prevU = curCh.units[prevUnitIdx] ?? curCh.units[0];
-        const destU = curCh.units[nextUnitIndex] ?? curCh.units[0];
-        setTimeout(() => {
-          setActiveTransition({
-            id: autoId,
-            kind: 'UNIT_AVATAR_JUMP',
-            fromUnitLabel: `Unit ${prevU.indexInChapter + 1}: ${prevU.title}`,
-            fromEmoji: prevU.emoji,
-            toUnitLabel: `Unit ${destU.indexInChapter + 1}: ${destU.title}`,
-            toEmoji: destU.emoji,
-            worldNumber: curCh.spec.number,
-            pathTheme: curCh.spec.pathTheme,
-            unitVariant: pickRandomUnitTransition(),
-            accentColorHex: curCh.spec.accentColorHex,
-            onCommit: () => {},
-          });
-        }, 80);
-      }
+      // Resolve next glowing stage label for the Growing-Up card
+      const destChapter = CHAPTERS.find((c) => c.spec.id === nextChapterId) ?? CHAPTERS[0];
+      const destUnit = destChapter.units[nextUnitIndex] ?? destChapter.units[0];
+      const nextTaskObj = destUnit.tasks.find((t) => !nextRecords[t.id]);
+      computedNextStageLabel = nextTaskObj
+        ? nextTaskObj.skin
+        : `${destChapter.spec.title} · Unit ${nextUnitIndex + 1}`;
 
       const nextStreakState = {
         ...prev.streak,
@@ -1463,6 +1444,9 @@ export default function App() {
         dailySpecialCompletedDate: payload.config.isDailySpecial
           ? todayKey
           : prev.streak.dailySpecialCompletedDate,
+        dailyMindOpenerCompletedDate: isDailyTwistSession
+          ? todayKey
+          : prev.streak.dailyMindOpenerCompletedDate,
         dailyPuzzleHistory:
           payload.config.dailyPuzzleNumber !== undefined
             ? {
@@ -1499,6 +1483,13 @@ export default function App() {
         bossesDefeated: (prev.gameProgress.bossesDefeated ?? 0) + (payload.bossDefeated ? 1 : 0),
       };
 
+      computedNewSkillScore = computeCalibratedIqTelemetry(
+        nextAreas,
+        completedDays.length
+      ).skillIndex;
+      computedNewStreak = nextStreak;
+      computedNewXp = nextStreakState.xp;
+
       const prevBadgeSet = new Set(prev.gameProgress.unlockedBadgeIds ?? []);
       const evalTrophies = evaluateTrophies(nextStreakState, nextGameProgress, nextAreas);
       const newlyEarned = evalTrophies.filter((t) => t.unlocked && !prevBadgeSet.has(t.id));
@@ -1509,11 +1500,7 @@ export default function App() {
           ...Array.from(prevBadgeSet),
           ...newlyEarned.map((t) => t.id),
         ];
-        const titles = newlyEarned.map((t) => t.title);
-        if (!trophyToastScheduled) {
-          trophyToastScheduled = true;
-          setTimeout(() => triggerTrophyToast(titles, bonusSparks), 180);
-        }
+        queuedTrophy = { titles: newlyEarned.map((t) => t.title), bonusSparks };
       }
 
       const crossedMilestone = findNewlyCrossedMilestone(
@@ -1529,14 +1516,7 @@ export default function App() {
           freezeGranted = true;
         }
         saveCelebratedMilestone(crossedMilestone.days);
-        if (!milestoneScheduled) {
-          milestoneScheduled = true;
-          const soundOn = prev.profile.soundEnabled !== false;
-          window.setTimeout(() => {
-            setActiveStreakMilestone({ milestone: crossedMilestone, freezeGranted });
-            if (soundOn) playFeedbackSound('celebrate', true);
-          }, 320);
-        }
+        queuedMilestone = { milestone: crossedMilestone, freezeGranted };
       }
 
       return {
@@ -1554,43 +1534,39 @@ export default function App() {
     });
     setActiveSession(null);
 
-    // Trigger frequency-capped post-session interstitial at natural break (never Starter, never Under-13)
     const shouldSkipInterstitial =
       opts?.skipInterstitial || payload.config.mode === 'STARTER' || Boolean(cloudRoomCode);
-    if (!shouldSkipInterstitial) {
-      const latestLedger = loadAdLedger();
-      const canInterstitial = canShowPostSessionInterstitial(
-        {
-          isChildSafe,
-          totalSessionsCompleted: appState.streak.gamesPlayed + 1,
-        },
-        latestLedger
-      );
-      if (canInterstitial) {
-        void (async () => {
-          const outcome = await runNativeOrWebInterstitialAd('post_session', isChildSafe, adConsent);
-          if (outcome === 'shown') {
-            setAdLedger(recordCompletedSessionForAds(true));
-          } else if (outcome === 'fallback_ui') {
-            const cfg = getAdConfig();
-            setActiveAdOverlay({
-              request: {
-                kind: 'interstitial',
-                placement: 'post_session',
-                unitId: cfg.admobInterstitialUnitId,
-                isTestMode: cfg.isTestMode,
-              },
-              resolve: () => {
-                setAdLedger(recordCompletedSessionForAds(true));
-              },
-            });
-          } else {
-            setAdLedger(recordCompletedSessionForAds(false));
-          }
-        })();
-      } else {
+    const totalQFinal = Math.max(1, payload.config.questions.length);
+    const accuracyFinal = Math.round((payload.correctCount / totalQFinal) * 100);
+
+    if (!cloudRoomCode && !opts?.skipInterstitial) {
+      postCelebrationQueueRef.current = {
+        trophy: queuedTrophy,
+        notice: queuedNotice,
+        milestone: queuedMilestone,
+        pendingInterstitial: !shouldSkipInterstitial,
+      };
+      setGrowingUpData({
+        id: `grow_${now}`,
+        xpEarned: payload.xpEarned,
+        newXp: computedNewXp,
+        prevSkillScore,
+        newSkillScore: computedNewSkillScore,
+        streakDays: Math.max(computedNewStreak, prevCompletedCount === 0 ? 1 : prevStreakVal),
+        streakExtended: computedNewStreak > prevStreakVal,
+        accuracyPct: accuracyFinal,
+        nextStageLabel: computedNextStageLabel,
+        isStarterRound: payload.config.mode === 'STARTER',
+      });
+      if (appState.profile.soundEnabled !== false) {
+        playFeedbackSound('celebrate', true);
+      }
+      // Record session count for ad pacing without popping interstitial over the celebration
+      if (shouldSkipInterstitial) {
         setAdLedger(recordCompletedSessionForAds(false));
       }
+    } else if (!shouldSkipInterstitial && prevTotalGames >= 0) {
+      setAdLedger(recordCompletedSessionForAds(false));
     }
 
     // If this session was a Live Cloud Seeded Duel, publish score and reopen live scoreboard
@@ -1840,13 +1816,6 @@ export default function App() {
       worldId: dailyMo.worldId,
       worldTitle: `Daily Mind-Opener`,
     });
-    setAppState((prev) => ({
-      ...prev,
-      streak: {
-        ...prev.streak,
-        dailyMindOpenerCompletedDate: todayKey,
-      },
-    }));
   }, [appState.profile.language]);
 
   // Deep-link /daily -> launch today's Global Daily Puzzle automatically for onboarded users
@@ -2282,6 +2251,26 @@ export default function App() {
       });
     }
     setActiveTab('home');
+    // For new users who didn't complete starter calibration inside onboarding,
+    // jump straight into a crisp 60-second (3-question) Starter Round first.
+    if (!calibration || calibration.outcomes.length === 0) {
+      const { questions, beatLabels } = buildSessionQuestions({
+        count: 3,
+        seed: createFreshSessionSeed(),
+        ageMode: effAge,
+        language: appState.profile.language,
+        areaProgress: appState.areaProgress,
+      });
+      setActiveSession({
+        mode: 'STARTER',
+        title: '60s Starter Round',
+        questions,
+        beatLabels,
+        worldId: currentChapter.spec.id,
+        worldTitle: currentChapter.spec.title,
+        taskTip: 'Three quick puzzles to unlock your first glowing stage!',
+      });
+    }
   };
 
   // Allow public /science, /privacy, /terms info pages even before onboarding completes
@@ -2327,6 +2316,7 @@ export default function App() {
 
   const navItems: { id: AppTabId; label: string; icon: React.ReactNode }[] = [
     { id: 'home', label: copy.navHome, icon: <Home className="w-4 h-4" /> },
+    { id: 'practice', label: 'Practice', icon: <Compass className="w-4 h-4" /> },
     { id: 'growth', label: copy.navGrowth, icon: <Activity className="w-4 h-4" /> },
     { id: 'friends', label: copy.navFriends, icon: <Users className="w-4 h-4" /> },
     { id: 'me', label: copy.navMe, icon: <User className="w-4 h-4" /> },
@@ -2459,19 +2449,26 @@ export default function App() {
               </div>
 
               <div className="grid grid-cols-2 gap-px rounded-xl overflow-hidden bg-[var(--kq-border)] border border-[var(--kq-border)] text-xs">
-                <div className="p-2.5 bg-[var(--kq-surface)]">
-                  <p className="text-sm font-semibold tabular-nums text-[var(--kq-text)]">{appState.streak.xp}</p>
-                  <p className="text-[11px] text-[var(--kq-muted)]">{copy.xpLabel}</p>
-                </div>
-                <div className="p-2.5 bg-[var(--kq-surface)]">
-                  <p className="text-sm font-semibold tabular-nums text-amber-600 dark:text-amber-400">{appState.streak.currentStreak}d</p>
-                  <p className="text-[11px] text-[var(--kq-muted)]">{copy.streakLabel}</p>
-                </div>
-                <div className="p-2.5 bg-[var(--kq-surface)]">
-                  <p className="text-sm font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-                    {unlimitedHeartsActive ? '∞' : appState.resources.heartsRemaining}
+                <div className="p-3 bg-[var(--kq-surface)]">
+                  <p className="text-base font-bold tabular-nums text-[var(--kq-accent-ink)] flex items-center gap-1.5">
+                    <span aria-hidden="true">⚡</span>
+                    <span>{appState.streak.xp.toLocaleString()}</span>
                   </p>
-                  <p className="text-[11px] text-[var(--kq-muted)]">
+                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">{copy.xpLabel}</p>
+                </div>
+                <div className="p-3 bg-[var(--kq-surface)]">
+                  <p className="text-base font-bold tabular-nums text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                    <span aria-hidden="true">🔥</span>
+                    <span>{appState.streak.currentStreak}d</span>
+                  </p>
+                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">{copy.streakLabel}</p>
+                </div>
+                <div className="p-3 bg-[var(--kq-surface)]">
+                  <p className="text-base font-bold tabular-nums text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                    <span aria-hidden="true">❤️</span>
+                    <span>{unlimitedHeartsActive ? '∞' : appState.resources.heartsRemaining}</span>
+                  </p>
+                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">
                     Hearts {unlimitedHeartsActive
                       ? `(${copy.activeLabel})`
                       : appState.resources.heartsRemaining < 5
@@ -2479,17 +2476,39 @@ export default function App() {
                         : 'full'}
                   </p>
                 </div>
-                <div className="p-2.5 bg-[var(--kq-surface)]">
-                  <p className="text-sm font-semibold tabular-nums text-sky-600 dark:text-sky-400">
-                    {unlimitedHintsActive ? '∞' : appState.resources.hintsRemaining}
+                <div className="p-3 bg-[var(--kq-surface)]">
+                  <p className="text-base font-bold tabular-nums text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
+                    <span aria-hidden="true">💡</span>
+                    <span>{unlimitedHintsActive ? '∞' : appState.resources.hintsRemaining}</span>
                   </p>
-                  <p className="text-[11px] text-[var(--kq-muted)]">
+                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">
                     Hints {unlimitedHintsActive
                       ? `(${copy.activeLabel})`
                       : appState.resources.hintsRemaining < 3
                         ? formatCountdown(appState.resources.hintRefillAtMs, nowMs)
                         : 'full'}
                   </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="px-3 py-2 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-2">
+                  <span className="font-medium text-[var(--kq-muted)] flex items-center gap-1.5">
+                    <span aria-hidden="true">✨</span>
+                    <span>Sparks</span>
+                  </span>
+                  <span className="font-bold tabular-nums text-[var(--kq-text)]">
+                    {appState.gameProgress.sparks.toLocaleString()}
+                  </span>
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-2">
+                  <span className="font-medium text-[var(--kq-muted)] flex items-center gap-1.5">
+                    <span aria-hidden="true">🛡️</span>
+                    <span>Freezes</span>
+                  </span>
+                  <span className="font-bold tabular-nums text-[var(--kq-text)]">
+                    {appState.gameProgress.streakFreezes}/2
+                  </span>
                 </div>
               </div>
 
@@ -2678,25 +2697,21 @@ export default function App() {
 
           <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
             <div className="flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm font-semibold tabular-nums">
-              <span className="flex items-center gap-1 text-[var(--kq-accent-ink)]">
-                <Zap className="w-3.5 h-3.5 fill-current shrink-0" />
-                {appState.streak.xp}
-              </span>
-              <span className="flex items-center gap-1 text-[var(--kq-text)]">
+              <span className="flex items-center gap-1 text-[var(--kq-text)]" title="Streak">
                 <StreakFlame
                   days={appState.streak.currentStreak}
                   size={17}
                   lit={appState.streak.todayTasksCompleted > 0 || appState.streak.currentStreak > 0}
                 />
-                {appState.streak.currentStreak}
+                {appState.streak.currentStreak}d
               </span>
-              <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400">
-                <Heart className="w-3.5 h-3.5 fill-current shrink-0" />
-                {unlimitedHeartsActive ? '∞' : appState.resources.heartsRemaining}
+              <span className="flex items-center gap-1 text-[var(--kq-accent-ink)]" title="XP">
+                <Zap className="w-3.5 h-3.5 fill-current shrink-0" />
+                {appState.streak.xp}
               </span>
-              <span className="hidden sm:flex items-center gap-1 text-[var(--kq-muted)]">
-                <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                {unlimitedHintsActive ? '∞' : appState.resources.hintsRemaining}
+              <span className="hidden sm:flex items-center gap-1 text-teal-700 dark:text-teal-300" title="Skill Score">
+                <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+                {iqIndex}
               </span>
             </div>
 
@@ -2796,6 +2811,7 @@ export default function App() {
               rewardedAdsRemaining={rewardedAdsRemaining}
               weakestAreaTitle={weakestAreaSpec.title}
               dailyWorkoutDoneToday={dailyWorkoutDoneToday}
+              focusNextStageSignal={focusNextStageSignal}
               showEveningReminder={showEveningReminder}
               onDismissEveningReminder={() => setEveningReminderDismissed(true)}
               onStartDailyWorkout={launchDailyWorkout}
@@ -2880,6 +2896,48 @@ export default function App() {
             />
           }
         >
+          {activeTab === 'practice' && (
+            <AppErrorBoundary
+              sectionName="Practice Lab"
+              resetKey="practice"
+              onFallbackAction={() => setActiveTab('home')}
+              fallbackActionLabel="Back to Home"
+            >
+              <PracticeScreen
+                language={appState.profile.language}
+                streak={appState.streak}
+                skillIndex={iqIndex}
+                dueReviewCount={dueReviewCount}
+                isChildSafe={isChildSafe}
+                onStartDailySpecial={launchDailySpecial}
+                onStartDailyMindOpener={launchDailyMindOpener}
+                onStartMistakeReview={launchMistakeReview}
+                onStart3DMindLab={launch3DMindLab}
+                onStartAssessment={launchStandardizedAssessment}
+                onStartDailyChallenge={() =>
+                  launchSession({
+                    mode: 'DAILY',
+                    title: 'Daily Speed Blitz',
+                    count: 5,
+                    worldId: currentChapter.spec.id,
+                    worldTitle: currentChapter.spec.title,
+                    taskTip: 'Answer fast & accurately for extra Speed XP!',
+                  })
+                }
+                onDrillArea={(area, title) =>
+                  launchSession({
+                    mode: 'QUICK',
+                    title: `${title} Drill`,
+                    count: 5,
+                    focusArea: area,
+                    worldTitle: currentChapter.spec.title,
+                    taskTip: `Targeted 5-puzzle adaptive drill for ${title}.`,
+                  })
+                }
+              />
+            </AppErrorBoundary>
+          )}
+
           {activeTab === 'growth' && (
             <AppErrorBoundary
               sectionName="Growth Analytics"
@@ -3068,22 +3126,22 @@ export default function App() {
         </div>
       </main>
 
-      {/* Mobile Bottom 4-Tab Bar with safe-area bottom inset, gliding indicator & spring icon pop */}
+      {/* Mobile Bottom 5-Tab Bar with safe-area bottom inset, gliding indicator & spring icon pop */}
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 kq-safe-bottom bg-[var(--kq-surface)]/96 backdrop-blur-sm border-t border-[var(--kq-border)] overflow-hidden"
       >
-        <div className="relative h-[56px] grid grid-cols-4 items-center">
-        {/* Gliding active capsule + top bar sliding smoothly across all 4 slots */}
+        <div className="relative h-[56px] grid grid-cols-5 items-center">
+        {/* Gliding active capsule + top bar sliding smoothly across all 5 slots */}
         <div
           aria-hidden="true"
-          className="kq-tab-glide pointer-events-none absolute inset-y-0 left-0 w-1/4 flex flex-col items-center justify-center"
+          className="kq-tab-glide pointer-events-none absolute inset-y-0 left-0 w-1/5 flex flex-col items-center justify-center"
           style={{
             transform: `translate3d(${activeTabIndex * 100}%, 0, 0)`,
           }}
         >
-          <span className="absolute top-0 inset-x-5 h-[2.5px] rounded-b-full bg-[var(--kq-accent)]" />
-          <span className="w-[74%] h-[42px] rounded-xl bg-[var(--kq-accent-soft)]/75" />
+          <span className="absolute top-0 inset-x-3 h-[2.5px] rounded-b-full bg-[var(--kq-accent)]" />
+          <span className="w-[82%] h-[42px] rounded-xl bg-[var(--kq-accent-soft)]/75" />
         </div>
 
         {navItems.map((item) => {
@@ -3130,7 +3188,64 @@ export default function App() {
         </Suspense>
       )}
 
-      {comebackDaysAway !== null && !activeSession && !activeAdOverlay && !activeStreakMilestone && (
+      {growingUpData && (
+        <GrowingUpOverlay
+          data={growingUpData}
+          onComplete={() => {
+            setGrowingUpData(null);
+            setActiveTab('home');
+            setFocusNextStageSignal((n) => n + 1);
+            const q = postCelebrationQueueRef.current;
+            postCelebrationQueueRef.current = {};
+            if (q.trophy) {
+              triggerTrophyToast(q.trophy.titles, q.trophy.bonusSparks);
+            } else if (q.notice) {
+              setAuthNotice(q.notice);
+            }
+            if (q.milestone) {
+              window.setTimeout(() => {
+                setActiveStreakMilestone(q.milestone!);
+              }, 350);
+            } else if (q.pendingInterstitial) {
+              const latestLedger = loadAdLedger();
+              const canInterstitial = canShowPostSessionInterstitial(
+                {
+                  isChildSafe,
+                  totalSessionsCompleted: appState.streak.gamesPlayed,
+                },
+                latestLedger
+              );
+              if (canInterstitial) {
+                void (async () => {
+                  const outcome = await runNativeOrWebInterstitialAd('post_session', isChildSafe, adConsent);
+                  if (outcome === 'shown') {
+                    setAdLedger(recordCompletedSessionForAds(true));
+                  } else if (outcome === 'fallback_ui') {
+                    const cfg = getAdConfig();
+                    setActiveAdOverlay({
+                      request: {
+                        kind: 'interstitial',
+                        placement: 'post_session',
+                        unitId: cfg.admobInterstitialUnitId,
+                        isTestMode: cfg.isTestMode,
+                      },
+                      resolve: () => {
+                        setAdLedger(recordCompletedSessionForAds(true));
+                      },
+                    });
+                  } else {
+                    setAdLedger(recordCompletedSessionForAds(false));
+                  }
+                })();
+              } else {
+                setAdLedger(recordCompletedSessionForAds(false));
+              }
+            }
+          }}
+        />
+      )}
+
+      {comebackDaysAway !== null && !activeSession && !growingUpData && !activeAdOverlay && !activeStreakMilestone && (
         <Suspense
           fallback={<ModalLoadingShell kind="duel" title="Welcome Back" />}
         >
@@ -3147,7 +3262,7 @@ export default function App() {
         </Suspense>
       )}
 
-      {activeStreakMilestone && !activeSession && !activeAdOverlay && !activeTransition && (
+      {activeStreakMilestone && !activeSession && !growingUpData && !activeAdOverlay && !activeTransition && (
         <Suspense
           fallback={<ModalLoadingShell kind="duel" title="Streak Milestone" />}
         >

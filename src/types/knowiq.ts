@@ -145,7 +145,14 @@ export type QuestionType =
   | 'OBJECT_3D_CHALLENGE'
   | 'RULE_SWITCH'
   | 'STROOP_SPRINT'
-  | 'SENTENCE_BUILD';
+  | 'SENTENCE_BUILD'
+  | 'DOMINO_SEQUENCE'
+  | 'NUMBER_MATRIX'
+  | 'SYMBOL_ALGEBRA'
+  | 'CHIMP_TEST'
+  | 'DIGIT_SPAN'
+  | 'FEATURE_MATCH'
+  | 'CUBE_NET';
 
 export interface MatrixCell {
   shape: 'circle' | 'square' | 'triangle' | 'diamond';
@@ -288,6 +295,61 @@ export type VisualPayload =
       tokens: string[];
       expectedTokens: string[];
       isReverseRecall?: boolean;
+    }
+  | {
+      kind: 'DominoSequence';
+      mode: 'sequence' | 'analogy';
+      tiles: [number, number][];
+      optionTiles: [number, number][];
+      ruleHint: string;
+    }
+  | {
+      kind: 'NumberMatrix';
+      mode: 'grid' | 'pyramid' | 'operator';
+      cells: (number | string | null)[];
+      cols: number;
+      missingIndex: number;
+      equationParts?: { a: number; b: number; result: number; missingOp: '+' | '-' | '×' | '÷' };
+    }
+  | {
+      kind: 'SymbolAlgebra';
+      equations: {
+        tokens: { kind: 'symbol' | 'number' | 'op'; value: string; colorHex?: string }[];
+        result: number | '?';
+      }[];
+      targetSymbol: string;
+      targetColorHex: string;
+    }
+  | {
+      kind: 'ChimpTest';
+      gridCols: number;
+      gridRows: number;
+      /** Grid cell index for 1, 2, ..., count (order matters!) */
+      positions: number[];
+      /** Hide numbers after first tap (classic Human Benchmark) or auto-hide after flashMs */
+      hideMode: 'after_first' | 'after_flash';
+      flashMillis: number;
+    }
+  | {
+      kind: 'DigitSpan';
+      digits: number[];
+      reverse: boolean;
+      stepMillis: number;
+    }
+  | {
+      kind: 'FeatureMatch';
+      mode: 'spot' | 'same_diff';
+      gridSize: number;
+      leftCells: { shape: 'circle' | 'square' | 'triangle' | 'diamond'; colorHex: string; rotated?: boolean }[];
+      rightCells: { shape: 'circle' | 'square' | 'triangle' | 'diamond'; colorHex: string; rotated?: boolean }[];
+      changedIndex: number | null;
+    }
+  | {
+      kind: 'CubeNet';
+      /** 6 face specs indexed: 0=top, 1=front, 2=right, 3=back, 4=left, 5=bottom */
+      faces: { symbol: 'dot' | 'cross' | 'stripe' | 'triangle' | 'ring' | 'star'; colorHex: string }[];
+      /** Each option shows 3 visible isometric faces [top, front, right] referencing face indices 0..5 */
+      cubeOptions: [number, number, number][];
     };
 
 export interface QuestionItem {
@@ -348,6 +410,7 @@ export interface UserProfile {
   age: number;
   country: string;
   email?: string;
+  phone?: string;
   ageMode: AgeModeId;
   language: AppLanguage;
   avatarRecipe: AvatarRecipe;

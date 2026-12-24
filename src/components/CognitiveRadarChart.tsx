@@ -69,9 +69,9 @@ export const CognitiveRadarChart: React.FC<{
     });
   }, [areaProgress]);
 
-  const cx = 140;
-  const cy = 128;
-  const maxR = 82;
+  const cx = 160;
+  const cy = 134;
+  const maxR = 76;
 
   const pointFor = (idx: number, norm: number): [number, number] => {
     const angle = -Math.PI / 2 + (idx * Math.PI * 2) / RADAR_AXES.length;
@@ -91,8 +91,8 @@ export const CognitiveRadarChart: React.FC<{
     <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.618fr)_minmax(0,1fr)] gap-[var(--phi-space-md)] sm:gap-[var(--phi-space-lg)] items-center">
       <div className="flex justify-center">
         <svg
-          viewBox="0 0 280 256"
-          className="w-full max-w-[270px] h-auto select-none"
+          viewBox="0 0 320 268"
+          className="w-full max-w-[300px] h-auto select-none"
           role="img"
           aria-label="6-axis cognitive profile radar chart"
         >

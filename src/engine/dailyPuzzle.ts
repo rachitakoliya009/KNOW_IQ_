@@ -17,9 +17,20 @@ import {
   generateLogicDeduction,
   generateRoverPath,
 } from './interactiveGenerators';
-import { HINDI_ITEMS, WRITTEN_ITEMS, shuffleMcqOptions } from './seedBank';
-import { SeededRng } from './seededRng';
-import { generateWorldMindOpener } from './themePuzzles';
+import {
+  generateChimpTest,
+  generateCubeNet,
+  generateDigitSpan,
+  generateDominoSequence,
+  generateFeatureMatch,
+  generateNumberMatrix,
+  generatePureIqTwist,
+  generateSymbolAlgebra,
+} from './iqGenerators';
+import {
+  fitMcqOptionCount,
+  resolveTargetMcqOptionCount,
+} from './seedBank';
 
 // Fixed global epoch so Daily KnowIQ #N matches for every user on the same calendar date
 const DAILY_EPOCH_UTC_MS = Date.UTC(2026, 0, 1);
@@ -59,54 +70,50 @@ export function buildGlobalDailyPuzzle(
 } {
   const puzzleNumber = getDailyPuzzleNumber(dateKey);
   const baseSeed = dateKeyToSeed(dateKey);
-  const rng = new SeededRng(baseSeed);
 
-  // 5 balanced daily puzzles rotating classic + tactile mechanics deterministically by puzzleNumber
-  const q1 = generateMatrix(baseSeed + 11, 2 + (puzzleNumber % 2), language);
+  // 5 pure culture-fair visual/math/memory IQ puzzles rotating unpredictably by calendar date
+  const q1 =
+    puzzleNumber % 2 === 0
+      ? generateMatrix(baseSeed + 11, 2 + (puzzleNumber % 2), language)
+      : generateDominoSequence(baseSeed + 11, 2 + (puzzleNumber % 2), language);
   const q2 =
     puzzleNumber % 3 === 0
-      ? generateBalanceScale(baseSeed + 29, 2 + (puzzleNumber % 3), language)
+      ? generateSymbolAlgebra(baseSeed + 29, 2 + (puzzleNumber % 3), language)
       : puzzleNumber % 3 === 1
-        ? generateNumberSeries(baseSeed + 29, 2 + (puzzleNumber % 3), undefined, language)
-        : generateArithmeticChallenge(baseSeed + 29, 2 + (puzzleNumber % 3), language);
+        ? generateNumberMatrix(baseSeed + 29, 2 + (puzzleNumber % 3), language)
+        : generateBalanceScale(baseSeed + 29, 2 + (puzzleNumber % 3), language);
   const q3 =
-    puzzleNumber % 2 === 0
-      ? generateRoverPath(baseSeed + 47, 2 + (puzzleNumber % 2), language)
-      : generateRotation(baseSeed + 47, 2 + (puzzleNumber % 2), language);
+    puzzleNumber % 3 === 0
+      ? generateCubeNet(baseSeed + 47, 2 + (puzzleNumber % 2), language)
+      : puzzleNumber % 3 === 1
+        ? generateRoverPath(baseSeed + 47, 2 + (puzzleNumber % 2), language)
+        : generateRotation(baseSeed + 47, 2 + (puzzleNumber % 2), language);
   const q4 =
+    puzzleNumber % 3 === 0
+      ? generateChimpTest(baseSeed + 61, 1 + (puzzleNumber % 3), language)
+      : puzzleNumber % 3 === 1
+        ? generateDigitSpan(baseSeed + 61, 1 + (puzzleNumber % 3), language)
+        : generateMemoryGrid(baseSeed + 61, 1 + (puzzleNumber % 2), language);
+  const q5 =
     puzzleNumber % 2 === 0
-      ? generateMemoryGrid(baseSeed + 61, 1 + (puzzleNumber % 2), language)
-      : generateLogicDeduction(baseSeed + 61, 2 + (puzzleNumber % 3), language);
-
-  let q5: QuestionItem;
-  if (puzzleNumber % 2 === 0 && language !== 'hi') {
-    q5 = generateCategorySort(baseSeed + 83, 2 + (puzzleNumber % 2), undefined, language);
-  } else {
-    const reasoningPool =
-      language === 'hi'
-        ? [...HINDI_ITEMS, ...WRITTEN_ITEMS.filter((w) => w.area === 'logic' || w.area === 'verbal')]
-        : WRITTEN_ITEMS.filter(
-            (w) =>
-              w.area === 'logic' ||
-              w.area === 'verbal' ||
-              w.area === 'creativity' ||
-              w.area === 'crystallized'
-          );
-    const pickedReasoning = rng.pick(reasoningPool);
-    q5 = shuffleMcqOptions(pickedReasoning, baseSeed + 83);
-  }
+      ? generateFeatureMatch(baseSeed + 83, 2 + (puzzleNumber % 3), language)
+      : generateNumberMatrix(baseSeed + 83, 2 + (puzzleNumber % 3), language, 'pyramid');
 
   const questions: QuestionItem[] = [q1, q2, q3, q4, q5].map((item, idx) => ({
-    ...item,
+    ...fitMcqOptionCount(
+      item,
+      resolveTargetMcqOptionCount({ difficultyLevel: item.difficultyLevel }),
+      baseSeed + 131 + idx
+    ),
     id: `daily_${dateKey}_${idx}`,
   }));
 
   const beatLabels = [
-    'Pattern',
-    puzzleNumber % 3 === 0 ? 'Balance' : 'Numbers',
-    puzzleNumber % 2 === 0 ? 'Rover' : 'Spatial',
-    puzzleNumber % 2 === 0 ? 'Memory' : 'Deduce',
-    puzzleNumber % 2 === 0 && language !== 'hi' ? 'Connect' : 'Logic',
+    puzzleNumber % 2 === 0 ? 'Matrix' : 'Domino',
+    puzzleNumber % 3 === 0 ? 'Algebra' : puzzleNumber % 3 === 1 ? 'Num Grid' : 'Balance',
+    puzzleNumber % 3 === 0 ? 'Cube Fold' : puzzleNumber % 3 === 1 ? 'Path' : 'Rotate',
+    puzzleNumber % 3 === 0 ? 'Chimp' : puzzleNumber % 3 === 1 ? 'Digits' : 'Memory',
+    puzzleNumber % 2 === 0 ? 'Match' : 'Pyramid',
   ];
 
   return {
@@ -172,7 +179,12 @@ export function buildDailyMindOpener(
   const puzzleNumber = getDailyPuzzleNumber(dateKey);
   const baseSeed = dateKeyToSeed(dateKey);
   const worldId = DAILY_WORLD_IDS[(puzzleNumber - 1) % DAILY_WORLD_IDS.length];
-  const raw = generateWorldMindOpener(baseSeed + 313, 1 + (puzzleNumber % 3), language, worldId);
+  const raw = generatePureIqTwist(
+    baseSeed + 313,
+    1 + (puzzleNumber % 3),
+    language,
+    resolveTargetMcqOptionCount({ difficultyLevel: 1 + (puzzleNumber % 3) })
+  );
   return {
     puzzleNumber,
     dateKey,
