@@ -152,7 +152,18 @@ export type QuestionType =
   | 'CHIMP_TEST'
   | 'DIGIT_SPAN'
   | 'FEATURE_MATCH'
-  | 'CUBE_NET';
+  | 'CUBE_NET'
+  | 'PAPER_FOLD'
+  | 'GEAR_TRAIN'
+  | 'SWITCH_CODE'
+  | 'CORSI_SPAN'
+  | 'SPATIAL_ADDITION'
+  | 'FLANKER_ARROWS'
+  | 'GO_NOGO'
+  | 'TOWER_OF_LONDON'
+  | 'TRAIL_MAKING'
+  | 'VISUAL_NBACK'
+  | 'WATER_LEVEL';
 
 export interface MatrixCell {
   shape: 'circle' | 'square' | 'triangle' | 'diamond';
@@ -350,6 +361,106 @@ export type VisualPayload =
       faces: { symbol: 'dot' | 'cross' | 'stripe' | 'triangle' | 'ring' | 'star'; colorHex: string }[];
       /** Each option shows 3 visible isometric faces [top, front, right] referencing face indices 0..5 */
       cubeOptions: [number, number, number][];
+    }
+  | {
+      kind: 'PaperFold';
+      /** Folding steps shown visually from square sheet (e.g. ['right_half', 'bottom_half']) */
+      folds: ('right_half' | 'left_half' | 'bottom_half' | 'top_half')[];
+      /** Punched hole coordinate(s) on the final folded 4x4 grid */
+      foldedPunches: [number, number][];
+      /** Unfolded 4x4 hole index options (0..15) */
+      optionHoleSets: number[][];
+    }
+  | {
+      kind: 'GearTrain';
+      gears: {
+        teeth: number;
+        color: 'brass' | 'copper' | 'steel' | 'teal' | 'cobalt';
+        direction: 'cw' | 'ccw';
+      }[];
+      driverDir: 'cw' | 'ccw';
+      /** 'direction' asks CW vs CCW of last gear; 'ratio' asks turns of last gear per 1 driver turn */
+      mode: 'direction' | 'ratio';
+    }
+  | {
+      kind: 'SwitchCode';
+      /** 4 distinct shape/color tokens in input order (indexed 1..4 for user codes) */
+      inputTokens: { shape: 'circle' | 'square' | 'triangle' | 'diamond'; colorHex: string; label: string }[];
+      /** Output row indices referencing inputTokens[i] */
+      outputOrder: number[];
+      /** Each option is a 4-digit permutation string like '3142' */
+      codeOptions: string[];
+    }
+  | {
+      kind: 'CorsiSpan';
+      gridSize: number;
+      /** Sequence of cell indices that light up one-by-one */
+      sequence: number[];
+      reverse: boolean;
+      stepMillis: number;
+    }
+  | {
+      kind: 'SpatialAddition';
+      gridSize: number;
+      /** Colored dot positions for Grid A and Grid B ('blue' or 'amber') */
+      gridA: { index: number; color: 'blue' | 'amber' }[];
+      gridB: { index: number; color: 'blue' | 'amber' }[];
+      /** Expected surviving cell indices after rule: same-color overlap cancels! */
+      expectedIndices: number[];
+      /** 0=cancel same, keep all others (WAIS-5 style XOR/merge) */
+      rule: 'cancel_same';
+    }
+  | {
+      kind: 'FlankerArrows';
+      /** 5 directions; user taps direction of the CENTER arrow */
+      arrows: ('left' | 'right' | 'up' | 'down')[];
+      centerDir: 'left' | 'right' | 'up' | 'down';
+      congruent: boolean;
+    }
+  | {
+      kind: 'GoNoGo';
+      /** Sequence of tokens flashing briskly; user taps ONLY on go=true tokens */
+      trials: {
+        shape: 'circle' | 'square' | 'triangle' | 'diamond';
+        colorHex: string;
+        isGo: boolean;
+        label: string;
+      }[];
+      stepMillis: number;
+    }
+  | {
+      kind: 'TowerOfLondon';
+      /** Peg capacities: peg 0 holds 3, peg 1 holds 2, peg 2 holds 1 */
+      capacities: [number, number, number];
+      /** Bottom-to-top ball colors on each peg */
+      startPegs: string[][];
+      goalPegs: string[][];
+      /** Exact shortest-path optimal move count (BFS verified!) */
+      minMoves: number;
+    }
+  | {
+      kind: 'TrailMaking';
+      /** Positioned nodes on 0..100 x 0..100 canvas */
+      nodes: { id: string; label: string; x: number; y: number }[];
+      /** Expected tap order e.g. ['1','A','2','B','3','C'] */
+      expectedOrder: string[];
+    }
+  | {
+      kind: 'VisualNBack';
+      gridSize: number;
+      nBack: 1 | 2;
+      /** Sequence of tile indices flashed one-by-one; final frame is tested against final - nBack */
+      frames: number[];
+      isMatch: boolean;
+      stepMillis: number;
+    }
+  | {
+      kind: 'WaterLevel';
+      /** Container tilt angle in degrees (positive = tilted right/clockwise) */
+      tiltDeg: number;
+      /** Candidate liquid surface angles in degrees relative to container */
+      optionAnglesDeg: number[];
+      fillPct: number;
     };
 
 export interface QuestionItem {

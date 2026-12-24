@@ -56,6 +56,21 @@ import {
   generatePureIqTwist,
   generateSymbolAlgebra,
 } from './iqGenerators';
+import {
+  ExtraIqKind,
+  generateCorsiSpan,
+  generateExtraIqPuzzleByKind,
+  generateFlankerArrows,
+  generateGearTrain,
+  generateGoNoGo,
+  generatePaperFold,
+  generateSpatialAddition,
+  generateSwitchCode,
+  generateTowerOfLondon,
+  generateTrailMaking,
+  generateVisualNBack,
+  generateWaterLevel,
+} from './iqExtraGenerators';
 
 const EXPLORER_PLUS: AgeModeId[] = ['explorer', 'teen', 'adult', 'classic', 'comfort'];
 const KIDS_MODES: AgeModeId[] = ['tiny', 'little'];
@@ -549,6 +564,17 @@ function generateVariantForReviewEntry(
   if (vg.startsWith('vg_digitspan_')) return generateDigitSpan(seed, targetLvl, language);
   if (vg.startsWith('vg_fmatch_')) return generateFeatureMatch(seed, targetLvl, language);
   if (vg.startsWith('vg_cubenet_')) return generateCubeNet(seed, targetLvl, language);
+  if (vg.startsWith('vg_paperfold_')) return generatePaperFold(seed, targetLvl, language);
+  if (vg.startsWith('vg_gears_')) return generateGearTrain(seed, targetLvl, language);
+  if (vg.startsWith('vg_switch_')) return generateSwitchCode(seed, targetLvl, language);
+  if (vg.startsWith('vg_corsi_')) return generateCorsiSpan(seed, targetLvl, language);
+  if (vg.startsWith('vg_spadd_')) return generateSpatialAddition(seed, targetLvl, language);
+  if (vg.startsWith('vg_flanker_')) return generateFlankerArrows(seed, targetLvl, language);
+  if (vg.startsWith('vg_gonogo_')) return generateGoNoGo(seed, targetLvl, language);
+  if (vg.startsWith('vg_tol_')) return generateTowerOfLondon(seed, targetLvl, language);
+  if (vg.startsWith('vg_trail_')) return generateTrailMaking(seed, targetLvl, language);
+  if (vg.startsWith('vg_nback_')) return generateVisualNBack(seed, targetLvl, language);
+  if (vg.startsWith('vg_water_')) return generateWaterLevel(seed, targetLvl, language);
 
   const exactWritten = writtenPool.find((w) => w.variantGroup === vg);
   if (exactWritten) return shuffleMcqOptions(exactWritten, seed);
@@ -781,35 +807,36 @@ export function buildSessionQuestions(params: {
     | 'chimp'
     | 'digit_span'
     | 'feature_match'
-    | 'cube_net';
+    | 'cube_net'
+    | ExtraIqKind;
 
   // World-tailored pure visual/math/memory IQ signature decks (zero wordy trivia!)
   const worldSignatureKinds: InteractiveKind[] = (() => {
     switch (worldId) {
       case 'C01':
-        return ['domino', 'number_matrix', 'cube_net', 'logic_grid'];
+        return ['domino', 'gear_train', 'paper_fold', 'cube_net'];
       case 'C02':
-        return ['feature_match', 'matrix', 'symbol_algebra', 'rule_switch'];
+        return ['feature_match', 'switch_code', 'spatial_addition', 'matrix'];
       case 'C03':
-        return ['domino', 'symbol_algebra', 'chimp', 'number_matrix'];
+        return ['domino', 'symbol_algebra', 'tower_of_london', 'number_matrix'];
       case 'C04':
-        return ['symbol_algebra', 'number_matrix', 'balance', 'domino'];
+        return ['symbol_algebra', 'gear_train', 'water_level', 'balance'];
       case 'C05':
-        return ['matrix', 'domino', 'cube_net', 'number_matrix'];
+        return ['matrix', 'paper_fold', 'switch_code', 'domino'];
       case 'C06':
-        return ['cube_net', 'rotation', 'feature_match', 'path'];
+        return ['cube_net', 'paper_fold', 'water_level', 'rotation'];
       case 'C07':
-        return ['chimp', 'digit_span', 'memory_grid', 'sequence'];
+        return ['corsi_span', 'chimp', 'digit_span', 'visual_nback'];
       case 'C08':
-        return ['feature_match', 'stroop_sprint', 'symbol_search', 'chimp'];
+        return ['flanker_arrows', 'go_nogo', 'feature_match', 'stroop_sprint'];
       case 'C09':
-        return ['memory_grid', 'chimp', 'digit_span', 'matrix'];
+        return ['spatial_addition', 'corsi_span', 'memory_grid', 'visual_nback'];
       case 'C10':
-        return ['cube_net', 'path', 'number_matrix', 'symbol_algebra'];
+        return ['tower_of_london', 'trail_making', 'gear_train', 'path'];
       case 'C11':
-        return ['chimp', 'digit_span', 'memory_grid', 'domino'];
+        return ['corsi_span', 'digit_span', 'chimp', 'memory_grid'];
       case 'C12':
-        return ['cube_net', 'feature_match', 'rule_switch', 'symbol_algebra'];
+        return ['trail_making', 'switch_code', 'tower_of_london', 'rule_switch'];
       default:
         return [];
     }
@@ -817,6 +844,17 @@ export function buildSessionQuestions(params: {
 
   // Emphasize pure Mensa/WAIS/Creyos-style visual, math, spatial & memory puzzles
   const allKinds: InteractiveKind[] = [
+    'paper_fold',
+    'gear_train',
+    'switch_code',
+    'corsi_span',
+    'spatial_addition',
+    'flanker_arrows',
+    'go_nogo',
+    'tower_of_london',
+    'trail_making',
+    'visual_nback',
+    'water_level',
     'domino',
     'number_matrix',
     'symbol_algebra',
@@ -864,11 +902,44 @@ export function buildSessionQuestions(params: {
         digit_span: ['digit_span'],
         feature_match: ['feature_match'],
         cube_net: ['cube_net'],
+        paper_fold: ['paper_fold'],
+        gear_train: ['gear_train'],
+        switch_code: ['switch_code'],
+        corsi_span: ['corsi_span'],
+        spatial_addition: ['spatial_addition'],
+        flanker_arrows: ['flanker_arrows'],
+        go_nogo: ['go_nogo'],
+        tower_of_london: ['tower_of_london'],
+        trail_making: ['trail_making'],
+        visual_nback: ['visual_nback'],
+        water_level: ['water_level'],
       };
       const match = mindWorld.games.find((g) => engineMap[kind].includes(g.engine));
       if (match) return match.name;
     }
     switch (kind) {
+      case 'paper_fold':
+        return 'Paper Fold';
+      case 'gear_train':
+        return 'Gear Train';
+      case 'switch_code':
+        return 'Switch Code';
+      case 'corsi_span':
+        return 'Light Pad Span';
+      case 'spatial_addition':
+        return 'Overlap Merge';
+      case 'flanker_arrows':
+        return 'Flanker Focus';
+      case 'go_nogo':
+        return 'Go / No-Go';
+      case 'tower_of_london':
+        return 'Stack Planner';
+      case 'trail_making':
+        return 'Trail Switch';
+      case 'visual_nback':
+        return 'N-Back Pulse';
+      case 'water_level':
+        return 'Water Level';
       case 'domino':
         return 'Domino Pattern';
       case 'number_matrix':
@@ -919,6 +990,18 @@ export function buildSessionQuestions(params: {
     const gName = gameNameForKind(kind, activeArea);
     const targetOpts = resolveTargetMcqOptionCount({ difficultyLevel: lvl, ageMode, taskType });
     switch (kind) {
+      case 'paper_fold':
+      case 'gear_train':
+      case 'switch_code':
+      case 'corsi_span':
+      case 'spatial_addition':
+      case 'flanker_arrows':
+      case 'go_nogo':
+      case 'tower_of_london':
+      case 'trail_making':
+      case 'visual_nback':
+      case 'water_level':
+        return { ...generateExtraIqPuzzleByKind(kind, itemSeed, lvl, language, targetOpts), gameName: gName };
       case 'domino':
       case 'number_matrix':
       case 'symbol_algebra':
@@ -958,34 +1041,50 @@ export function buildSessionQuestions(params: {
   // Map focusArea to its signature pure IQ puzzle so unit focus shines through
   const focusPreferredKind = (area?: CognitiveAreaId): InteractiveKind | null => {
     switch (area) {
-      case 'quantitative':
-        return rng.nextIntBound(2) === 0 ? 'symbol_algebra' : 'number_matrix';
-      case 'visual_spatial':
-        return rng.nextIntBound(2) === 0 ? 'cube_net' : 'rotation';
-      case 'logic':
-        return rng.nextIntBound(2) === 0 ? 'domino' : 'logic_grid';
-      case 'creativity':
-        return rng.nextIntBound(2) === 0 ? 'cube_net' : 'rule_switch';
+      case 'quantitative': {
+        const pick = rng.nextIntBound(3);
+        return pick === 0 ? 'symbol_algebra' : pick === 1 ? 'number_matrix' : 'gear_train';
+      }
+      case 'visual_spatial': {
+        const pick = rng.nextIntBound(4);
+        return pick === 0 ? 'paper_fold' : pick === 1 ? 'cube_net' : pick === 2 ? 'water_level' : 'rotation';
+      }
+      case 'logic': {
+        const pick = rng.nextIntBound(3);
+        return pick === 0 ? 'switch_code' : pick === 1 ? 'tower_of_london' : 'domino';
+      }
+      case 'creativity': {
+        const pick = rng.nextIntBound(3);
+        return pick === 0 ? 'trail_making' : pick === 1 ? 'cube_net' : 'rule_switch';
+      }
       case 'verbal':
-        return 'feature_match';
+        return rng.nextIntBound(2) === 0 ? 'feature_match' : 'switch_code';
       case 'crystallized':
-        return 'number_matrix';
+        return rng.nextIntBound(2) === 0 ? 'water_level' : 'number_matrix';
       case 'long_term':
-        return 'digit_span';
-      case 'fluid':
-        return rng.nextIntBound(2) === 0 ? 'matrix' : 'domino';
-      case 'short_term':
-        return rng.nextIntBound(2) === 0 ? 'chimp' : 'memory_grid';
-      case 'working_memory':
-        return rng.nextIntBound(2) === 0 ? 'digit_span' : 'chimp';
-      case 'processing_speed':
-        return rng.nextIntBound(2) === 0 ? 'feature_match' : 'stroop_sprint';
+        return rng.nextIntBound(2) === 0 ? 'corsi_span' : 'digit_span';
+      case 'fluid': {
+        const pick = rng.nextIntBound(3);
+        return pick === 0 ? 'matrix' : pick === 1 ? 'paper_fold' : 'gear_train';
+      }
+      case 'short_term': {
+        const pick = rng.nextIntBound(3);
+        return pick === 0 ? 'corsi_span' : pick === 1 ? 'chimp' : 'memory_grid';
+      }
+      case 'working_memory': {
+        const pick = rng.nextIntBound(3);
+        return pick === 0 ? 'spatial_addition' : pick === 1 ? 'visual_nback' : 'digit_span';
+      }
+      case 'processing_speed': {
+        const pick = rng.nextIntBound(3);
+        return pick === 0 ? 'flanker_arrows' : pick === 1 ? 'go_nogo' : 'feature_match';
+      }
       default:
         return null;
     }
   };
 
-  // Include at least 1 Memory Grid / Chimp Test / Digit Span in ~82% of tasks (unpredictable, not rigidly every single one)
+  // Include at least 1 Memory Grid / Chimp Test / Digit Span / Corsi / Spatial Addition in ~82% of tasks
   const shouldInjectMemorySlot = count >= 4 && rng.nextIntBound(100) < 82;
   const memoryBonusSlot = shouldInjectMemorySlot
     ? rng.pick(
@@ -994,7 +1093,13 @@ export function buildSessionQuestions(params: {
         )
       )
     : -1;
-  const memoryKindChoices: InteractiveKind[] = ['memory_grid', 'chimp', 'digit_span'];
+  const memoryKindChoices: InteractiveKind[] = [
+    'memory_grid',
+    'chimp',
+    'digit_span',
+    'corsi_span',
+    'spatial_addition',
+  ];
 
   let prevType: QuestionType | null = null;
 
@@ -1240,27 +1345,41 @@ export function buildDailyWorkoutQuestions(params: {
   });
 
   // 4) Speed Sprint
-  const speedItem = generateStroopSprintQuestion(
-    baseLvl,
-    seed + 311 + rng.nextIntBound(500),
-    'processing_speed',
-    'Focus Sprint',
-    rng.nextIntBound(2) === 0 ? 'color_conflict' : 'number_duel'
-  );
+  const speedItem =
+    rng.nextIntBound(2) === 0
+      ? generateFlankerArrows(seed + 311 + rng.nextIntBound(500), baseLvl, language)
+      : generateStroopSprintQuestion(
+          baseLvl,
+          seed + 311 + rng.nextIntBound(500),
+          'processing_speed',
+          'Focus Sprint',
+          rng.nextIntBound(2) === 0 ? 'color_conflict' : 'number_duel'
+        );
 
   // 5) Spatial Challenge
+  const spatialPick = rng.nextIntBound(4);
   const spatialItem =
-    rng.nextIntBound(2) === 0
-      ? generateThemedPathTrace(seed + 521, baseLvl, language, worldId, 'Route Planner')
-      : generateRotation(seed + 521, baseLvl, language);
+    spatialPick === 0
+      ? generatePaperFold(seed + 521, baseLvl, language)
+      : spatialPick === 1
+        ? generateWaterLevel(seed + 521, baseLvl, language)
+        : spatialPick === 2
+          ? generateGearTrain(seed + 521, baseLvl, language)
+          : generateRotation(seed + 521, baseLvl, language);
 
-  // 6) Cognitive Flexibility Finale
-  const finaleItem = generateRuleSwitchQuestion(
-    Math.min(5, baseLvl + 1),
-    seed + 809 + rng.nextIntBound(500),
-    'creativity',
-    'Rule Shift Finale'
-  );
+  // 6) Planning / Flexibility Finale
+  const finalePick = rng.nextIntBound(3);
+  const finaleItem =
+    finalePick === 0
+      ? generateTowerOfLondon(seed + 809 + rng.nextIntBound(500), Math.min(5, baseLvl + 1), language)
+      : finalePick === 1
+        ? generateTrailMaking(seed + 809 + rng.nextIntBound(500), Math.min(5, baseLvl + 1), language)
+        : generateRuleSwitchQuestion(
+            Math.min(5, baseLvl + 1),
+            seed + 809 + rng.nextIntBound(500),
+            'creativity',
+            'Rule Shift Finale'
+          );
 
   const rawQuestions: QuestionItem[] = [
     ...core.questions,

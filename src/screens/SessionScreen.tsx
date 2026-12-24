@@ -109,6 +109,12 @@ const EMPTY_ANSWER: QuestionAnswerState = {
   chimpOrder: [],
   digitInput: '',
   selectedTileIndex: null,
+  corsiOrder: [],
+  spatialSelection: [],
+  goNoGoScore: '',
+  tolPegsKey: '',
+  tolMoves: 0,
+  trailOrder: [],
 };
 
 export const SessionScreen: React.FC<{
@@ -415,6 +421,21 @@ export const SessionScreen: React.FC<{
         ? answer.selectedTileIndex !== null
         : answer.selectedMcqIndex !== null;
     }
+    if (question.type === 'CORSI_SPAN' && question.visualPayload?.kind === 'CorsiSpan') {
+      return answer.corsiOrder.length === question.visualPayload.sequence.length;
+    }
+    if (question.type === 'SPATIAL_ADDITION' && question.visualPayload?.kind === 'SpatialAddition') {
+      return answer.spatialSelection.length > 0;
+    }
+    if (question.type === 'GO_NOGO' && question.visualPayload?.kind === 'GoNoGo') {
+      return answer.goNoGoScore.length > 0;
+    }
+    if (question.type === 'TOWER_OF_LONDON' && question.visualPayload?.kind === 'TowerOfLondon') {
+      return answer.tolMoves > 0;
+    }
+    if (question.type === 'TRAIL_MAKING' && question.visualPayload?.kind === 'TrailMaking') {
+      return answer.trailOrder.length === question.visualPayload.expectedOrder.length;
+    }
     return answer.selectedMcqIndex !== null;
   })();
 
@@ -545,6 +566,36 @@ export const SessionScreen: React.FC<{
         userAnswerText = answer.selectedMcqIndex === 0 ? 'Same' : 'Different';
         correctAnswerText = expectedIdx === 0 ? 'Same' : 'Different';
       }
+    } else if (question.type === 'CORSI_SPAN' && payload?.kind === 'CorsiSpan') {
+      const expected = payload.reverse ? [...payload.sequence].reverse() : payload.sequence;
+      correct =
+        answer.corsiOrder.length === expected.length &&
+        expected.every((idxVal, i) => answer.corsiOrder[i] === idxVal);
+      userAnswerText = answer.corsiOrder.map((p) => `#${p + 1}`).join(' → ');
+      correctAnswerText = expected.map((p) => `#${p + 1}`).join(' → ');
+    } else if (question.type === 'SPATIAL_ADDITION' && payload?.kind === 'SpatialAddition') {
+      const sortedUser = [...answer.spatialSelection].sort((a, b) => a - b).join(',');
+      const sortedExpected = [...payload.expectedIndices].sort((a, b) => a - b).join(',');
+      correct = sortedUser === sortedExpected;
+      userAnswerText = answer.spatialSelection.map((p) => `#${p + 1}`).join(', ') || 'none';
+      correctAnswerText = payload.expectedIndices.map((p) => `#${p + 1}`).join(', ');
+    } else if (question.type === 'GO_NOGO' && payload?.kind === 'GoNoGo') {
+      const [hitsStr, faStr] = answer.goNoGoScore.split('/');
+      const hits = Number(hitsStr ?? 0);
+      const falseAlarms = Number(faStr ?? 0);
+      const goCount = payload.trials.filter((t) => t.isGo).length;
+      correct = falseAlarms === 0 && hits >= Math.max(1, goCount - 1);
+      userAnswerText = `${hits}/${goCount} hits · ${falseAlarms} false`;
+      correctAnswerText = `${goCount}/${goCount} green · 0 red`;
+    } else if (question.type === 'TOWER_OF_LONDON' && payload?.kind === 'TowerOfLondon') {
+      const goalKey = payload.goalPegs.map((p) => p.join('')).join('|');
+      correct = answer.tolPegsKey === goalKey;
+      userAnswerText = `${answer.tolMoves} moves`;
+      correctAnswerText = `Goal matched (${payload.minMoves} best)`;
+    } else if (question.type === 'TRAIL_MAKING' && payload?.kind === 'TrailMaking') {
+      correct = answer.trailOrder.join(',') === payload.expectedOrder.join(',');
+      userAnswerText = answer.trailOrder.join(' → ');
+      correctAnswerText = payload.expectedOrder.join(' → ');
     } else {
       correct = answer.selectedMcqIndex === question.correctIndex;
       userAnswerText =
@@ -1734,8 +1785,30 @@ export const SessionScreen: React.FC<{
                                   ? 'Spot changed tile'
                                   : question.type === 'CUBE_NET'
                                     ? 'Fold the cube'
-                                    : question.type === 'OBJECT_3D_CHALLENGE'
-                                      ? 'Turn the shape'
+                                    : question.type === 'PAPER_FOLD'
+                                      ? 'Paper fold punch'
+                                      : question.type === 'GEAR_TRAIN'
+                                        ? 'Gear spin logic'
+                                        : question.type === 'SWITCH_CODE'
+                                          ? 'Trace switch code'
+                                          : question.type === 'CORSI_SPAN'
+                                            ? 'Light pad recall'
+                                            : question.type === 'SPATIAL_ADDITION'
+                                              ? 'Overlap cancel'
+                                              : question.type === 'FLANKER_ARROWS'
+                                                ? 'Center arrow focus'
+                                                : question.type === 'GO_NOGO'
+                                                  ? 'Go / No-Go reflex'
+                                                  : question.type === 'TOWER_OF_LONDON'
+                                                    ? 'Stack planner'
+                                                    : question.type === 'TRAIL_MAKING'
+                                                      ? '1 → A → 2 trail'
+                                                      : question.type === 'VISUAL_NBACK'
+                                                        ? 'N-Back match'
+                                                        : question.type === 'WATER_LEVEL'
+                                                          ? 'Water level physics'
+                                                          : question.type === 'OBJECT_3D_CHALLENGE'
+                                                            ? 'Turn the shape'
                                       : question.type === 'BALANCE_SCALE'
                                         ? 'Balance both sides'
                                         : question.type === 'PATH_TRACE'

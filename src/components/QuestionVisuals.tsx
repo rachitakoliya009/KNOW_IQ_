@@ -22,6 +22,19 @@ import {
   NumberMatrixBoard,
   SymbolAlgebraBoard,
 } from './IqPuzzleBoards';
+import {
+  CorsiSpanBoard,
+  FlankerArrowsBoard,
+  GearTrainBoard,
+  GoNoGoBoard,
+  PaperFoldBoard,
+  SpatialAdditionBoard,
+  SwitchCodeBoard,
+  TowerOfLondonBoard,
+  TrailMakingBoard,
+  VisualNBackBoard,
+  WaterLevelBoard,
+} from './IqExtraPuzzleBoards';
 
 const Object3DPuzzleStage = lazy(() =>
   import('./Object3DPuzzleStage').then((m) => ({ default: m.Object3DPuzzleStage }))
@@ -141,6 +154,12 @@ export interface QuestionAnswerState {
   chimpOrder: number[];
   digitInput: string;
   selectedTileIndex: number | null;
+  corsiOrder: number[];
+  spatialSelection: number[];
+  goNoGoScore: string;
+  tolPegsKey: string;
+  tolMoves: number;
+  trailOrder: string[];
 }
 
 export const QuestionInteractiveArea: React.FC<{
@@ -276,6 +295,159 @@ export const QuestionInteractiveArea: React.FC<{
         question={question}
         faces={payload.faces}
         cubeOptions={payload.cubeOptions}
+        selectedIndex={answerState.selectedMcqIndex}
+        disabled={disabled}
+        onSelect={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}
+      />
+    );
+  }
+
+  if (question.type === 'PAPER_FOLD' && payload?.kind === 'PaperFold') {
+    return (
+      <PaperFoldBoard
+        question={question}
+        folds={payload.folds}
+        foldedPunches={payload.foldedPunches}
+        optionHoleSets={payload.optionHoleSets}
+        selectedIndex={answerState.selectedMcqIndex}
+        disabled={disabled}
+        onSelect={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}
+      />
+    );
+  }
+
+  if (question.type === 'GEAR_TRAIN' && payload?.kind === 'GearTrain') {
+    return (
+      <GearTrainBoard
+        question={question}
+        gears={payload.gears}
+        driverDir={payload.driverDir}
+        selectedIndex={answerState.selectedMcqIndex}
+        disabled={disabled}
+        onSelect={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}
+      />
+    );
+  }
+
+  if (question.type === 'SWITCH_CODE' && payload?.kind === 'SwitchCode') {
+    return (
+      <SwitchCodeBoard
+        question={question}
+        inputTokens={payload.inputTokens}
+        outputOrder={payload.outputOrder}
+        codeOptions={payload.codeOptions}
+        selectedIndex={answerState.selectedMcqIndex}
+        disabled={disabled}
+        onSelect={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}
+      />
+    );
+  }
+
+  if (question.type === 'CORSI_SPAN' && payload?.kind === 'CorsiSpan') {
+    return (
+      <CorsiSpanBoard
+        questionId={question.id}
+        gridSize={payload.gridSize}
+        sequence={payload.sequence}
+        reverse={payload.reverse}
+        stepMillis={payload.stepMillis}
+        tapped={answerState.corsiOrder}
+        disabled={disabled}
+        onChange={(nextOrder) => onChange({ ...answerState, corsiOrder: nextOrder })}
+      />
+    );
+  }
+
+  if (question.type === 'SPATIAL_ADDITION' && payload?.kind === 'SpatialAddition') {
+    return (
+      <SpatialAdditionBoard
+        questionId={question.id}
+        gridSize={payload.gridSize}
+        gridA={payload.gridA}
+        gridB={payload.gridB}
+        expectedIndices={payload.expectedIndices}
+        selected={answerState.spatialSelection}
+        disabled={disabled}
+        onChange={(next) => onChange({ ...answerState, spatialSelection: next })}
+      />
+    );
+  }
+
+  if (question.type === 'FLANKER_ARROWS' && payload?.kind === 'FlankerArrows') {
+    return (
+      <FlankerArrowsBoard
+        question={question}
+        arrows={payload.arrows}
+        selectedIndex={answerState.selectedMcqIndex}
+        disabled={disabled}
+        onSelect={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}
+      />
+    );
+  }
+
+  if (question.type === 'GO_NOGO' && payload?.kind === 'GoNoGo') {
+    return (
+      <GoNoGoBoard
+        questionId={question.id}
+        trials={payload.trials}
+        stepMillis={payload.stepMillis}
+        resultScore={answerState.goNoGoScore}
+        disabled={disabled}
+        onComplete={(scoreStr) => onChange({ ...answerState, goNoGoScore: scoreStr })}
+      />
+    );
+  }
+
+  if (question.type === 'TOWER_OF_LONDON' && payload?.kind === 'TowerOfLondon') {
+    return (
+      <TowerOfLondonBoard
+        questionId={question.id}
+        capacities={payload.capacities}
+        startPegs={payload.startPegs}
+        goalPegs={payload.goalPegs}
+        minMoves={payload.minMoves}
+        valueKey={answerState.tolPegsKey}
+        disabled={disabled}
+        onChange={(pegsKey, moves) =>
+          onChange({ ...answerState, tolPegsKey: pegsKey, tolMoves: moves })
+        }
+      />
+    );
+  }
+
+  if (question.type === 'TRAIL_MAKING' && payload?.kind === 'TrailMaking') {
+    return (
+      <TrailMakingBoard
+        nodes={payload.nodes}
+        expectedOrder={payload.expectedOrder}
+        tappedLabels={answerState.trailOrder}
+        disabled={disabled}
+        onChange={(next) => onChange({ ...answerState, trailOrder: next })}
+      />
+    );
+  }
+
+  if (question.type === 'VISUAL_NBACK' && payload?.kind === 'VisualNBack') {
+    return (
+      <VisualNBackBoard
+        question={question}
+        gridSize={payload.gridSize}
+        nBack={payload.nBack}
+        frames={payload.frames}
+        stepMillis={payload.stepMillis}
+        selectedIndex={answerState.selectedMcqIndex}
+        disabled={disabled}
+        onSelect={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}
+      />
+    );
+  }
+
+  if (question.type === 'WATER_LEVEL' && payload?.kind === 'WaterLevel') {
+    return (
+      <WaterLevelBoard
+        question={question}
+        tiltDeg={payload.tiltDeg}
+        optionAnglesDeg={payload.optionAnglesDeg}
         selectedIndex={answerState.selectedMcqIndex}
         disabled={disabled}
         onSelect={(idx) => onChange({ ...answerState, selectedMcqIndex: idx })}

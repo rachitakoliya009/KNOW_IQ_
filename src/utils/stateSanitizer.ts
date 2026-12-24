@@ -267,10 +267,9 @@ export function sanitizePersistedState(
         stars: clampInt(rec.stars, 0, 3, 0),
         bestAccuracyPct: clampInt(rec.bestAccuracyPct, 0, 100, 0),
         playCount: clampInt(rec.playCount, 0, 100000, 0),
-        bestTimeMs:
-          typeof rec.bestTimeMs === 'number' && Number.isFinite(rec.bestTimeMs) && rec.bestTimeMs > 0
-            ? clampInt(rec.bestTimeMs, 1000, 3600000, 0)
-            : undefined,
+        ...(typeof rec.bestTimeMs === 'number' && Number.isFinite(rec.bestTimeMs) && rec.bestTimeMs > 0
+          ? { bestTimeMs: clampInt(rec.bestTimeMs, 1000, 3600000, 0) }
+          : {}),
       };
     }
   }

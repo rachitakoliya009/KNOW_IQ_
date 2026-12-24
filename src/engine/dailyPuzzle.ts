@@ -1,9 +1,15 @@
 import {
+  AgeModeId,
   AppLanguage,
+  AreaProgress,
+  COGNITIVE_AREAS,
+  CognitiveAreaId,
   DailyPuzzleCellResult,
   DailyPuzzleRecord,
   QuestionItem,
 } from '../types/knowiq';
+import { areaLevelFromRating } from './eloEngine';
+import { SeededRng } from './seededRng';
 import {
   generateArithmeticChallenge,
   generateMatrix,
@@ -27,6 +33,18 @@ import {
   generatePureIqTwist,
   generateSymbolAlgebra,
 } from './iqGenerators';
+import {
+  generateCorsiSpan,
+  generateFlankerArrows,
+  generateGearTrain,
+  generatePaperFold,
+  generateSpatialAddition,
+  generateSwitchCode,
+  generateTowerOfLondon,
+  generateTrailMaking,
+  generateVisualNBack,
+  generateWaterLevel,
+} from './iqExtraGenerators';
 import {
   fitMcqOptionCount,
   resolveTargetMcqOptionCount,
@@ -59,61 +77,154 @@ export function dateKeyToSeed(dateKey: string): number {
   return Math.abs(hash) % 900000 + 10000;
 }
 
+export interface DailyAdaptiveOptions {
+  areaProgress?: Partial<Record<CognitiveAreaId, AreaProgress>>;
+  ageMode?: AgeModeId;
+  /** Pass a high-entropy seed (e.g. createFreshSessionSeed()) to randomize puzzle patterns unpredictably per launch. */
+  mixSeed?: number;
+}
+
+/**
+ * Computes the learner's overall intelligence tier (1..5) from their Elo area ratings
+ * while gently capping under-13 kids modes so Daily Blitz stays challenging yet encouraging.
+ */
+export function resolveDailyIntelligenceLevel(
+  areaProgress?: Partial<Record<CognitiveAreaId, AreaProgress>>,
+  ageMode?: AgeModeId
+): number {
+  const isKids = ageMode === 'tiny' || ageMode === 'little';
+  if (!areaProgress || Object.keys(areaProgress).length === 0) {
+    return isKids ? 1 : 2;
+  }
+  let weightedSum = 0;
+  let totalWeight = 0;
+  for (const area of COGNITIVE_AREAS) {
+    const prog = areaProgress[area.id];
+    if (!prog) continue;
+    const weight = prog.totalAttempts > 0 ? 1 + Math.min(2, prog.totalAttempts / 12) : 0.4;
+    weightedSum += prog.rating * weight;
+    totalWeight += weight;
+  }
+  const avgRating = totalWeight > 0 ? weightedSum / totalWeight : 900;
+  const rawLevel = areaLevelFromRating(avgRating);
+  if (isKids) return Math.min(2, rawLevel);
+  if (ageMode === 'explorer') return Math.min(4, rawLevel);
+  return Math.max(1, Math.min(5, rawLevel));
+}
+
+function resolveAreaAdaptiveLevel(
+  area: CognitiveAreaId,
+  fallbackLevel: number,
+  areaProgress?: Partial<Record<CognitiveAreaId, AreaProgress>>,
+  ageMode?: AgeModeId
+): number {
+  const rating = areaProgress?.[area]?.rating;
+  if (typeof rating !== 'number') return fallbackLevel;
+  const lvl = areaLevelFromRating(rating);
+  if (ageMode === 'tiny' || ageMode === 'little') return Math.max(1, Math.min(2, lvl));
+  if (ageMode === 'explorer') return Math.max(1, Math.min(4, lvl));
+  return Math.max(1, Math.min(5, lvl));
+}
+
 export function buildGlobalDailyPuzzle(
   dateKey: string = getLocalDateKey(),
-  language: AppLanguage = 'en'
+  language: AppLanguage = 'en',
+  options?: DailyAdaptiveOptions
 ): {
   puzzleNumber: number;
   dateKey: string;
   questions: QuestionItem[];
   beatLabels: string[];
+  adaptiveLevel: number;
 } {
   const puzzleNumber = getDailyPuzzleNumber(dateKey);
-  const baseSeed = dateKeyToSeed(dateKey);
+  const dateSeed = dateKeyToSeed(dateKey);
+  const hasAdaptive = Boolean(options?.areaProgress || options?.ageMode || options?.mixSeed);
+  const mixSeed = options?.mixSeed ? Math.abs(options.mixSeed) : dateSeed;
+  const rng = new SeededRng(mixSeed ^ (puzzleNumber * 2654435761));
+  const adaptiveLevel = resolveDailyIntelligenceLevel(options?.areaProgress, options?.ageMode);
 
-  // 5 pure culture-fair visual/math/memory IQ puzzles rotating unpredictably by calendar date
+  const lvlFor = (area: CognitiveAreaId, fallback: number): number =>
+    hasAdaptive
+      ? resolveAreaAdaptiveLevel(area, adaptiveLevel, options?.areaProgress, options?.ageMode)
+      : fallback;
+
+  const targetOpts = (lvl: number) =>
+    resolveTargetMcqOptionCount({ difficultyLevel: lvl, ageMode: options?.ageMode });
+
+  // 5 pure culture-fair vibrant visual/math/memory/physics IQ puzzles.
+  // Deterministic when options are omitted (global parity); intelligence-adaptive + randomized when options are passed.
+  const slot1 = hasAdaptive ? rng.nextIntBound(3) : puzzleNumber % 3;
+  const lvl1 = lvlFor('fluid', 2 + (puzzleNumber % 2));
+  const s1 = mixSeed + 11 + (hasAdaptive ? rng.nextIntBound(4093) : 0);
   const q1 =
-    puzzleNumber % 2 === 0
-      ? generateMatrix(baseSeed + 11, 2 + (puzzleNumber % 2), language)
-      : generateDominoSequence(baseSeed + 11, 2 + (puzzleNumber % 2), language);
+    slot1 === 0
+      ? generatePaperFold(s1, lvl1, language, targetOpts(lvl1))
+      : slot1 === 1
+        ? generateMatrix(s1, lvl1, language)
+        : generateDominoSequence(s1, lvl1, language, targetOpts(lvl1));
+
+  const slot2 = hasAdaptive ? rng.nextIntBound(4) : puzzleNumber % 4;
+  const lvl2 = lvlFor('quantitative', 2 + (puzzleNumber % 3));
+  const s2 = mixSeed + 29 + (hasAdaptive ? rng.nextIntBound(4093) : 0);
   const q2 =
-    puzzleNumber % 3 === 0
-      ? generateSymbolAlgebra(baseSeed + 29, 2 + (puzzleNumber % 3), language)
-      : puzzleNumber % 3 === 1
-        ? generateNumberMatrix(baseSeed + 29, 2 + (puzzleNumber % 3), language)
-        : generateBalanceScale(baseSeed + 29, 2 + (puzzleNumber % 3), language);
+    slot2 === 0
+      ? generateGearTrain(s2, lvl2, language, targetOpts(lvl2))
+      : slot2 === 1
+        ? generateSwitchCode(s2, lvl2, language, targetOpts(lvl2))
+        : slot2 === 2
+          ? generateSymbolAlgebra(s2, lvl2, language, targetOpts(lvl2))
+          : generateNumberMatrix(s2, lvl2, language);
+
+  const slot3 = hasAdaptive ? rng.nextIntBound(4) : puzzleNumber % 4;
+  const lvl3 = lvlFor('visual_spatial', 2 + (puzzleNumber % 2));
+  const s3 = mixSeed + 47 + (hasAdaptive ? rng.nextIntBound(4093) : 0);
   const q3 =
-    puzzleNumber % 3 === 0
-      ? generateCubeNet(baseSeed + 47, 2 + (puzzleNumber % 2), language)
-      : puzzleNumber % 3 === 1
-        ? generateRoverPath(baseSeed + 47, 2 + (puzzleNumber % 2), language)
-        : generateRotation(baseSeed + 47, 2 + (puzzleNumber % 2), language);
+    slot3 === 0
+      ? generateWaterLevel(s3, lvl3, language, targetOpts(lvl3))
+      : slot3 === 1
+        ? generateTowerOfLondon(s3, lvl3, language)
+        : slot3 === 2
+          ? generateCubeNet(s3, lvl3, language, targetOpts(lvl3))
+          : generateRotation(s3, lvl3, language);
+
+  const slot4 = hasAdaptive ? rng.nextIntBound(4) : puzzleNumber % 4;
+  const lvl4 = lvlFor('working_memory', 1 + (puzzleNumber % 3));
+  const s4 = mixSeed + 61 + (hasAdaptive ? rng.nextIntBound(4093) : 0);
   const q4 =
-    puzzleNumber % 3 === 0
-      ? generateChimpTest(baseSeed + 61, 1 + (puzzleNumber % 3), language)
-      : puzzleNumber % 3 === 1
-        ? generateDigitSpan(baseSeed + 61, 1 + (puzzleNumber % 3), language)
-        : generateMemoryGrid(baseSeed + 61, 1 + (puzzleNumber % 2), language);
+    slot4 === 0
+      ? generateCorsiSpan(s4, lvl4, language)
+      : slot4 === 1
+        ? generateSpatialAddition(s4, lvl4, language)
+        : slot4 === 2
+          ? generateVisualNBack(s4, lvl4, language)
+          : generateChimpTest(s4, lvl4, language);
+
+  const slot5 = hasAdaptive ? rng.nextIntBound(3) : puzzleNumber % 3;
+  const lvl5 = lvlFor('processing_speed', 2 + (puzzleNumber % 3));
+  const s5 = mixSeed + 83 + (hasAdaptive ? rng.nextIntBound(4093) : 0);
   const q5 =
-    puzzleNumber % 2 === 0
-      ? generateFeatureMatch(baseSeed + 83, 2 + (puzzleNumber % 3), language)
-      : generateNumberMatrix(baseSeed + 83, 2 + (puzzleNumber % 3), language, 'pyramid');
+    slot5 === 0
+      ? generateTrailMaking(s5, lvl5, language)
+      : slot5 === 1
+        ? generateFlankerArrows(s5, lvl5, language)
+        : generateFeatureMatch(s5, lvl5, language);
 
   const questions: QuestionItem[] = [q1, q2, q3, q4, q5].map((item, idx) => ({
     ...fitMcqOptionCount(
       item,
-      resolveTargetMcqOptionCount({ difficultyLevel: item.difficultyLevel }),
-      baseSeed + 131 + idx
+      resolveTargetMcqOptionCount({ difficultyLevel: item.difficultyLevel, ageMode: options?.ageMode }),
+      mixSeed + 131 + idx
     ),
     id: `daily_${dateKey}_${idx}`,
   }));
 
   const beatLabels = [
-    puzzleNumber % 2 === 0 ? 'Matrix' : 'Domino',
-    puzzleNumber % 3 === 0 ? 'Algebra' : puzzleNumber % 3 === 1 ? 'Num Grid' : 'Balance',
-    puzzleNumber % 3 === 0 ? 'Cube Fold' : puzzleNumber % 3 === 1 ? 'Path' : 'Rotate',
-    puzzleNumber % 3 === 0 ? 'Chimp' : puzzleNumber % 3 === 1 ? 'Digits' : 'Memory',
-    puzzleNumber % 2 === 0 ? 'Match' : 'Pyramid',
+    slot1 === 0 ? 'Paper Fold' : slot1 === 1 ? 'Matrix' : 'Domino',
+    slot2 === 0 ? 'Gears' : slot2 === 1 ? 'Switch Code' : slot2 === 2 ? 'Algebra' : 'Num Grid',
+    slot3 === 0 ? 'Water Level' : slot3 === 1 ? 'Stacks' : slot3 === 2 ? 'Cube Fold' : 'Rotate',
+    slot4 === 0 ? 'Lights' : slot4 === 1 ? 'Overlap' : slot4 === 2 ? 'N-Back' : 'Chimp',
+    slot5 === 0 ? 'Trail' : slot5 === 1 ? 'Arrows' : 'Match',
   ];
 
   return {
@@ -121,6 +232,7 @@ export function buildGlobalDailyPuzzle(
     dateKey,
     questions,
     beatLabels,
+    adaptiveLevel,
   };
 }
 
@@ -169,26 +281,33 @@ const DAILY_WORLD_IDS = [
  */
 export function buildDailyMindOpener(
   dateKey: string = getLocalDateKey(),
-  language: AppLanguage = 'en'
+  language: AppLanguage = 'en',
+  options?: DailyAdaptiveOptions
 ): {
   puzzleNumber: number;
   dateKey: string;
   worldId: string;
   question: QuestionItem;
+  adaptiveLevel: number;
 } {
   const puzzleNumber = getDailyPuzzleNumber(dateKey);
-  const baseSeed = dateKeyToSeed(dateKey);
+  const baseSeed = options?.mixSeed ? Math.abs(options.mixSeed) : dateKeyToSeed(dateKey);
   const worldId = DAILY_WORLD_IDS[(puzzleNumber - 1) % DAILY_WORLD_IDS.length];
+  const adaptiveLevel =
+    options?.areaProgress || options?.ageMode
+      ? resolveDailyIntelligenceLevel(options?.areaProgress, options?.ageMode)
+      : 1 + (puzzleNumber % 3);
   const raw = generatePureIqTwist(
     baseSeed + 313,
-    1 + (puzzleNumber % 3),
+    adaptiveLevel,
     language,
-    resolveTargetMcqOptionCount({ difficultyLevel: 1 + (puzzleNumber % 3) })
+    resolveTargetMcqOptionCount({ difficultyLevel: adaptiveLevel, ageMode: options?.ageMode })
   );
   return {
     puzzleNumber,
     dateKey,
     worldId,
+    adaptiveLevel,
     question: {
       ...raw,
       id: `daily_mo_${dateKey}`,

@@ -293,6 +293,24 @@ export async function loadUserCloudProgress(uid: string): Promise<Record<string,
   }
 }
 
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v === undefined) continue;
+      if (typeof v === 'number' && !Number.isFinite(v)) continue;
+      out[k] = stripUndefinedDeep(v);
+    }
+    return out as T;
+  }
+  return value;
+}
+
 export async function saveUserCloudProgress(
   user: User,
   state: PersistedAppState
@@ -305,8 +323,8 @@ export async function saveUserCloudProgress(
   const userRef = doc(db, 'users', uid);
   const privateRef = doc(db, 'users', uid, 'private', 'account');
 
-  const safeProfile = sanitizeProfileForCloud(state.profile);
-  const safeReviews = trimReviewEntriesForCloud(state.reviewEntries);
+  const safeProfile = stripUndefinedDeep(sanitizeProfileForCloud(state.profile));
+  const safeReviews = stripUndefinedDeep(trimReviewEntriesForCloud(state.reviewEntries));
 
   const payload = {
     userId: uid,
@@ -327,9 +345,9 @@ export async function saveUserCloudProgress(
     inviteCode: (state.profile.inviteCode || 'KNOW-1000').slice(0, 24),
     schemaVersion: 1,
     profileData: safeProfile,
-    streakData: state.streak,
-    gameProgressData: state.gameProgress,
-    areaProgressData: state.areaProgress,
+    streakData: stripUndefinedDeep(state.streak),
+    gameProgressData: stripUndefinedDeep(state.gameProgress),
+    areaProgressData: stripUndefinedDeep(state.areaProgress),
     reviewEntriesData: safeReviews,
   };
 

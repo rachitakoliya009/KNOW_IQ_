@@ -140,6 +140,12 @@ const EMPTY_ANSWER: QuestionAnswerState = {
   chimpOrder: [],
   digitInput: '',
   selectedTileIndex: null,
+  corsiOrder: [],
+  spatialSelection: [],
+  goNoGoScore: '',
+  tolPegsKey: '',
+  tolMoves: 0,
+  trailOrder: [],
 };
 
 const STARTER_PILLARS: { id: CognitiveAreaId; title: string; subtitle: string }[] = [

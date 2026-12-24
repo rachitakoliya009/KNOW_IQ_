@@ -29,7 +29,11 @@ import {
   resolveTargetMcqOptionCount,
 } from './seedBank';
 import { WORLD_PUZZLE_THEMES } from './themePuzzles';
-import { buildGlobalDailyPuzzle } from './dailyPuzzle';
+import {
+  buildDailyMindOpener,
+  buildGlobalDailyPuzzle,
+  resolveDailyIntelligenceLevel,
+} from './dailyPuzzle';
 import { build3DMindLabQuestions } from './object3dGenerators';
 import {
   createUnpredictableSeed,
@@ -42,6 +46,19 @@ import {
   generatePureIqTwist,
   generateSymbolAlgebra,
 } from './iqGenerators';
+import {
+  generateCorsiSpan,
+  generateFlankerArrows,
+  generateGearTrain,
+  generateGoNoGo,
+  generatePaperFold,
+  generateSpatialAddition,
+  generateSwitchCode,
+  generateTowerOfLondon,
+  generateTrailMaking,
+  generateVisualNBack,
+  generateWaterLevel,
+} from './iqExtraGenerators';
 import {
   ALL_MINDVERSE_GAMES,
   MINDVERSE_WORLDS,
@@ -1647,7 +1664,18 @@ describe('QA Verification — Chapter Selector UX, Modal Safety & Smooth Theme T
             q.type === 'CHIMP_TEST' ||
             q.type === 'DIGIT_SPAN' ||
             q.type === 'FEATURE_MATCH' ||
-            q.type === 'CUBE_NET'
+            q.type === 'CUBE_NET' ||
+            q.type === 'PAPER_FOLD' ||
+            q.type === 'GEAR_TRAIN' ||
+            q.type === 'SWITCH_CODE' ||
+            q.type === 'CORSI_SPAN' ||
+            q.type === 'SPATIAL_ADDITION' ||
+            q.type === 'FLANKER_ARROWS' ||
+            q.type === 'GO_NOGO' ||
+            q.type === 'TOWER_OF_LONDON' ||
+            q.type === 'TRAIL_MAKING' ||
+            q.type === 'VISUAL_NBACK' ||
+            q.type === 'WATER_LEVEL'
         ).length;
         const mindOpenerCount = built.questions.filter(
           (q) =>
@@ -1655,7 +1683,13 @@ describe('QA Verification — Chapter Selector UX, Modal Safety & Smooth Theme T
             q.generatorName === 'symbol_algebra' ||
             q.generatorName === 'domino_sequence' ||
             q.generatorName?.startsWith('number_matrix') ||
-            q.generatorName === 'cube_net'
+            q.generatorName === 'cube_net' ||
+            q.generatorName === 'paper_fold' ||
+            q.generatorName === 'gear_train' ||
+            q.generatorName === 'switch_code' ||
+            q.generatorName === 'tower_of_london' ||
+            q.generatorName === 'water_level' ||
+            q.generatorName === 'trail_making'
         ).length;
 
         expect(threeDCount).toBeGreaterThanOrEqual(1);
@@ -3207,7 +3241,13 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
       expect(s.questions.some((q) => q.generatorName === 'world_mind_opener')).toBe(false);
       if (
         s.questions.some(
-          (q) => q.type === 'MEMORY_GRID' || q.type === 'CHIMP_TEST' || q.type === 'DIGIT_SPAN'
+          (q) =>
+            q.type === 'MEMORY_GRID' ||
+            q.type === 'CHIMP_TEST' ||
+            q.type === 'DIGIT_SPAN' ||
+            q.type === 'CORSI_SPAN' ||
+            q.type === 'SPATIAL_ADDITION' ||
+            q.type === 'VISUAL_NBACK'
         )
       ) {
         memoryRounds += 1;
@@ -3225,6 +3265,253 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     expect(sessionSrc).toContain('QuestionMotionCue');
     expect(sessionSrc).toContain('SoftFocusTimerBar');
     expect(sessionSrc).toContain('focusBonusXp');
+  });
+
+  it('generates and validates all 11 new vibrant real-life IQ puzzles across levels 1–5', () => {
+    const countWords = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+
+    for (let lvl = 1; lvl <= 5; lvl++) {
+      const seed = 77000 + lvl * 131;
+      const optCount = resolveTargetMcqOptionCount({ difficultyLevel: lvl });
+
+      // 1. Paper Folding (reflection math)
+      const pf = generatePaperFold(seed + 1, lvl, 'en', optCount);
+      expect(pf.type).toBe('PAPER_FOLD');
+      expect(countWords(pf.stem)).toBeLessThanOrEqual(9);
+      expect(pf.options.length).toBe(optCount);
+      pf.options.forEach((o) => expect(countWords(o)).toBeLessThanOrEqual(6));
+      if (pf.visualPayload?.kind === 'PaperFold') {
+        expect(pf.visualPayload.optionHoleSets.length).toBe(optCount);
+        const correctHoles = pf.visualPayload.optionHoleSets[pf.correctIndex];
+        expect(correctHoles.length).toBeGreaterThanOrEqual(2);
+        // Distinct hole set options
+        const sigs = new Set(pf.visualPayload.optionHoleSets.map((set) => [...set].sort((a, b) => a - b).join(',')));
+        expect(sigs.size).toBe(pf.visualPayload.optionHoleSets.length);
+      }
+
+      // 2. Gear Train (alternating direction parity)
+      const gt = generateGearTrain(seed + 2, lvl, 'en', optCount);
+      expect(gt.type).toBe('GEAR_TRAIN');
+      expect(countWords(gt.stem)).toBeLessThanOrEqual(9);
+      if (gt.visualPayload?.kind === 'GearTrain') {
+        expect(gt.visualPayload.gears.length).toBeGreaterThanOrEqual(2);
+        for (let i = 1; i < gt.visualPayload.gears.length; i++) {
+          expect(gt.visualPayload.gears[i].direction).not.toBe(
+            gt.visualPayload.gears[i - 1].direction
+          );
+        }
+      }
+
+      // 3. Switch Code (permutation correctness)
+      const sc = generateSwitchCode(seed + 3, lvl, 'en', optCount);
+      expect(sc.type).toBe('SWITCH_CODE');
+      expect(countWords(sc.stem)).toBeLessThanOrEqual(9);
+      if (sc.visualPayload?.kind === 'SwitchCode') {
+        const expectedCode = sc.visualPayload.outputOrder.map((idx) => idx + 1).join('');
+        expect(sc.visualPayload.codeOptions[sc.correctIndex]).toBe(expectedCode);
+        expect(new Set(sc.visualPayload.codeOptions).size).toBe(sc.visualPayload.codeOptions.length);
+      }
+
+      // 4. Corsi Span
+      const cs = generateCorsiSpan(seed + 4, lvl, 'en');
+      expect(cs.type).toBe('CORSI_SPAN');
+      expect(countWords(cs.stem)).toBeLessThanOrEqual(9);
+      if (cs.visualPayload?.kind === 'CorsiSpan') {
+        expect(cs.visualPayload.sequence.length).toBeGreaterThanOrEqual(3);
+      }
+
+      // 5. Spatial Addition (same-color overlap cancels)
+      const sa = generateSpatialAddition(seed + 5, lvl, 'en');
+      expect(sa.type).toBe('SPATIAL_ADDITION');
+      expect(countWords(sa.stem)).toBeLessThanOrEqual(9);
+      if (sa.visualPayload?.kind === 'SpatialAddition') {
+        const mapA = new Map(sa.visualPayload.gridA.map((d) => [d.index, d.color]));
+        const mapB = new Map(sa.visualPayload.gridB.map((d) => [d.index, d.color]));
+        const allIdx = new Set([...mapA.keys(), ...mapB.keys()]);
+        const recomputed = [...allIdx]
+          .filter((idx) => !(mapA.has(idx) && mapB.has(idx) && mapA.get(idx) === mapB.get(idx)))
+          .sort((a, b) => a - b);
+        expect([...sa.visualPayload.expectedIndices].sort((a, b) => a - b)).toEqual(recomputed);
+      }
+
+      // 6. Flanker Arrows
+      const fa = generateFlankerArrows(seed + 6, lvl, 'en');
+      expect(fa.type).toBe('FLANKER_ARROWS');
+      expect(countWords(fa.stem)).toBeLessThanOrEqual(9);
+      if (fa.visualPayload?.kind === 'FlankerArrows') {
+        expect(fa.visualPayload.arrows[2]).toBe(fa.visualPayload.centerDir);
+      }
+
+      // 7. Go / No-Go
+      const gn = generateGoNoGo(seed + 7, lvl, 'en');
+      expect(gn.type).toBe('GO_NOGO');
+      expect(countWords(gn.stem)).toBeLessThanOrEqual(9);
+      if (gn.visualPayload?.kind === 'GoNoGo') {
+        expect(gn.visualPayload.trials.some((t) => t.isGo)).toBe(true);
+        expect(gn.visualPayload.trials.some((t) => !t.isGo)).toBe(true);
+      }
+
+      // 8. Tower of London (BFS-verified optimal move count)
+      const tol = generateTowerOfLondon(seed + 8, lvl, 'en');
+      expect(tol.type).toBe('TOWER_OF_LONDON');
+      expect(countWords(tol.stem)).toBeLessThanOrEqual(9);
+      if (tol.visualPayload?.kind === 'TowerOfLondon') {
+        expect(tol.visualPayload.minMoves).toBeGreaterThan(0);
+      }
+
+      // 9. Trail Making (alternating 1→A→2→B...)
+      const tm = generateTrailMaking(seed + 9, lvl, 'en');
+      expect(tm.type).toBe('TRAIL_MAKING');
+      expect(countWords(tm.stem)).toBeLessThanOrEqual(9);
+      if (tm.visualPayload?.kind === 'TrailMaking') {
+        expect(tm.visualPayload.expectedOrder.slice(0, 4)).toEqual(['1', 'A', '2', 'B']);
+      }
+
+      // 10. Visual N-Back
+      const nb = generateVisualNBack(seed + 10, lvl, 'en');
+      expect(nb.type).toBe('VISUAL_NBACK');
+      expect(countWords(nb.stem)).toBeLessThanOrEqual(9);
+      if (nb.visualPayload?.kind === 'VisualNBack') {
+        const last = nb.visualPayload.frames[nb.visualPayload.frames.length - 1];
+        const prev = nb.visualPayload.frames[nb.visualPayload.frames.length - 1 - nb.visualPayload.nBack];
+        expect(last === prev).toBe(nb.visualPayload.isMatch);
+      }
+
+      // 11. Water Level Physics (horizon counter-rotates container tilt)
+      const wl = generateWaterLevel(seed + 11, lvl, 'en', optCount);
+      expect(wl.type).toBe('WATER_LEVEL');
+      expect(countWords(wl.stem)).toBeLessThanOrEqual(9);
+      if (wl.visualPayload?.kind === 'WaterLevel') {
+        expect(wl.visualPayload.optionAnglesDeg[wl.correctIndex]).toBe(-wl.visualPayload.tiltDeg);
+      }
+    }
+
+    // Confirm SessionScreen handles every single new type
+    const sessionSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/screens/SessionScreen.tsx'),
+      'utf8'
+    );
+    for (const qType of [
+      'PAPER_FOLD',
+      'GEAR_TRAIN',
+      'SWITCH_CODE',
+      'CORSI_SPAN',
+      'SPATIAL_ADDITION',
+      'FLANKER_ARROWS',
+      'GO_NOGO',
+      'TOWER_OF_LONDON',
+      'TRAIL_MAKING',
+      'VISUAL_NBACK',
+      'WATER_LEVEL',
+    ]) {
+      expect(sessionSrc).toContain(qType);
+    }
+  });
+
+  it('calibrates Daily Blitz to learner intelligence, randomizes patterns, and preserves APK config invariants', () => {
+    const makeAreaMap = (rating: number, totalAttempts = 15): Partial<Record<CognitiveAreaId, AreaProgress>> => {
+      const map: Partial<Record<CognitiveAreaId, AreaProgress>> = {};
+      for (const a of COGNITIVE_AREAS) {
+        map[a.id] = {
+          area: a.id,
+          rating,
+          totalAttempts,
+          recentResults: [true, true, false, true],
+          historyRatings: [rating - 20, rating],
+          starterLevel: rating >= 1100 ? 4 : rating >= 940 ? 2 : 1,
+        };
+      }
+      return map;
+    };
+
+    const beginnerMap = makeAreaMap(790, 10);
+    const geniusMap = makeAreaMap(1260, 25);
+
+    expect(resolveDailyIntelligenceLevel(beginnerMap, 'little')).toBe(1);
+    expect(resolveDailyIntelligenceLevel(beginnerMap, 'adult')).toBe(1);
+    expect(resolveDailyIntelligenceLevel(geniusMap, 'adult')).toBe(5);
+    expect(resolveDailyIntelligenceLevel(geniusMap, 'little')).toBeLessThanOrEqual(2);
+
+    const dailyBeginner = buildGlobalDailyPuzzle('2026-12-23', 'en', {
+      areaProgress: beginnerMap,
+      ageMode: 'little',
+      mixSeed: 1001,
+    });
+    const dailyGenius = buildGlobalDailyPuzzle('2026-12-23', 'en', {
+      areaProgress: geniusMap,
+      ageMode: 'adult',
+      mixSeed: 1001,
+    });
+
+    expect(dailyBeginner.adaptiveLevel).toBe(1);
+    expect(dailyGenius.adaptiveLevel).toBe(5);
+    const avgLvl = (arr: { difficultyLevel: number }[]) =>
+      arr.reduce((s, q) => s + q.difficultyLevel, 0) / arr.length;
+    expect(avgLvl(dailyGenius.questions)).toBeGreaterThan(avgLvl(dailyBeginner.questions));
+
+    // Daily Mind-Opener also adapts to intelligence
+    const moLow = buildDailyMindOpener('2026-12-23', 'en', {
+      areaProgress: beginnerMap,
+      ageMode: 'adult',
+      mixSeed: 2002,
+    });
+    const moHigh = buildDailyMindOpener('2026-12-23', 'en', {
+      areaProgress: geniusMap,
+      ageMode: 'adult',
+      mixSeed: 2002,
+    });
+    expect(moHigh.adaptiveLevel).toBeGreaterThan(moLow.adaptiveLevel);
+
+    // Randomization across fresh mixSeeds produces distinct Daily Blitz patterns
+    const signatures = new Set<string>();
+    for (let i = 0; i < 12; i++) {
+      const d = buildGlobalDailyPuzzle('2026-12-23', 'en', {
+        areaProgress: makeAreaMap(980),
+        ageMode: 'adult',
+        mixSeed: createFreshSessionSeed(),
+      });
+      signatures.add(d.questions.map((q) => `${q.type}:${q.generatorSeed ?? 0}`).join('|'));
+    }
+    expect(signatures.size).toBeGreaterThanOrEqual(10);
+
+    // Gear Train ratio mode produces varied ratios (not hardcoded 2x only)
+    const gearRatios = new Set<string>();
+    for (let i = 0; i < 25; i++) {
+      const g = generateGearTrain(88000 + i * 17, 5, 'en', 4);
+      if (g.visualPayload?.kind === 'GearTrain' && g.visualPayload.mode === 'ratio') {
+        const gs = g.visualPayload.gears;
+        gearRatios.add(`${gs[0].teeth}/${gs[gs.length - 1].teeth}`);
+      }
+    }
+    expect(gearRatios.size).toBeGreaterThanOrEqual(2);
+
+    // Tower of London shuffles color assignments across seeds
+    const tolSignatures = new Set<string>();
+    for (let i = 0; i < 15; i++) {
+      const t = generateTowerOfLondon(99000 + i * 31, 3, 'en');
+      if (t.visualPayload?.kind === 'TowerOfLondon') {
+        tolSignatures.add(JSON.stringify(t.visualPayload.startPegs));
+      }
+    }
+    expect(tolSignatures.size).toBeGreaterThanOrEqual(3);
+
+    // Capacitor Android APK readiness invariants
+    const capCfg = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'capacitor.config.json'), 'utf8')
+    );
+    expect(capCfg.webDir).toBe('dist');
+    expect(capCfg.server?.androidScheme).toBe('https');
+    expect(capCfg.plugins?.StatusBar?.overlaysWebView).toBe(false);
+
+    const buildSh = fs.readFileSync(
+      path.resolve(process.cwd(), 'scripts/build-apk.sh'),
+      'utf8'
+    );
+    expect(buildSh).toContain('VITE_BUILD_TARGET=capacitor');
+    expect(buildSh).toContain('com.google.android.gms.ads.APPLICATION_ID');
+
+    const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(indexHtml).toContain('viewport-fit=cover');
   });
 });
 

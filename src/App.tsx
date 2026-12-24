@@ -1340,7 +1340,9 @@ export default function App() {
           stars: Math.max(old?.stars ?? 0, payload.starsEarned),
           bestAccuracyPct: Math.max(old?.bestAccuracyPct ?? 0, accPct),
           playCount: (old?.playCount ?? 0) + 1,
-          bestTimeMs: nextBestTime,
+          ...(typeof nextBestTime === 'number' && Number.isFinite(nextBestTime) && nextBestTime > 0
+            ? { bestTimeMs: nextBestTime }
+            : {}),
         };
         if (payload.config.taskType === 'GUARDIAN' && payload.config.worldId) {
           nextRestored.add(payload.config.worldId);
@@ -1790,7 +1792,11 @@ export default function App() {
   };
 
   const launchDailySpecial = useCallback(() => {
-    const daily = buildGlobalDailyPuzzle(getLocalDateKey(), appState.profile.language);
+    const daily = buildGlobalDailyPuzzle(getLocalDateKey(), appState.profile.language, {
+      areaProgress: appState.areaProgress,
+      ageMode: effAge,
+      mixSeed: createFreshSessionSeed(),
+    });
     setActiveSession({
       mode: 'DAILY',
       isDailySpecial: true,
@@ -1801,12 +1807,17 @@ export default function App() {
       taskType: 'MYSTERY',
       worldId: currentChapter.spec.id,
       worldTitle: `KnowIQ Daily #${daily.puzzleNumber}`,
+      taskTip: `Calibrated to your skill level (Tier ${daily.adaptiveLevel}/5).`,
     });
-  }, [appState.profile.language, currentChapter.spec.id]);
+  }, [appState.profile.language, appState.areaProgress, effAge, currentChapter.spec.id]);
 
   const launchDailyMindOpener = useCallback(() => {
     const todayKey = getLocalDateKey();
-    const dailyMo = buildDailyMindOpener(todayKey, appState.profile.language);
+    const dailyMo = buildDailyMindOpener(todayKey, appState.profile.language, {
+      areaProgress: appState.areaProgress,
+      ageMode: effAge,
+      mixSeed: createFreshSessionSeed(),
+    });
     setActiveSession({
       mode: 'QUICK',
       title: `Daily Twist #${dailyMo.puzzleNumber}`,
@@ -1814,9 +1825,9 @@ export default function App() {
       beatLabels: ['Aha!'],
       taskType: 'MYSTERY',
       worldId: dailyMo.worldId,
-      worldTitle: `Daily Mind-Opener`,
+      worldTitle: `Daily Mind-Opener · Tier ${dailyMo.adaptiveLevel}/5`,
     });
-  }, [appState.profile.language]);
+  }, [appState.profile.language, appState.areaProgress, effAge]);
 
   // Deep-link /daily -> launch today's Global Daily Puzzle automatically for onboarded users
   useEffect(() => {
