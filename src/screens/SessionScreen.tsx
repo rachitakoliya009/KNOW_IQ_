@@ -1750,11 +1750,7 @@ export const SessionScreen: React.FC<{
             </div>
             <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)]">0 / 5 Hearts Remaining</h2>
             <p className="text-xs sm:text-sm text-[var(--kq-muted)]">
-              Refills in{' '}
-              <span className="font-bold text-[var(--kq-text)] tabular-nums">
-                {formatCountdown(resources.heartRefillAtMs, nowMs)}
-              </span>{' '}
-              (5h cycle), or refill +1 Heart with Sparks on Home.
+              Restore a heart with Sparks on Home or use an available reward option.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
               {!isChildSafe && rewardedAdsRemaining > 0 && onWatchAdForHeart && (
@@ -1813,7 +1809,7 @@ export const SessionScreen: React.FC<{
 
             <div className="space-y-1.5">
               {(config.worldTitle || config.unitTitle || isAssessmentMode) && (
-                <p className="text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300 truncate">
+                <p className="text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300 break-words">
                   {isAssessmentMode
                     ? `${ui.assessmentTitle} · ${index + 1}/${config.questions.length}`
                     : [config.worldTitle, config.unitTitle].filter(Boolean).join(' · ')}
@@ -1924,7 +1920,7 @@ export const SessionScreen: React.FC<{
               return (
                 <div className="flex items-start justify-between gap-2.5">
                   <div className="flex-1 min-w-0 space-y-1">
-                    <h1 className="text-lg sm:text-xl font-display font-bold text-[var(--kq-text)] leading-snug whitespace-pre-line">
+                    <h1 className="text-xl sm:text-2xl font-display font-bold text-[var(--kq-text)] leading-snug whitespace-pre-line">
                       {displayCopy.primaryStem}
                     </h1>
                     {displayCopy.secondaryEnglishStem && (

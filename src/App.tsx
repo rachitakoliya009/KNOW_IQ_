@@ -8,6 +8,7 @@ import {
   Compass,
   Copy,
   Home,
+  Heart,
   LogIn,
   Menu,
   Moon,
@@ -17,7 +18,6 @@ import {
   User,
   Users,
   X,
-  Zap,
 } from 'lucide-react';
 import {
   AGE_MODES,
@@ -2358,7 +2358,7 @@ export default function App() {
 
   return (
     <div
-      className="relative min-h-[100dvh] bg-[var(--kq-bg)] text-[var(--kq-text)] kq-safe-x pb-[calc(4.75rem+var(--kq-safe-bottom))] md:pb-8 transition-colors duration-500"
+      className="relative min-h-[100dvh] bg-[var(--kq-bg)] text-[var(--kq-text)] kq-safe-x pb-[calc(4.75rem+var(--kq-safe-bottom))] lg:pb-8 transition-colors duration-500"
       style={
         {
           '--kq-world-accent': currentChapter.spec.accentColorHex,
@@ -2461,11 +2461,11 @@ export default function App() {
 
               <div className="grid grid-cols-2 gap-px rounded-xl overflow-hidden bg-[var(--kq-border)] border border-[var(--kq-border)] text-xs">
                 <div className="p-3 bg-[var(--kq-surface)]">
-                  <p className="text-base font-bold tabular-nums text-[var(--kq-accent-ink)] flex items-center gap-1.5">
-                    <span aria-hidden="true">⚡</span>
-                    <span>{appState.streak.xp.toLocaleString()}</span>
+                  <p className="text-base font-bold tabular-nums text-teal-700 dark:text-teal-300 flex items-center gap-1.5">
+                    <TrendingUp className="w-4 h-4" aria-hidden="true" />
+                    <span>{iqIndex}</span>
                   </p>
-                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">{copy.xpLabel}</p>
+                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">Skill Score</p>
                 </div>
                 <div className="p-3 bg-[var(--kq-surface)]">
                   <p className="text-base font-bold tabular-nums text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
@@ -2479,13 +2479,7 @@ export default function App() {
                     <span aria-hidden="true">❤️</span>
                     <span>{unlimitedHeartsActive ? '∞' : appState.resources.heartsRemaining}</span>
                   </p>
-                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">
-                    Hearts {unlimitedHeartsActive
-                      ? `(${copy.activeLabel})`
-                      : appState.resources.heartsRemaining < 5
-                        ? formatCountdown(appState.resources.heartRefillAtMs, nowMs)
-                        : 'full'}
-                  </p>
+                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">Hearts</p>
                 </div>
                 <div className="p-3 bg-[var(--kq-surface)]">
                   <p className="text-base font-bold tabular-nums text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
@@ -2666,7 +2660,7 @@ export default function App() {
             </button>
           </div>
 
-          <nav className="relative hidden md:flex items-center gap-7" aria-label="Primary navigation">
+          <nav className="relative hidden lg:flex items-center gap-7" aria-label="Primary navigation">
             {navItems.map((item) => {
               const active = activeTab === item.id;
               return (
@@ -2716,9 +2710,9 @@ export default function App() {
                 />
                 {appState.streak.currentStreak}d
               </span>
-              <span className="flex items-center gap-1 text-[var(--kq-accent-ink)]" title="XP">
-                <Zap className="w-3.5 h-3.5 fill-current shrink-0" />
-                {appState.streak.xp}
+              <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400" aria-label={unlimitedHeartsActive ? 'Unlimited hearts' : `${appState.resources.heartsRemaining} of 5 hearts`}>
+                <Heart className="w-4 h-4 fill-current shrink-0" aria-hidden="true" />
+                <span>{unlimitedHeartsActive ? '∞' : appState.resources.heartsRemaining}</span>
               </span>
               <span className="hidden sm:flex items-center gap-1 text-teal-700 dark:text-teal-300" title="Skill Score">
                 <TrendingUp className="w-3.5 h-3.5 shrink-0" />
@@ -3140,7 +3134,7 @@ export default function App() {
       {/* Mobile Bottom 5-Tab Bar with safe-area bottom inset, gliding indicator & spring icon pop */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 kq-safe-bottom bg-[var(--kq-surface)]/96 backdrop-blur-sm border-t border-[var(--kq-border)] overflow-hidden"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 kq-safe-bottom bg-[var(--kq-surface)]/96 backdrop-blur-sm border-t border-[var(--kq-border)] overflow-hidden"
       >
         <div className="relative h-[56px] grid grid-cols-5 items-center">
         {/* Gliding active capsule + top bar sliding smoothly across all 5 slots */}

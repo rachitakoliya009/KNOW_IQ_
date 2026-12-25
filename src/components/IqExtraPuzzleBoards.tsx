@@ -378,14 +378,15 @@ export const SwitchCodeBoard: React.FC<{
   const slotX = [45, 115, 185, 255];
   return (
     <div className="space-y-4">
-      <div className="p-3.5 rounded-2xl bg-gradient-to-b from-slate-900 to-slate-800 border border-slate-700 shadow-inner max-w-[340px] mx-auto space-y-1">
+      <div className="kq-puzzle-display p-3.5 rounded-2xl border border-slate-700 max-w-[340px] mx-auto space-y-2">
+        <p className="text-[10px] font-bold tracking-widest text-slate-300">INPUT</p>
         {/* Input row numbered 1..4 */}
         <div className="grid grid-cols-4 gap-2 text-center">
           {inputTokens.map((tok, i) => (
             <div key={i} className="flex flex-col items-center gap-1">
               <span className="text-[11px] font-black text-slate-400 tabular-nums">{i + 1}</span>
-              <div className="w-12 h-12 rounded-xl bg-slate-800/90 border border-slate-600/70 flex items-center justify-center shadow">
-                <GlossyTokenSvg shape={tok.shape} colorHex={tok.colorHex} size={32} />
+              <div className="kq-puzzle-socket w-12 h-12 rounded-xl border border-slate-600/70 flex items-center justify-center">
+                <GlossyTokenSvg shape={tok.shape} colorHex={tok.colorHex} size={36} />
               </div>
             </div>
           ))}
@@ -421,13 +422,14 @@ export const SwitchCodeBoard: React.FC<{
         </svg>
 
         {/* Output row */}
+        <p className="text-[10px] font-bold tracking-widest text-slate-300">OUTPUT</p>
         <div className="grid grid-cols-4 gap-2 text-center">
           {outputOrder.map((srcIdx, outIdx) => {
             const tok = inputTokens[srcIdx];
             return (
               <div key={outIdx} className="flex flex-col items-center">
-                <div className="w-12 h-12 rounded-xl bg-slate-800/90 border border-violet-400/50 flex items-center justify-center shadow-md">
-                  <GlossyTokenSvg shape={tok.shape} colorHex={tok.colorHex} size={32} />
+                <div className="kq-puzzle-socket w-12 h-12 rounded-xl border border-violet-400/50 flex items-center justify-center">
+                  <GlossyTokenSvg shape={tok.shape} colorHex={tok.colorHex} size={36} />
                 </div>
               </div>
             );

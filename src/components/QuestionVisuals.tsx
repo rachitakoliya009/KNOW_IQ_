@@ -725,8 +725,8 @@ export const QuestionInteractiveArea: React.FC<{
           )}
         </div>
         <div
-          className="grid gap-2 p-2.5 rounded-2xl bg-[var(--kq-surface-tint)] border border-[var(--kq-border)]"
-          style={{ gridTemplateColumns: `repeat(${payload.gridSize}, minmax(54px, 64px))` }}
+          className="kq-tile-tray grid gap-2 p-2.5 rounded-2xl bg-[var(--kq-surface-tint)] border border-[var(--kq-border)]"
+          style={{ gridTemplateColumns: `repeat(${payload.gridSize}, minmax(0, 64px))`, width: '100%', maxWidth: payload.gridSize * 64 + (payload.gridSize - 1) * 8 + 20 }}
         >
           {Array.from({ length: totalCells }, (_, idx) => {
             const isHighlighted = payload.highlightedCells.includes(idx);
@@ -755,10 +755,11 @@ export const QuestionInteractiveArea: React.FC<{
                       : isMissed
                         ? 'bg-amber-400/35 border-amber-500 text-amber-700 dark:text-amber-300'
                         : showLit
-                          ? 'bg-[#6D3DF5] border-violet-400 shadow-md scale-[0.98]'
+                          ? 'kq-lit-tile bg-[#6D3DF5] border-violet-400 scale-[0.98]'
                           : 'bg-[var(--kq-surface)] border-[var(--kq-border)] hover:border-[#6D3DF5]/50'
                 }`}
                 aria-label={`Grid cell ${idx + 1}`}
+                aria-pressed={isSelected}
               >
                 {isCorrectHit && <Check className="w-5 h-5" />}
                 {isWrongTap && <X className="w-5 h-5" />}

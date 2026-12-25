@@ -74,7 +74,7 @@ export const PracticeScreen: React.FC<{
           Practice
         </h1>
         <p className="text-sm text-[var(--kq-muted)]">
-          Extra puzzles, daily twists, and focused skill drills.
+          Choose a daily puzzle or focus on a specific skill.
         </p>
       </header>
 

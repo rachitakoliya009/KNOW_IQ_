@@ -255,7 +255,7 @@ export const Object3DPuzzleStage: React.FC<{
   return (
     <div className="space-y-4">
       {/* Interactive Real-World 3D Viewport */}
-      <div className="relative rounded-2xl overflow-hidden border border-[var(--kq-border)] bg-[#1B1433] shadow-inner">
+      <div className="kq-studio-frame relative rounded-2xl overflow-hidden border border-[var(--kq-border)] bg-[#1B1433]">
         {webglFailed ? (
           <div className="h-56 flex flex-col items-center justify-center p-5 text-center text-white/80 space-y-2">
             <Box className="w-8 h-8 text-violet-300" />
@@ -276,7 +276,7 @@ export const Object3DPuzzleStage: React.FC<{
             ? shelfPhase === 'memorize'
               ? 'Memorize objects on shelf…'
               : '1 object vanished — spot it!'
-            : 'Drag to spin 360°'}
+            : 'Drag to rotate'}
         </div>
 
         {/* Memory shelf countdown bar */}
@@ -290,8 +290,8 @@ export const Object3DPuzzleStage: React.FC<{
         )}
 
         {/* Compact Bottom Control Bar (solid dark backing, zero backdrop-filter) */}
-        <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#140E29] border-t border-white/10">
-          <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-[#140E29] border-t border-white/10">
+          <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
                 { id: 'angle', label: 'Angle' },
@@ -303,7 +303,8 @@ export const Object3DPuzzleStage: React.FC<{
                 key={btn.id}
                 type="button"
                 onClick={() => applyCameraPreset(btn.id)}
-                className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                aria-pressed={cameraView === btn.id}
+                className={`min-h-[44px] px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   cameraView === btn.id
                     ? 'bg-[#6D3DF5] text-white'
                     : 'bg-white/10 text-white/80 hover:bg-white/15'
@@ -314,13 +315,13 @@ export const Object3DPuzzleStage: React.FC<{
             ))}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {isMemoryShelf && shelfPhase === 'recall' && !disabled && (
               <button
                 type="button"
                 disabled={peeksLeft <= 0}
                 onClick={handlePeekShelf}
-                className="min-h-[32px] px-2.5 rounded-lg bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b disabled:opacity-40 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] px-2.5 rounded-lg bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b disabled:opacity-40 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
               >
                 <Eye className="w-3.5 h-3.5" /> Peek ({peeksLeft})
               </button>
@@ -328,7 +329,7 @@ export const Object3DPuzzleStage: React.FC<{
             <button
               type="button"
               onClick={() => applyCameraPreset('angle')}
-              className="min-h-[32px] min-w-[32px] rounded-lg bg-white/10 text-white/80 hover:bg-white/15 flex items-center justify-center cursor-pointer"
+              className="min-h-[44px] min-w-[44px] rounded-lg bg-white/10 text-white/80 hover:bg-white/15 flex items-center justify-center cursor-pointer"
               aria-label="Reset camera view"
             >
               <RotateCcw className="w-3.5 h-3.5" />

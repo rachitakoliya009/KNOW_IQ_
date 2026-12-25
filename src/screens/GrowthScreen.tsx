@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -26,10 +26,6 @@ import {
 import { getCopyDeck } from '../data/i18n';
 import { areaLevelFromRating, computeCalibratedIqTelemetry } from '../engine/eloEngine';
 import { buildMindCoachInsight, evaluateTrophies, getMindRank } from '../engine/gamification';
-import {
-  computeCohortSkillBenchmark,
-  getOnlineThinkersCount,
-} from '../engine/syntheticCommunity';
 import { CognitiveRadarChart } from '../components/CognitiveRadarChart';
 import { ShareStoryModal } from '../components/ShareStoryModal';
 import { TrophyVaultSection } from '../components/TrophyVaultSection';
@@ -137,12 +133,6 @@ export const GrowthScreen: React.FC<{
   const [windowTab, setWindowTab] = useState<WindowFilter>('Daily');
   const [showShareModal, setShowShareModal] = useState(false);
   const [heroFocus, setHeroFocus] = useState<'index' | 'streak' | 'played' | 'skills' | 'rank' | null>(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 5000);
-    return () => clearInterval(id);
-  }, []);
 
   const fieldsTried = COGNITIVE_AREAS.filter(
     (a) => (areaProgress[a.id]?.totalAttempts ?? 0) > 0
@@ -154,8 +144,6 @@ export const GrowthScreen: React.FC<{
   );
   const practiceIndex = iqTelemetry.skillIndex;
   const calibrationLabel = `${iqTelemetry.masteryBand} · ${iqTelemetry.calibrationSummary}`;
-  const cohortBenchmark = computeCohortSkillBenchmark(practiceIndex, 'Active Cohort');
-  const onlineThinkers = getOnlineThinkersCount(nowMs);
   const mindRank = getMindRank(streak.xp);
   const coachInsight = useMemo(
     () => buildMindCoachInsight(areaProgress, streak, dueReviewCount),
@@ -343,104 +331,43 @@ export const GrowthScreen: React.FC<{
         />
       )}
 
-      {/* Interactive Growth Hero — Clean mobile-first stacking & alignment */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-6 space-y-5">
+      {/* Skill overview */}
+      <section className="kq-growth-overview rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0 flex-1">
-            {/* Tactile Calibration Ring Visual */}
-            <button
-              type="button"
-              onClick={() => setHeroFocus((cur) => (cur === 'index' ? null : 'index'))}
-              aria-pressed={heroFocus === 'index'}
-              aria-label={`Skill Index ${practiceIndex} — tap for calibration insight`}
-              className={`relative w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center transition-transform active:scale-95 hover:scale-105 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--kq-accent)] ${
-                heroFocus === 'index' ? 'bg-[#6D3DF5]/12' : 'bg-[var(--kq-surface-tint)]/70'
-              }`}
-            >
-              <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="26"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="4.5"
-                  className="text-[var(--kq-border)]"
-                />
-                <circle
-                  cx="32"
-                  cy="32"
-                  r="26"
-                  fill="none"
-                  stroke={iqTelemetry.isCalibrated ? '#0D9488' : '#6D3DF5'}
-                  strokeWidth="4.5"
-                  strokeLinecap="round"
-                  strokeDasharray={`${Math.PI * 52}`}
-                  strokeDashoffset={`${Math.PI * 52 * (1 - Math.min(1, Math.max(0.08, iqTelemetry.calibrationDay / 7)))}`}
-                  className="transition-all duration-500"
-                />
+          <div className="flex items-center gap-4 min-w-0">
+            <button type="button" onClick={() => setHeroFocus((cur) => cur === 'index' ? null : 'index')}
+              aria-pressed={heroFocus === 'index'} aria-label={`Skill Index ${practiceIndex} — calibration details`}
+              className="kq-growth-emblem relative w-[76px] h-[76px] shrink-0 rounded-2xl flex items-center justify-center">
+              <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 76 76" aria-hidden="true">
+                <circle cx="38" cy="38" r="31" fill="none" stroke="currentColor" strokeWidth="4" className="text-[var(--kq-border)]" />
+                <circle cx="38" cy="38" r="31" fill="none" stroke="url(#growth-ring)" strokeWidth="4" strokeLinecap="round"
+                  strokeDasharray={Math.PI * 62} strokeDashoffset={Math.PI * 62 * (1 - iqTelemetry.calibrationDay / 7)} />
+                <defs><linearGradient id="growth-ring"><stop stopColor="#6D3DF5" /><stop offset="1" stopColor="#0D9488" /></linearGradient></defs>
               </svg>
-              <span className="text-2xl leading-none select-none" aria-hidden="true">
-                {iqTelemetry.isCalibrated ? '🏆' : '🧠'}
-              </span>
+              <Brain className="w-8 h-8 text-[var(--kq-accent-ink)]" aria-hidden="true" />
             </button>
-
-            <div className="space-y-1 min-w-0">
-              <p className="text-xs font-medium text-[var(--kq-muted)]">
-                Skill Index · {iqTelemetry.masteryBand}
-              </p>
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <h1 className="text-4xl sm:text-5xl font-display font-bold text-[var(--kq-text)] tabular-nums tracking-tight leading-none">
-                  {practiceIndex}
-                </h1>
-                <span
-                  className={`text-xs font-semibold inline-flex items-center gap-1 ${
-                    iqTelemetry.isCalibrated
-                      ? 'text-teal-600 dark:text-teal-400'
-                      : 'text-[#6D3DF5] dark:text-violet-300'
-                  }`}
-                >
-                  <span aria-hidden="true">{iqTelemetry.isCalibrated ? '✨' : '⚡'}</span>
-                  {iqTelemetry.isCalibrated ? 'Calibrated' : 'Baseline'}
-                </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[var(--kq-muted)]">Skill Index</p>
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <h1 className="text-4xl sm:text-5xl font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight">{practiceIndex}</h1>
+                <span className="kq-growth-status">{iqTelemetry.isCalibrated ? 'Calibrated' : 'Calibrating'}</span>
               </div>
-              {!isChildSafe && (
-                <p className="text-xs text-[var(--kq-muted)] tabular-nums pt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  <span>Top {cohortBenchmark.topPercent}%</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Avg {cohortBenchmark.cohortAvgIndex}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-teal-500" aria-hidden="true" />
-                    {onlineThinkers.toLocaleString()} live
-                  </span>
-                </p>
-              )}
-              <p className="text-[11px] font-medium text-[var(--kq-muted)]/90 leading-snug pt-0.5">{ui.mindProfileNote}</p>
+              <p className="text-xs text-[var(--kq-muted)] mt-1">{iqTelemetry.masteryBand} · {iqTelemetry.calibrationDay}/7 active days</p>
             </div>
           </div>
-
           <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-            <button
-              type="button"
-              onClick={onOpenMonthlyCheck}
-              className="flex-1 sm:flex-none min-h-[42px] px-4 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] active:scale-[0.98] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-            >
-              <CalendarCheck2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>{copy.monthlyCheck}</span>
+            <button type="button" onClick={onOpenMonthlyCheck}
+              className="kq-btn-primary flex-1 sm:flex-none px-4 text-xs inline-flex items-center justify-center gap-1.5">
+              <CalendarCheck2 className="w-4 h-4" aria-hidden="true" /> {copy.monthlyCheck}
             </button>
-            <button
-              type="button"
-              onClick={() => setShowShareModal(true)}
-              className="min-h-[42px] w-[42px] rounded-xl border border-[var(--kq-border)] text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)] active:scale-95 flex items-center justify-center transition-all cursor-pointer shrink-0"
-              aria-label={copy.shareBtn}
-            >
+            <button type="button" onClick={() => setShowShareModal(true)}
+              className="kq-btn-secondary min-w-[44px] flex items-center justify-center" aria-label={copy.shareBtn}>
               <Share2 className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Strict 3-stat emoji tiles: Streak · XP · Skill Score */}
+        {/* Journey activity */}
         <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[var(--kq-border)]">
           <button
             type="button"
@@ -469,28 +396,28 @@ export const GrowthScreen: React.FC<{
                 : 'hover:bg-[var(--kq-surface-tint)]/75'
             }`}
           >
-            <span className="text-base leading-none block mb-1 select-none" aria-hidden="true">⚡</span>
+              <span className="text-base leading-none block mb-1 select-none" aria-hidden="true">🎯</span>
             <p className="text-lg font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight">
-              {streak.xp.toLocaleString()}
+              {streak.gamesPlayed.toLocaleString()}
             </p>
-            <p className="text-[11px] font-medium text-[#6D3DF5] dark:text-violet-300">XP</p>
+            <p className="text-[11px] font-medium text-[#6D3DF5] dark:text-violet-300">Rounds</p>
           </button>
 
           <button
             type="button"
-            onClick={() => setHeroFocus((cur) => (cur === 'index' ? null : 'index'))}
-            aria-pressed={heroFocus === 'index'}
+            onClick={() => setHeroFocus((cur) => (cur === 'skills' ? null : 'skills'))}
+            aria-pressed={heroFocus === 'skills'}
             className={`px-2 py-2.5 rounded-xl text-center transition-all active:scale-[0.98] cursor-pointer ${
-              heroFocus === 'index'
+              heroFocus === 'skills'
                 ? 'bg-teal-500/14 ring-1 ring-teal-500/35'
                 : 'hover:bg-[var(--kq-surface-tint)]/75'
             }`}
           >
             <span className="text-base leading-none block mb-1 select-none" aria-hidden="true">🧠</span>
             <p className="text-lg font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight">
-              {practiceIndex}
+              {fieldsTried}/{COGNITIVE_AREAS.length}
             </p>
-            <p className="text-[11px] font-medium text-teal-700 dark:text-teal-300">Skill Score</p>
+            <p className="text-[11px] font-medium text-teal-700 dark:text-teal-300">Skills tried</p>
           </button>
         </div>
 
@@ -509,7 +436,7 @@ export const GrowthScreen: React.FC<{
               {heroFocus === 'streak' &&
                 `🔥 Best streak: ${Math.max(streak.longestStreak, streak.currentStreak)} day${Math.max(streak.longestStreak, streak.currentStreak) === 1 ? '' : 's'}. One short round today keeps the flame lit.`}
               {heroFocus === 'played' &&
-                `🎯 ${streak.xp.toLocaleString()} total XP earned across ${streak.gamesPlayed} round${streak.gamesPlayed === 1 ? '' : 's'}.`}
+                `You have played ${streak.gamesPlayed} round${streak.gamesPlayed === 1 ? '' : 's'}.`}
               {heroFocus === 'skills' &&
                 (fieldsTried < COGNITIVE_AREAS.length
                   ? `🧩 ${COGNITIVE_AREAS.length - fieldsTried} skill${COGNITIVE_AREAS.length - fieldsTried === 1 ? '' : 's'} left to try for a full profile.`
@@ -529,17 +456,17 @@ export const GrowthScreen: React.FC<{
           </div>
         )}
 
-        {/* Interactive 7-Day Calibration Step Track */}
+        {/* Calibration progress */}
         <button
           type="button"
-          onClick={() => setHeroFocus((cur) => (cur === 'rank' ? null : 'rank'))}
-          aria-pressed={heroFocus === 'rank'}
+          onClick={() => setHeroFocus((cur) => (cur === 'index' ? null : 'index'))}
+          aria-pressed={heroFocus === 'index'}
           className="w-full text-left space-y-2 rounded-xl p-1 -m-1 hover:bg-[var(--kq-surface-tint)]/55 transition-colors cursor-pointer"
         >
           <div className="flex items-center justify-between text-[11px] font-medium text-[var(--kq-muted)] tabular-nums">
             <span className="inline-flex items-center gap-1.5">
               <span aria-hidden="true">{iqTelemetry.isCalibrated ? '✨' : '🏅'}</span>
-              Rank {mindRank.tier} · {mindRank.title}
+              Calibration progress
             </span>
             <span>{Math.min(7, iqTelemetry.calibrationDay)}/7 days</span>
           </div>

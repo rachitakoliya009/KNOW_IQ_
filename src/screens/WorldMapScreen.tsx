@@ -60,6 +60,24 @@ import { getUiStrings } from '../data/uiStrings';
 
 const WEEK_DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
+const journeyLabels: Record<AppLanguage, [string, string]> = {
+  en: ['Continue learning', 'Start next task'],
+  zh: ['继续学习', '开始下一项任务'],
+  hi: ['सीखना जारी रखें', 'अगला कार्य शुरू करें'],
+  es: ['Seguir aprendiendo', 'Iniciar la siguiente tarea'],
+  ar: ['متابعة التعلم', 'ابدأ المهمة التالية'],
+  fr: ['Continuer à apprendre', 'Commencer la prochaine tâche'],
+  bn: ['শেখা চালিয়ে যান', 'পরের কাজ শুরু করুন'],
+  pt: ['Continuar aprendendo', 'Iniciar próxima tarefa'],
+  id: ['Lanjutkan belajar', 'Mulai tugas berikutnya'],
+  ur: ['سیکھنا جاری رکھیں', 'اگلا کام شروع کریں'],
+  mr: ['शिकत राहा', 'पुढील काम सुरू करा'],
+  te: ['నేర్చుకోవడం కొనసాగించండి', 'తదుపరి పని ప్రారంభించండి'],
+  ta: ['கற்றலைத் தொடருங்கள்', 'அடுத்த பணியைத் தொடங்குங்கள்'],
+  gu: ['શીખવાનું ચાલુ રાખો', 'આગળનું કાર્ય શરૂ કરો'],
+  kn: ['ಕಲಿಕೆಯನ್ನು ಮುಂದುವರಿಸಿ', 'ಮುಂದಿನ ಕಾರ್ಯ ಪ್ರಾರಂಭಿಸಿ'],
+};
+
 function getLocalizedDayInitial(date: Date, language: AppLanguage, fallback: string): string {
   try {
     return new Intl.DateTimeFormat(language, { weekday: 'narrow' }).format(date);
@@ -258,10 +276,9 @@ export const WorldMapScreen: React.FC<{
     currentChapter.spec.id !== resumeChapter.spec.id ||
     safeUnitIdx !== resumeUnitIndex;
 
-  const handleDirectStart = () => {
+  const resumeDestination = (() => {
     if (resumeTaskIndex >= 0) {
-      onStartTask(resumeChapter, resumeTask, resumeUnit.title);
-      return;
+      return { chapter: resumeChapter, task: resumeTask, unit: resumeUnit, taskNumber: resumeTaskIndex + 1, replay: false };
     }
     const nextUnitIdx = resumeUnitIndex + 1;
     if (
@@ -269,17 +286,18 @@ export const WorldMapScreen: React.FC<{
       isUnitUnlocked(resumeChapterIndex, nextUnitIdx, CHAPTERS, gameProgress.taskRecords)
     ) {
       const nextUnit = resumeChapter.units[nextUnitIdx];
-      onStartTask(resumeChapter, nextUnit.tasks[0], nextUnit.title);
-      return;
+      return { chapter: resumeChapter, task: nextUnit.tasks[0], unit: nextUnit, taskNumber: 1, replay: false };
     }
     if (
       isGuardianUnlocked(resumeChapterIndex, CHAPTERS, gameProgress.taskRecords) &&
       !isTaskCompleted(resumeChapter.guardianTask.id, gameProgress.taskRecords)
     ) {
-      onStartTask(resumeChapter, resumeChapter.guardianTask, 'Guardian Trial');
-      return;
+      return { chapter: resumeChapter, task: resumeChapter.guardianTask, unit: null, taskNumber: 0, replay: false };
     }
-    onStartTask(resumeChapter, resumeTask, resumeUnit.title);
+    return { chapter: resumeChapter, task: resumeTask, unit: resumeUnit, taskNumber: resumeTaskIndex >= 0 ? resumeTaskIndex + 1 : resumeUnit.tasks.length, replay: true };
+  })();
+  const handleDirectStart = () => {
+    onStartTask(resumeDestination.chapter, resumeDestination.task, resumeDestination.unit?.title ?? 'Guardian Trial');
   };
 
   const nowDate = new Date(nowMs);
@@ -344,7 +362,24 @@ export const WorldMapScreen: React.FC<{
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-24 lg:pb-0">
+      {!showSwitchModal && !showChestModal && createPortal(
+        <aside className="kq-resume-dock lg:hidden" aria-label="Continue learning">
+          <div className="kq-resume-inner">
+            <div className="min-w-0 flex-1">
+              <p className="kq-resume-location">
+                {resumeDestination.replay ? 'Replay' : `World ${resumeDestination.chapter.spec.number}`}
+                {resumeDestination.unit ? ` · Unit ${resumeDestination.unit.indexInChapter + 1} · Task ${resumeDestination.taskNumber}` : ' · Guardian'}
+              </p>
+              <p className="kq-resume-title">{resumeDestination.task.skin}</p>
+            </div>
+            <button type="button" onClick={handleDirectStart} className="kq-btn-primary kq-resume-action">
+              <Play className="w-4 h-4 fill-current shrink-0" aria-hidden="true" />
+              <span>{journeyLabels[language][1]}</span>
+            </button>
+          </div>
+        </aside>, document.body
+      )}
       {showChestModal && (
         <DailyQuestChestModal
           reward={{ sparks: 20, doubleXpMinutes: 15 }}
@@ -392,62 +427,37 @@ export const WorldMapScreen: React.FC<{
         </div>
       )}
 
-      {/* Primary #1 Hero: Today's 3-Min Workout + 3 Core Scores (🔥 Streak · ⚡ XP · 🧠 Skill Score) */}
-      <section className="kq-card p-5 sm:p-6 space-y-5 relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-16 -right-12 w-44 h-44 rounded-full bg-[#6D3DF5]/10 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-14 -left-10 w-36 h-36 rounded-full bg-teal-500/10 blur-3xl"
-        />
+      {/* Keep the next lesson visible before secondary activities. */}
+      <section className="kq-card kq-journey-hero p-5 sm:p-6 space-y-5 relative overflow-hidden">
         <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-transform hover:scale-105 ${
-                dailyWorkoutDoneToday
-                  ? 'bg-teal-500/14 text-teal-600 dark:text-teal-400'
-                  : 'bg-[var(--kq-accent-soft)] text-[var(--kq-accent)]'
-              }`}
-            >
-              {dailyWorkoutDoneToday ? (
-                <Check className="w-6 h-6 stroke-[2.5]" />
-              ) : (
-                <Zap className="w-6 h-6 fill-current" />
-              )}
+            <div className="kq-quo-welcome" aria-hidden="true">
+              <QuoMascot expression="WELCOME" size={44} animate={false} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-display font-extrabold text-[var(--kq-text)] truncate tracking-tight">
-                  {ui.todayWorkoutTitle}
+                <h1 className="text-xl sm:text-2xl font-display font-bold text-[var(--kq-text)] tracking-tight">
+                {journeyLabels[language][0]}
                 </h1>
-                {dailyWorkoutDoneToday && (
-                  <span className="text-xs font-semibold text-teal-600 dark:text-teal-400 shrink-0">
-                    {ui.doneLabel}
-                  </span>
-                )}
               </div>
               <p className="text-xs sm:text-sm text-[var(--kq-muted)] truncate mt-0.5">
-                {weakestAreaTitle
-                  ? `${ui.focusPrefix}: ${weakestAreaTitle} · 2–3 min`
-                  : ui.quickSprintSubtitle}
+                {resumeChapter.spec.title} · {resumeUnit.title}
               </p>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={onStartDailyWorkout ?? handleDirectStart}
-            className="kq-btn-primary w-full sm:w-auto sm:min-w-[196px] min-h-[50px] px-6 text-sm sm:text-base font-extrabold flex items-center justify-center gap-2 shrink-0 active:scale-[0.98] transition-transform"
+            onClick={handleDirectStart}
+            className="kq-btn-primary hidden lg:flex lg:w-auto lg:min-w-[196px] min-h-[50px] px-6 text-sm sm:text-base font-extrabold items-center justify-center gap-2 shrink-0 active:scale-[0.98] transition-transform"
           >
             <Play className="w-4 h-4 fill-current shrink-0" />
-            <span>{dailyWorkoutDoneToday ? ui.playAgain : ui.startWorkout}</span>
+            <span>{journeyLabels[language][1]}</span>
           </button>
         </div>
 
-        {/* Strict 3-Score Interactive Summary Strip: 🔥 Streak · ⚡ XP · 🧠 Skill Score */}
-        <div className="relative grid grid-cols-3 gap-2.5 pt-3.5 border-t border-[var(--kq-border)] text-center">
+        {/* Journey status */}
+        <div className="kq-journey-stats relative grid grid-cols-3 gap-2.5 pt-3.5 border-t border-[var(--kq-border)] text-center">
           <button
             type="button"
             onClick={() => {
@@ -462,20 +472,15 @@ export const WorldMapScreen: React.FC<{
             </p>
             <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 mt-0.5">Streak</p>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setHubTab('quests');
-              document.getElementById('kq-daily-hub')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }}
-            className="rounded-xl bg-[#6D3DF5]/8 hover:bg-[#6D3DF5]/16 active:scale-[0.97] border border-[#6D3DF5]/20 py-2.5 px-2 transition-all cursor-pointer"
+          <div
+            className="rounded-xl bg-rose-500/8 border border-rose-500/20 py-2.5 px-2"
           >
             <p className="text-lg sm:text-xl font-display font-extrabold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1">
-              <span aria-hidden="true">⚡</span>
-              <span>{streak.xp.toLocaleString()}</span>
+              <Heart className="w-5 h-5 fill-rose-500 text-rose-500" aria-hidden="true" />
+              <span>{unlimitedHeartsActive ? '∞' : resources.heartsRemaining}</span>
             </p>
-            <p className="text-[11px] font-semibold text-[var(--kq-accent-ink)] mt-0.5">XP</p>
-          </button>
+            <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 mt-0.5">Hearts</p>
+          </div>
           <button
             type="button"
             onClick={() => {
@@ -492,6 +497,21 @@ export const WorldMapScreen: React.FC<{
         </div>
       </section>
 
+      {onStartDailyWorkout && (
+        <button
+          type="button"
+          onClick={onStartDailyWorkout}
+          className="kq-daily-shortcut w-full flex items-center gap-3 text-left"
+        >
+          <span className="kq-daily-icon" aria-hidden="true"><Zap className="w-5 h-5" /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-bold text-[var(--kq-text)]">{ui.todayWorkoutTitle}</span>
+            <span className="block text-sm text-[var(--kq-muted)]">{dailyWorkoutDoneToday ? ui.doneLabel : ui.quickSprintSubtitle}</span>
+          </span>
+          <ChevronRight className="w-5 h-5 text-[var(--kq-muted)] shrink-0" aria-hidden="true" />
+        </button>
+      )}
+
       {/* Golden Ratio (61.8% / 38.2%) Editorial Desktop Layout / Single-Column Mobile */}
       <div className="kq-phi-grid items-start">
         {/* PRIMARY ZONE (61.8%): Active World Header + Interactive Tactile Stage Path */}
@@ -505,7 +525,7 @@ export const WorldMapScreen: React.FC<{
           >
             <div className="h-1.5 w-full" style={{ backgroundColor: spec.accentColorHex }} />
             <div className="p-4 sm:p-[var(--phi-space-lg)] space-y-4">
-              <div className="flex items-start justify-between gap-3">
+              <div className="kq-world-heading flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <World3DMedallion
                     worldNumber={spec.number}
@@ -514,7 +534,7 @@ export const WorldMapScreen: React.FC<{
                     locked={!currentUnitUnlocked}
                   />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[var(--kq-muted)] truncate flex items-center gap-1.5">
+                    <p className="text-xs font-semibold text-[var(--kq-muted)] flex flex-wrap items-center gap-1.5">
                       <span>World {spec.number} of 12 · {spec.title}</span>
                       {!currentUnitUnlocked && (
                         <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-600 dark:text-amber-400">
@@ -522,10 +542,10 @@ export const WorldMapScreen: React.FC<{
                         </span>
                       )}
                     </p>
-                    <h2 className="text-lg sm:text-xl font-extrabold text-[var(--kq-text)] leading-tight truncate tracking-tight">
+                    <h2 className="text-lg sm:text-xl font-extrabold text-[var(--kq-text)] leading-tight tracking-tight">
                       {currentUnit.title}
                     </h2>
-                    <p className="text-xs text-[var(--kq-muted)] truncate mt-0.5">
+                    <p className="text-xs text-[var(--kq-muted)] mt-0.5">
                       {mindWorld.parameterName} · Level {masteryInfo.current.level}/5
                     </p>
                   </div>
@@ -546,8 +566,8 @@ export const WorldMapScreen: React.FC<{
 
               {/* 5-Level Mastery Progress */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-[var(--kq-muted)] tabular-nums gap-2">
-                  <span className="truncate">
+                <div className="flex flex-wrap items-center justify-between text-xs text-[var(--kq-muted)] tabular-nums gap-2">
+                  <span>
                     {copy.unitProgressLabel}: {unitStats.completed}/{unitStats.total} ({chapterStats.pct}%)
                     {!isChildSafe ? ` · ${worldExplorers.toLocaleString()} exploring today` : ''}
                   </span>
@@ -1425,13 +1445,6 @@ export const WorldMapScreen: React.FC<{
                     <span className="flex items-center gap-1.5 font-medium text-[var(--kq-text)] tabular-nums">
                       <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
                       {unlimitedHeartsActive ? '∞' : resources.heartsRemaining}
-                      <span className="text-[var(--kq-muted)] font-normal">
-                        {unlimitedHeartsActive
-                          ? copy.activeLabel
-                          : resources.heartsRemaining < 5
-                            ? formatCountdown(resources.heartRefillAtMs, nowMs)
-                            : copy.fullLabel}
-                      </span>
                     </span>
                     <span className="flex items-center gap-1.5 font-medium text-[var(--kq-text)] tabular-nums">
                       <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
