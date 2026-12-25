@@ -44,9 +44,9 @@ jobs:
           rm -rf dist
           npm run build:apk-web
 
-      - name: Install Capacitor Android & AdMob bridge
+      - name: Install Capacitor Android, AdMob & Share bridge
         run: |
-          npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/admob@6
+          npm install --no-save @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor-community/admob@6 @capacitor/share@6
 
       - name: Generate fresh Capacitor Android project (replaces old /app Kotlin APK target)
         run: |

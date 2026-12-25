@@ -1,13 +1,15 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.6",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "build:apk-web": "VITE_BUILD_TARGET=capacitor vite build",
     "build:apk": "bash scripts/build-apk.sh",
+    "build:aab": "bash scripts/build-release-aab.sh",
+    "android:verify-key": "bash scripts/verify-upload-key.sh",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"

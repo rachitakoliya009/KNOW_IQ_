@@ -3592,6 +3592,47 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     expect(duelLobbySrc).not.toContain('${window.location.origin}/duel/');
     expect(duelLobbySrc).toContain('resolvePublicShareOrigin()');
   });
+
+  it('protects Android keystores and configures signed Play Console release AAB builds cleanly', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
+    expect(pkg.version).toBe('1.0.6');
+    expect(pkg.scripts['build:aab']).toBe('bash scripts/build-release-aab.sh');
+    expect(pkg.scripts['android:verify-key']).toBe('bash scripts/verify-upload-key.sh');
+
+    const gitignore = fs.readFileSync(path.resolve(process.cwd(), '.gitignore'), 'utf8');
+    expect(gitignore).toContain('*.jks');
+    expect(gitignore).toContain('*.keystore');
+    expect(gitignore).toContain('*.pem');
+    expect(gitignore).toContain('key.properties');
+
+    const debugWf = fs.readFileSync(
+      path.resolve(process.cwd(), '.github/workflows/build-android-apk.yml'),
+      'utf8'
+    );
+    expect(debugWf).toContain('@capacitor/share@6');
+
+    const releaseWf = fs.readFileSync(
+      path.resolve(process.cwd(), '.github/workflows/build-android-release.yml'),
+      'utf8'
+    );
+    expect(releaseWf).toContain('ANDROID_KEYSTORE_BASE64');
+    expect(releaseWf).toContain('build-release-aab.sh');
+
+    const releaseScript = fs.readFileSync(
+      path.resolve(process.cwd(), 'scripts/build-release-aab.sh'),
+      'utf8'
+    );
+    expect(releaseScript).toContain('bundleRelease');
+    expect(releaseScript).toContain('verify-upload-key.sh');
+    expect(releaseScript).toContain('ANDROID_APP_ID');
+
+    const verifyScript = fs.readFileSync(
+      path.resolve(process.cwd(), 'scripts/verify-upload-key.sh'),
+      'utf8'
+    );
+    expect(verifyScript).toContain('AD:4E:A2:62:FD:49:EB:89:62:7D:6F:8D:82:88:44:70:C1:D8:7D:42');
+    expect(verifyScript).toContain('upload_certificate.pem');
+  });
 });
 
 

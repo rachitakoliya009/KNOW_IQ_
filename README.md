@@ -289,6 +289,13 @@ We verified the Capacitor build (`VITE_BUILD_TARGET=capacitor npm run build`):
 
 Always **uninstall any older KnowIQ APK** from your phone before installing the new one.
 
+### Building a Signed Play Console Release (`.aab`, v1.0.6 / build 7)
+- **Verify an existing keystore against release 6 (`1.0.5`) SHA-1:** `bash scripts/verify-upload-key.sh /path/to/upload.jks [alias]`
+- **Lost the upload key?** Generate a fresh key + reset certificate with `npm run android:verify-key -- --generate ./keystore-out`, then upload `upload_certificate.pem` in **Play Console → App integrity → App signing → Request upload key reset**.
+- **Build signed `.aab` + `.apk` locally:** `ANDROID_KEYSTORE_PATH=... ANDROID_KEYSTORE_PASSWORD=... ANDROID_KEY_ALIAS=upload ANDROID_KEY_PASSWORD=... npm run build:aab` *(pass `EXPECTED_UPLOAD_SHA1=SKIP` after a key reset and `ANDROID_APP_ID=...` if your Play listing package name differs from `com.knowiq.app`).*
+- **GitHub Actions (signed release):** Add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` to Repository Secrets and run **Actions → Build Signed KnowIQ Release AAB (Google Play)**.
+- See [`STORE_RELEASE_NOTES.md`](./STORE_RELEASE_NOTES.md) for the full Play Console upload-key recovery checklist.
+
 ---
 
 ## QA Testing & Verification Report
