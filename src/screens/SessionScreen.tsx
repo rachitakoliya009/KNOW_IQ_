@@ -988,10 +988,10 @@ export const SessionScreen: React.FC<{
     );
     const adaptiveHint =
       accPct >= 80
-        ? 'Great pace & accuracy — next task unlocked! Keep your streak going.'
+        ? '🔥 Great pace!'
         : missedAreas.length > 0
-          ? `Adaptive Focus: Practice ${COGNITIVE_AREAS.find((a) => a.id === missedAreas[0])?.shortTitle ?? missedAreas[0]} in Mistake Tune-Up.`
-          : 'Steady run — replay for 3/3 stars anytime or advance forward!';
+          ? `🎯 Try ${COGNITIVE_AREAS.find((a) => a.id === missedAreas[0])?.shortTitle ?? missedAreas[0]}`
+          : '👍 Solid run!';
 
     const communityBenchmark = computeSessionCommunityBenchmark(accPct, summary.elapsedMs, totalQ);
 
@@ -1147,51 +1147,49 @@ export const SessionScreen: React.FC<{
 
           <div className="rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] p-3.5 text-left space-y-3">
             <div className="flex items-center justify-between text-xs font-bold text-[var(--kq-muted)]">
-              <span>{isAssessmentMode ? 'Standardized 12-Domain Report' : copy.basicSessionReport}</span>
+              <span>{isAssessmentMode ? '📊 12-Skill Report' : '📊 Result'}</span>
               <span className="tabular-nums text-[#6D3DF5] dark:text-violet-300">
                 {isAssessmentMode
-                  ? 'Calibrated Evaluation'
-                  : `+${summary.xpEarned} ${copy.xpLabel} · +${summary.sparksEarned} Sparks`}
+                  ? '✓ Complete'
+                  : `+${summary.xpEarned} XP · +${summary.sparksEarned} ⚡`}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-              <div className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]">
+            <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
+                <p className="text-xs leading-none mb-1" aria-hidden="true">🎯</p>
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">{accPct}%</p>
-                <p className="text-[11px] text-[var(--kq-muted)]">{copy.accuracyLabel}</p>
               </div>
-              <div className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]">
+              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
+                <p className="text-xs leading-none mb-1" aria-hidden="true">✓</p>
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">
                   {summary.correctCount}/{totalQ}
                 </p>
-                <p className="text-[11px] text-[var(--kq-muted)]">{copy.rightAnswerTitle}</p>
               </div>
-              <div className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]">
+              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
+                <p className="text-xs leading-none mb-1" aria-hidden="true">⏱</p>
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">{timeLabel}</p>
-                <p className="text-[11px] text-[var(--kq-muted)]">{avgPaceSec}s/Q</p>
               </div>
-              <div className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]">
+              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
+                <p className="text-xs leading-none mb-1" aria-hidden="true">🔥</p>
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">
                   {summary.bestCombo}x
                 </p>
-                <p className="text-[11px] text-[var(--kq-muted)]">Combo</p>
               </div>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] flex items-start gap-2 text-xs text-[var(--kq-text)]">
-              <Sparkles className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0 mt-0.5" />
-              <span>{adaptiveHint}</span>
+            <div className="px-2.5 py-2 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] flex items-center gap-2 text-xs text-[var(--kq-text)]">
+              <Sparkles className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+              <span className="truncate">{adaptiveHint}</span>
             </div>
 
             {!isChildSafe && (
-              <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold text-[var(--kq-muted)] px-1 tabular-nums">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[var(--kq-muted)] px-1 tabular-nums">
                 <span>
                   <Users className="w-3.5 h-3.5 inline mr-1 text-[#6D3DF5] dark:text-violet-300" />
-                  Ahead of <span className="font-bold text-[var(--kq-text)]">{communityBenchmark.fasterThanPct}%</span> of thinkers on this stage
+                  Beat <span className="font-bold text-[var(--kq-text)]">{communityBenchmark.fasterThanPct}%</span>
                 </span>
-                <span>
-                  Avg {communityBenchmark.communityAvgAccPct}% · {communityBenchmark.paceLabel}
-                </span>
+                <span>Avg {communityBenchmark.communityAvgAccPct}% · {communityBenchmark.paceLabel}</span>
               </div>
             )}
 
@@ -1352,8 +1350,8 @@ export const SessionScreen: React.FC<{
                               highlightLeft: config.title,
                               benchmarkLine:
                                 pct >= 100
-                                  ? 'Flawless run · Think you can match it?'
-                                  : `Completed in ${timeLabel} · Beat my score!`,
+                                  ? '💯 Flawless run!'
+                                  : `⏱ ${timeLabel} · Beat me!`,
                               stats: [
                                 { value: `${streakDays}d`, label: copy.streakLabel },
                                 { value: `+${summary.xpEarned}`, label: copy.xpLabel },
@@ -1362,7 +1360,7 @@ export const SessionScreen: React.FC<{
                               streakDays,
                               inviteCode,
                               shareUrl: challengeUrl,
-                              ctaText: 'BEAT MY SCORE · +15 WELCOME SPARKS',
+                              ctaText: 'BEAT ME · +15 ✨',
                               isChildSafe,
                             };
                             const blob = await renderKnowIqShareCardBlob(cardData);
@@ -1692,11 +1690,13 @@ export const SessionScreen: React.FC<{
               <Shield className="w-4 h-4 text-violet-300 shrink-0" />
               <div className="min-w-0">
                 <span className="text-xs font-bold block truncate">
-                  {config.taskType === 'GUARDIAN' ? 'Chapter Guardian Shield' : 'Boss Stage Shield'}
+                  {config.taskType === 'GUARDIAN' ? 'Guardian' : 'Boss'}
                 </span>
-                <span className="text-[11px] text-white/80 block truncate">
-                  {bossLastEvent ?? 'Solve under 9s for CRIT -2 · Misses recharge +1'}
-                </span>
+                {bossLastEvent && (
+                  <span className="text-[11px] text-white/80 block truncate">
+                    {bossLastEvent}
+                  </span>
+                )}
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -1748,9 +1748,9 @@ export const SessionScreen: React.FC<{
             <div className="flex justify-center">
               <QuoMascot expression="REST" size={80} />
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)]">0 / 5 Hearts Remaining</h2>
+            <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)]">💔 0 / 5 Hearts</h2>
             <p className="text-xs sm:text-sm text-[var(--kq-muted)]">
-              Restore a heart with Sparks on Home or use an available reward option.
+              ✨ Restore a heart
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
               {!isChildSafe && rewardedAdsRemaining > 0 && onWatchAdForHeart && (
@@ -1768,7 +1768,7 @@ export const SessionScreen: React.FC<{
                   className="w-full sm:w-auto min-h-[46px] px-5 py-2.5 rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors"
                 >
                   <PlayCircle className="w-4 h-4 shrink-0" />
-                  <span>Watch Ad · Restore +1 Heart</span>
+                  <span>+1 ❤️ Ad</span>
                 </button>
               )}
               <button
@@ -1782,7 +1782,7 @@ export const SessionScreen: React.FC<{
         ) : (
           <div
             key={question.id}
-            className="kq-question-enter rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-6 shadow-sm space-y-4 relative"
+            className="kq-question-enter rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 sm:p-7 space-y-5 relative"
           >
             {floatingPopup && (
               <div
@@ -1809,7 +1809,7 @@ export const SessionScreen: React.FC<{
 
             <div className="space-y-1.5">
               {(config.worldTitle || config.unitTitle || isAssessmentMode) && (
-                <p className="text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300 break-words">
+                <p className="text-[11px] font-semibold text-[var(--kq-accent-ink)] break-words">
                   {isAssessmentMode
                     ? `${ui.assessmentTitle} · ${index + 1}/${config.questions.length}`
                     : [config.worldTitle, config.unitTitle].filter(Boolean).join(' · ')}
@@ -2139,7 +2139,7 @@ export const SessionScreen: React.FC<{
 
             <div className="hidden md:flex items-center justify-center gap-3 text-[11px] text-[var(--kq-muted)] pt-0.5">
               <Keyboard className="w-3.5 h-3.5" />
-              <span>1–5 / A–E to pick · Enter to check · H for hint · Esc to exit</span>
+              <span>1–5 · Enter · H · Esc</span>
             </div>
           </div>
         )}

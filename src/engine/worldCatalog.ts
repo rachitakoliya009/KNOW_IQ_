@@ -503,15 +503,35 @@ function buildTaskDefsForUnit(
     }
     count = Math.max(6, Math.min(18, count));
 
-    // Very slow, confidence-building difficulty ramp (1 -> 5):
-    // Early tasks stay at Level 1 so everyone starts with instant momentum and "Aha!" joy
-    const gentleMacro = chapterIdx * 0.16 + unitIdx * 0.14;
-    const gentleLocal = frac * 1.45;
-    const rawDifficulty = 1 + Math.floor(gentleMacro + gentleLocal);
-    const difficulty =
-      t < 3 && chapterIdx < 4 && unitIdx < 3
-        ? 1
-        : Math.max(1, Math.min(5, type === 'BOSS' ? Math.min(5, rawDifficulty + 1) : rawDifficulty));
+    // Research-backed Chapter 1–12 Difficulty Curve:
+    // Ch 1–2  (idx 0–1):  Level 1 (very easy & simple; Boss L2)
+    // Ch 3–6  (idx 2–5):  Level 2 (medium, nearly easy; late Ch 5–6 nudge to L3; Boss L3)
+    // Ch 7–9  (idx 6–8):  Level 3–4 (medium to hard; Boss L4–L5)
+    // Ch 10–12 (idx 9–11): Level 4–5 (hard; Boss L5)
+    let difficulty = 1;
+    if (chapterIdx <= 1) {
+      difficulty = type === 'BOSS' ? 2 : 1;
+    } else if (chapterIdx <= 5) {
+      if (type === 'BOSS') {
+        difficulty = 3;
+      } else if (chapterIdx >= 4 && frac >= 0.72 && unitIdx >= 2) {
+        difficulty = 3;
+      } else {
+        difficulty = 2;
+      }
+    } else if (chapterIdx <= 8) {
+      if (type === 'BOSS') {
+        difficulty = chapterIdx === 8 ? 5 : 4;
+      } else {
+        difficulty = chapterIdx === 8 || frac >= 0.55 ? 4 : 3;
+      }
+    } else {
+      if (type === 'BOSS') {
+        difficulty = 5;
+      } else {
+        difficulty = chapterIdx >= 10 && frac >= 0.35 ? 5 : frac >= 0.65 ? 5 : 4;
+      }
+    }
 
     const intensityLabel: BlueprintTask['intensityLabel'] =
       type === 'BOSS'
@@ -545,7 +565,8 @@ export const CHAPTERS: BlueprintChapter[] = WORLD_SPECS.map((spec, chIdx) => {
   const mindWorld = getMindverseWorld(spec.id);
   const units: BlueprintUnit[] = spec.unitSubThemes.map((sub, uIdx) => {
     const unitId = `${spec.id}-U${String(uIdx + 1).padStart(2, '0')}`;
-    const baseDifficulty = Math.min(5, Math.max(1, Math.floor((uIdx * 0.35 + chIdx * 0.35) / 1.5) + 1));
+    const baseDifficulty =
+      chIdx <= 1 ? 1 : chIdx <= 5 ? 2 : chIdx <= 7 ? 3 : chIdx <= 9 ? 4 : 5;
     const taskDefs = buildTaskDefsForUnit(chIdx, uIdx, sub.focusArea, spec.mainArea);
 
     const tasks: BlueprintTask[] = taskDefs.map((def, tIdx) => {
@@ -600,7 +621,7 @@ export const CHAPTERS: BlueprintChapter[] = WORLD_SPECS.map((spec, chIdx) => {
     questionCount13Plus: 18,
     skin: `${mindWorld.games[7].name} Crown`,
     gameName: mindWorld.games[7].name,
-    baseDifficulty: Math.min(5, 2 + Math.floor(chIdx / 3)),
+    baseDifficulty: chIdx <= 1 ? 2 : chIdx <= 5 ? 3 : chIdx <= 8 ? 4 : 5,
     funFactText: facts[0][0],
     funFactSource: facts[0][1],
   };

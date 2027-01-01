@@ -26,6 +26,8 @@ import {
 import { copyTextSafely } from '../utils/clipboard';
 import { getCopyDeck } from '../data/i18n';
 import { getUiStrings } from '../data/uiStrings';
+import practiceDailyPuzzleImg from '../assets/images/practice_daily_puzzle_1798274727969.jpg';
+import practiceSpatialLabImg from '../assets/images/practice_spatial_lab_1798274730123.jpg';
 import { NativeFeedAdCard } from '../components/NativeFeedAdCard';
 
 export const PracticeScreen: React.FC<{
@@ -69,39 +71,36 @@ export const PracticeScreen: React.FC<{
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Header */}
-      <header className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-display font-extrabold tracking-tight text-[var(--kq-text)]">
+      <header>
+        <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[var(--kq-text)]">
           Practice
         </h1>
-        <p className="text-sm text-[var(--kq-muted)]">
-          Choose a daily puzzle or focus on a specific skill.
-        </p>
       </header>
 
       {/* Daily Picks */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Global Daily Puzzle */}
-        <article className="kq-card p-5 flex flex-col justify-between gap-4">
+        <article className="kq-card overflow-hidden flex flex-col justify-between">
+          <div className="h-32 w-full bg-[var(--kq-surface-tint)] overflow-hidden">
+            <img
+              src={practiceDailyPuzzleImg}
+              alt="Daily Puzzle"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover dark:brightness-85"
+            />
+          </div>
+          <div className="p-5 flex flex-col justify-between gap-4 flex-1">
           <div className="flex items-start gap-3">
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                dailySolvedToday
-                  ? 'bg-teal-500/12 text-teal-600 dark:text-teal-400'
-                  : 'bg-[var(--kq-accent-soft)] text-[var(--kq-accent)]'
-              }`}
-            >
-              {dailySolvedToday ? <Check className="w-5 h-5" /> : <Calendar className="w-5 h-5" />}
-            </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[var(--kq-accent-ink)]">
-                KnowIQ Daily #{todayPuzzleNumber}
+                Daily #{todayPuzzleNumber}
               </p>
               <h2 className="text-base font-bold text-[var(--kq-text)] leading-snug">
                 {dailySolvedToday
                   ? todayDailyRecord
-                    ? `Solved ${todayDailyRecord.correctCount}/${todayDailyRecord.results.length} in ${formatDailyElapsed(todayDailyRecord.elapsedMs)}`
+                    ? `${todayDailyRecord.correctCount}/${todayDailyRecord.results.length} · ${formatDailyElapsed(todayDailyRecord.elapsedMs)}`
                     : copy.todaysSpecialDone
-                  : '5 puzzles · Same worldwide'}
+                  : '5 puzzles'}
               </h2>
             </div>
           </div>
@@ -147,6 +146,7 @@ export const PracticeScreen: React.FC<{
               <span>{ui.playDailyPuzzleBtn}</span>
             </button>
           )}
+          </div>
         </article>
 
         {/* Daily Twist (clean teaser, no truncated puzzle stem) */}
@@ -166,11 +166,8 @@ export const PracticeScreen: React.FC<{
                 {ui.dailyMindOpenerTitle} #{dailyMo.puzzleNumber}
               </p>
               <h2 className="text-base font-bold text-[var(--kq-text)] leading-snug">
-                {twistDoneToday ? 'Twist solved today' : 'One quick brain teaser'}
+                {twistDoneToday ? `✓ ${ui.doneLabel}` : '1 teaser · 30s'}
               </h2>
-              <p className="text-xs text-[var(--kq-muted)] mt-0.5">
-                30-second fresh lateral puzzle
-              </p>
             </div>
           </div>
 
@@ -187,9 +184,8 @@ export const PracticeScreen: React.FC<{
 
       {/* Core Practice Modes */}
       <section className="kq-card overflow-hidden divide-y divide-[var(--kq-border)]">
-        <div className="px-5 py-3.5">
+        <div className="px-5 py-3">
           <h2 className="text-sm font-bold text-[var(--kq-text)]">{ui.morePracticeTitle}</h2>
-          <p className="text-xs text-[var(--kq-muted)] mt-0.5">{ui.morePracticeSubtitle}</p>
         </div>
 
         {/* Mistake Tune-Up */}
@@ -205,12 +201,7 @@ export const PracticeScreen: React.FC<{
             <div className="min-w-0">
               <p className="text-sm font-bold text-[var(--kq-text)] truncate">
                 {copy.mistakeTuneUp}
-                {dueReviewCount > 0 ? ` · ${dueReviewCount} due` : ''}
-              </p>
-              <p className="text-xs text-[var(--kq-muted)] truncate">
-                {dueReviewCount > 0
-                  ? 'Turn past misses into strengths'
-                  : 'All caught up — replay a quick refresher'}
+                {dueReviewCount > 0 ? ` · ${dueReviewCount}` : ''}
               </p>
             </div>
           </div>
@@ -228,8 +219,7 @@ export const PracticeScreen: React.FC<{
               <Zap className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-[var(--kq-text)] truncate">Daily Speed Blitz</p>
-              <p className="text-xs text-[var(--kq-muted)] truncate">5 fast mixed puzzles for bonus XP</p>
+              <p className="text-sm font-bold text-[var(--kq-text)] truncate">Speed Blitz · 5</p>
             </div>
           </div>
           <ChevronRight className="w-4 h-4 text-[var(--kq-muted)] shrink-0" />
@@ -239,15 +229,19 @@ export const PracticeScreen: React.FC<{
         <button
           type="button"
           onClick={onStart3DMindLab}
-          className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-[var(--kq-surface-tint)]/60 transition-colors cursor-pointer"
+          className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--kq-surface-tint)]/60 transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[var(--kq-accent-soft)] text-[var(--kq-accent)] flex items-center justify-center shrink-0">
-              <Box className="w-5 h-5" />
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-10 rounded-xl overflow-hidden bg-[var(--kq-surface-tint)] border border-[var(--kq-border)] shrink-0">
+              <img
+                src={practiceSpatialLabImg}
+                alt={ui.spatialLabTitle}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover dark:brightness-85"
+              />
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold text-[var(--kq-text)] truncate">{ui.spatialLabTitle}</p>
-              <p className="text-xs text-[var(--kq-muted)] truncate">{ui.spatialLabDesc}</p>
             </div>
           </div>
           <ChevronRight className="w-4 h-4 text-[var(--kq-muted)] shrink-0" />
@@ -265,7 +259,6 @@ export const PracticeScreen: React.FC<{
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold text-[var(--kq-text)] truncate">{ui.assessmentTitle}</p>
-              <p className="text-xs text-[var(--kq-muted)] truncate">{ui.assessmentDesc}</p>
             </div>
           </div>
           <ChevronRight className="w-4 h-4 text-[var(--kq-muted)] shrink-0" />
@@ -276,10 +269,7 @@ export const PracticeScreen: React.FC<{
 
       {/* Focused Skill Drills */}
       <section className="space-y-3">
-        <div>
-          <h2 className="text-sm font-bold text-[var(--kq-text)]">Skill Drills</h2>
-          <p className="text-xs text-[var(--kq-muted)]">Pick any skill for a quick 5-puzzle round</p>
-        </div>
+        <h2 className="text-sm font-bold text-[var(--kq-text)]">⚡ Drills</h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {COGNITIVE_AREAS.map((area) => {
             const emojiMap: Record<CognitiveAreaId, string> = {
@@ -307,14 +297,9 @@ export const PracticeScreen: React.FC<{
                 <span className="text-xl leading-none shrink-0 select-none" aria-hidden="true">
                   {emojiMap[area.id]}
                 </span>
-                <div className="min-w-0">
-                  <span className="block text-xs font-bold text-[var(--kq-text)] leading-snug truncate">
-                    {area.shortTitle}
-                  </span>
-                  <span className="block text-[11px] text-[var(--kq-muted)] leading-tight truncate">
-                    {area.focusHint}
-                  </span>
-                </div>
+                <span className="text-xs font-bold text-[var(--kq-text)] leading-snug truncate">
+                  {area.shortTitle}
+                </span>
               </button>
             );
           })}

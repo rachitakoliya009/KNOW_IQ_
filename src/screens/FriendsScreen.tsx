@@ -538,20 +538,12 @@ export const FriendsScreen: React.FC<{
               <h1 className="text-lg font-display font-bold text-[var(--kq-text)]">
                 {ui.safeModeActiveTitle}
               </h1>
-              <p className="text-xs text-[var(--kq-muted)]">
-                Protected learning space for ages under 13
-              </p>
             </div>
           </div>
 
           <p className="text-sm text-[var(--kq-text)] leading-relaxed">
-            Social duels stay hidden under 13 🛡️
+            🛡️ Social hidden under 13
           </p>
-
-          <div className="rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] p-3.5 space-y-1 text-xs text-[var(--kq-muted)]">
-            <p className="font-bold text-[var(--kq-text)]">Included</p>
-            <p>12 Worlds · Daily Puzzle · Spatial Lab · Growth &amp; Avatars</p>
-          </div>
 
           {onReturnHome && (
             <button
@@ -575,25 +567,26 @@ export const FriendsScreen: React.FC<{
         className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--kq-surface-tint)] border border-[var(--kq-border)]"
       >
         {([
-          { id: 'league', label: 'League' },
-          { id: 'duels', label: 'Duels' },
-          { id: 'invite', label: 'Invite' },
-        ] as const).map((tab) => {
-          const active = friendsTab === tab.id;
+          { id: 'league', label: 'League', Icon: Crown },
+          { id: 'duels', label: 'Duels', Icon: Swords },
+          { id: 'invite', label: 'Invite', Icon: Gift },
+        ] as const).map(({ id, label, Icon }) => {
+          const active = friendsTab === id;
           return (
             <button
-              key={tab.id}
+              key={id}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setFriendsTab(tab.id)}
-              className={`min-h-[42px] px-3 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer ${
+              onClick={() => setFriendsTab(id)}
+              className={`min-h-[42px] px-3 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                 active
                   ? 'bg-[var(--kq-surface)] text-[var(--kq-text)] border border-[var(--kq-border)] shadow-xs'
                   : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
               }`}
             >
-              {tab.label}
+              <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>{label}</span>
             </button>
           );
         })}
@@ -993,16 +986,16 @@ export const FriendsScreen: React.FC<{
                   <p className="text-xs font-bold truncate">
                     {selfZone === 'promotion'
                       ? nextLeague
-                        ? `Promotion Zone · Heading to ${nextLeague.name}`
-                        : 'Champion Zone · Top 3 of Apex Crown'
+                        ? `↑ ${nextLeague.name}`
+                        : '👑 Top 3'
                       : selfZone === 'demotion'
-                        ? 'Demotion Risk · Climb out of Bottom 3'
-                        : `Safe Zone · +${xpToPromote} XP to Top 3`}
+                        ? '↓ Bottom 3'
+                        : `Safe · +${xpToPromote} XP`}
                   </p>
                   <p className="text-[11px] text-white/75 tabular-nums truncate">
                     {rowAbove
-                      ? `+${xpToOvertake} XP to pass ${rowAbove.name} (#${selfRank - 1})`
-                      : `#1 Leader · ${weeklyXp} XP this week`}
+                      ? `+${xpToOvertake} XP → #${selfRank - 1}`
+                      : `#1 · ${weeklyXp} XP`}
                   </p>
                 </div>
               </div>
@@ -1012,7 +1005,7 @@ export const FriendsScreen: React.FC<{
                   onClick={onReturnHome}
                   className="kq-btn-primary min-h-[38px] px-3.5 text-xs inline-flex items-center gap-1.5 shrink-0"
                 >
-                  <Play className="w-3.5 h-3.5 fill-current" /> Play Task
+                  <Play className="w-3.5 h-3.5 fill-current" /> Play
                 </button>
               )}
             </div>
@@ -1020,9 +1013,9 @@ export const FriendsScreen: React.FC<{
             {/* Live Promotion Cutoff Progress Bar */}
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px] font-bold text-white/85 tabular-nums">
-                <span>Weekly Promotion Bar</span>
+                <span>Top 3</span>
                 <span>
-                  {selfRank <= 3 ? 'Qualified for Promotion ✓' : `${weeklyXp} / ${(promoCutoffRow?.xp ?? 0) + 1} XP`}
+                  {selfRank <= 3 ? '✓ Top 3' : `${weeklyXp} / ${(promoCutoffRow?.xp ?? 0) + 1} XP`}
                 </span>
               </div>
               <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
@@ -1046,8 +1039,7 @@ export const FriendsScreen: React.FC<{
           <div className="flex items-center justify-between text-xs font-bold text-[var(--kq-muted)] px-1">
             <span className="flex items-center gap-1.5">
               {cloudUid && <Cloud className="w-3.5 h-3.5 text-emerald-500" />}
-              12 Players · Top 3 ↑
-              {currentLeague.tier > 1 ? ' · Bottom 3 ↓' : ' · Starter Safe'}
+              12 · Top 3 ↑{currentLeague.tier > 1 ? ' · Bottom 3 ↓' : ''}
             </span>
             <span className="tabular-nums">{weeklyXp} XP</span>
           </div>
@@ -1071,7 +1063,7 @@ export const FriendsScreen: React.FC<{
                     <div className="flex items-center gap-2 py-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
                       <div className="h-px flex-1 bg-emerald-500/40" />
                       <span className="inline-flex items-center gap-1 shrink-0">
-                        <ArrowUp className="w-3.5 h-3.5" /> Promotion Zone (Top 3)
+                        <ArrowUp className="w-3.5 h-3.5" /> Top 3
                       </span>
                       <div className="h-px flex-1 bg-emerald-500/40" />
                     </div>
@@ -1081,7 +1073,7 @@ export const FriendsScreen: React.FC<{
                     <div className="flex items-center gap-2 py-1 text-[11px] font-bold text-rose-500">
                       <div className="h-px flex-1 bg-rose-500/40" />
                       <span className="inline-flex items-center gap-1 shrink-0">
-                        <ArrowDown className="w-3.5 h-3.5" /> Demotion Zone (Bottom 3)
+                        <ArrowDown className="w-3.5 h-3.5" /> Bottom 3
                       </span>
                       <div className="h-px flex-1 bg-rose-500/40" />
                     </div>
@@ -1402,14 +1394,14 @@ export const FriendsScreen: React.FC<{
 
           {coopClaimed ? (
             <div className="w-full min-h-[42px] rounded-xl bg-emerald-500/12 border border-emerald-500/30 text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1.5">
-              <Check className="w-4 h-4" /> Weekly Co-Op Reward Claimed (+15 Sparks &amp; 2× XP)
+              <Check className="w-4 h-4" /> Claimed · +15 ✨
             </div>
           ) : coopReady && onClaimWeeklyCoop ? (
             <button
               onClick={() => onClaimWeeklyCoop(currentWeekKey, 15, 15)}
               className="w-full min-h-[42px] rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Gift className="w-4 h-4" /> Claim +15 Sparks &amp; 15m 2× XP
+              <Gift className="w-4 h-4" /> Claim +15 · 2× XP
             </button>
           ) : (
             <button
@@ -1421,7 +1413,7 @@ export const FriendsScreen: React.FC<{
             >
               {nudgedId === coopSnapshot.partner.id
                 ? `✓ ${coopSnapshot.nudgeReply}`
-                : `👋 Nudge ${coopSnapshot.partner.nickname} to Play`}
+                : `👋 Nudge ${coopSnapshot.partner.nickname}`}
             </button>
           )}
         </section>
@@ -1434,33 +1426,28 @@ export const FriendsScreen: React.FC<{
       {/* Live Cloud 1v1 Seeded Duels */}
       <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] flex items-center gap-2">
-              <Link2 className="w-5 h-5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-              Live 1v1 Duel
-            </h2>
-            <p className="text-xs text-[var(--kq-muted)] mt-0.5">
-              Share a /duel/ link — identical puzzles, live scores.
-            </p>
-          </div>
+          <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] flex items-center gap-2">
+            <Link2 className="w-5 h-5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+            1v1 Duel
+          </h2>
           {cloudUid && (
             <span className="px-2.5 py-1 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
-              Cloud Connected
+              ● Live
             </span>
           )}
         </div>
 
         {!cloudUid ? (
           <div className="p-4 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-xs text-[var(--kq-muted)]">
-              Sign in with Google for live duels and synced league cohorts.
+            <p className="text-xs font-semibold text-[var(--kq-muted)]">
+              🔑 Sign in
             </p>
             {onSignInGoogle && (
               <button
                 onClick={() => void onSignInGoogle()}
                 className="min-h-[42px] px-4 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-xs font-bold flex items-center justify-center gap-1.5 shrink-0"
               >
-                <LogIn className="w-4 h-4 text-violet-300" /> Sign in with Google
+                <LogIn className="w-4 h-4 text-violet-300" /> Google Sign In
               </button>
             )}
           </div>
@@ -1468,7 +1455,7 @@ export const FriendsScreen: React.FC<{
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 rounded-2xl bg-[var(--kq-surface-tint)] space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[var(--kq-text)]">Puzzle Count</span>
+                <span className="text-xs font-bold text-[var(--kq-text)]">⚡ Q</span>
                 <div className="flex gap-1.5">
                   {([5, 8, 10] as const).map((q) => (
                     <button
@@ -1497,7 +1484,7 @@ export const FriendsScreen: React.FC<{
                     setDuelError(
                       err instanceof Error
                         ? err.message
-                        : 'Could not create duel room. Please check your connection and try again.'
+                        : 'Failed to create room.'
                     );
                   } finally {
                     setCreatingCloudDuel(false);
@@ -1506,7 +1493,7 @@ export const FriendsScreen: React.FC<{
                 className="w-full min-h-[44px] rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b font-bold text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <Swords className="w-4 h-4 text-violet-300" />
-                {creatingCloudDuel ? 'Creating Room...' : `Create Shareable Duel (${cloudQuestionCount}Q)`}
+                {creatingCloudDuel ? 'Creating…' : `Create (${cloudQuestionCount}Q)`}
               </button>
               {duelError && (
                 <p className="text-xs font-semibold text-rose-500">{duelError}</p>
@@ -1514,7 +1501,7 @@ export const FriendsScreen: React.FC<{
             </div>
 
             <div className="p-4 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-2.5">
-              <p className="text-xs font-bold text-[var(--kq-text)]">Join a Friend&apos;s Duel Code</p>
+              <p className="text-xs font-bold text-[var(--kq-text)]">Join Code</p>
               <div className="flex items-center gap-2">
                 <input
                   value={cloudDuelCodeInput}
@@ -1531,7 +1518,7 @@ export const FriendsScreen: React.FC<{
                   onClick={() => {
                     const code = cloudDuelCodeInput.trim().toUpperCase();
                     if (!isValidDuelRoomCode(code)) {
-                      setDuelError('Invalid room code. Use letters, numbers, or dashes (e.g. DUEL-4821).');
+                      setDuelError('Use format DUEL-4821');
                       return;
                     }
                     setDuelError(null);
@@ -1542,12 +1529,12 @@ export const FriendsScreen: React.FC<{
                   }}
                   className="min-h-[42px] px-4 rounded-xl bg-[#111318] text-violet-300 disabled:opacity-40 text-xs font-bold shrink-0"
                 >
-                  Open Room
+                  Open
                 </button>
               </div>
               {recentDuels.length > 0 && (
                 <div className="pt-1 space-y-1">
-                  <p className="text-[11px] font-bold text-[var(--kq-muted)]">Your Recent Cloud Duels</p>
+                  <p className="text-[11px] font-bold text-[var(--kq-muted)]">Recent</p>
                   <div className="flex flex-wrap gap-1.5">
                     {recentDuels.slice(0, 4).map((d) => (
                       <button
@@ -1666,9 +1653,6 @@ export const FriendsScreen: React.FC<{
                 </a>
               )}
             </div>
-            <p className="text-[11px] text-[var(--kq-muted)] text-center">
-              {ui.inviteEarnHint}
-            </p>
           </div>
 
           <div className="space-y-2.5">
@@ -1735,15 +1719,10 @@ export const FriendsScreen: React.FC<{
         /* Quick Arena Match (Instant Skill-Matched Timed Duel) */
         <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 sm:p-6 space-y-5 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] flex items-center gap-2">
-                <Swords className="w-5 h-5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-                {ui.quickArenaMatchTitle}
-              </h2>
-              <p className="text-xs text-[var(--kq-muted)] mt-0.5">
-                Skill-matched timed duel · Works online or offline
-              </p>
-            </div>
+            <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] flex items-center gap-2">
+              <Swords className="w-5 h-5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+              {ui.quickArenaMatchTitle}
+            </h2>
           </div>
 
           <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--kq-surface-tint)] space-y-3">
@@ -1876,7 +1855,7 @@ export const FriendsScreen: React.FC<{
               {copy.friendScorecards} ({activeCircle.length})
             </h2>
             <p className="text-xs text-[var(--kq-muted)]">
-              Tap to inspect or start a 1-tap duel
+              ⚔️ Tap to duel
             </p>
           </div>
           <button

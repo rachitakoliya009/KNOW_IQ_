@@ -381,15 +381,408 @@ export function shuffleMcqOptions(item: QuestionItem, seed: number): QuestionIte
 }
 
 /**
- * Target option count for MCQ choices:
- * 3 for easy/kids, 4 for normal, 5 for hard/boss/mystery stages.
+ * Research-backed Day 1–25 gentle onboarding shield:
+ * - Days 1–7:   Hard cap Level 1 (confidence & ~90–95% early success rate)
+ * - Days 8–25:  Hard cap Level 2 (gentle ramp into flow zone)
+ * - Day 26+:    Full curve up to Level 5 + adaptive Elo scaling
+ * When activeDays is omitted, returns 5 to keep legacy callers unrestricted.
+ */
+export function resolveActiveDayDifficultyCap(activeDays?: number): 1 | 2 | 5 {
+  if (activeDays === undefined || activeDays === null) return 5;
+  const safeDays = Math.max(0, Math.floor(activeDays));
+  if (safeDays <= 7) return 1;
+  if (safeDays <= 25) return 2;
+  return 5;
+}
+
+/**
+ * Culture-fair, language-light non-verbal puzzles inspired by
+ * Raven's Progressive Matrices & Cattell CFIT (Series, Odd-One-Out, Analogy,
+ * Latin-Square Distribution, Topology, and Progressive Number Rules).
+ * Every distractor is engineered (partial-rule, copycat, off-by-one, or mirror).
+ */
+export function generateCultureFairNonVerbalItem(
+  seed: number,
+  level: number,
+  language: AppLanguage
+): QuestionItem {
+  const rng = new SeededRng(seed);
+  const lvl = Math.max(1, Math.min(5, Math.round(level)));
+  const id = `cfnv_L${lvl}_${Math.abs(seed)}`;
+  const allAges: AgeModeId[] = ['tiny', 'little', 'explorer', 'teen', 'adult', 'classic', 'comfort', 'unknown'];
+
+  type Spec = {
+    area: CognitiveAreaId;
+    type: QuestionType;
+    gameName: string;
+    stem: string;
+    answer: string;
+    distractors: string[];
+    explanation: string;
+    hint: string;
+    reason: string;
+  };
+
+  let spec: Spec;
+  const variant = rng.nextIntBound(4);
+
+  if (lvl === 1) {
+    // LEVEL 1 (Ch 1–2 & Days 1–7): 1 clear rule, 3 options, zero reading barrier
+    if (variant === 0) {
+      const shapes = [
+        ['●', '■', '▲'],
+        ['★', '◆', '●'],
+        ['■', '●', '◆'],
+      ];
+      const [main, , odd] = shapes[rng.nextIntBound(shapes.length)];
+      const oddPos = rng.nextIntBound(3);
+      const row = [main, main, main];
+      row[oddPos] = odd;
+      spec = {
+        area: 'fluid',
+        type: 'ODD_ONE_OUT',
+        gameName: 'Odd One',
+        stem: `${row[0]}  ${row[1]}  ${row[2]}  →  ≠ ?`,
+        answer: odd,
+        distractors: [main, '○', '□'],
+        explanation: `${odd} ≠ ${main}`,
+        hint: `Find ≠`,
+        reason: 'One shape differs.',
+      };
+    } else if (variant === 1) {
+      const sym = rng.pick(['●', '▲', '■', '★']);
+      spec = {
+        area: 'fluid',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Next Pattern',
+        stem: `${sym}  →  ${sym}${sym}  →  ${sym}${sym}${sym}  →  ?`,
+        answer: `${sym}${sym}${sym}${sym}`,
+        distractors: [`${sym}${sym}`, `${sym}${sym}${sym}`, `${sym}${sym}${sym}${sym}${sym}`],
+        explanation: `+1 ${sym} each step`,
+        hint: `+1`,
+        reason: 'One more symbol.',
+      };
+    } else if (variant === 2) {
+      const a = 1 + rng.nextIntBound(4);
+      const b = 1 + rng.nextIntBound(4);
+      const ans = a + b;
+      spec = {
+        area: 'quantitative',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Quick Sum',
+        stem: `${a} + ${b} = ?`,
+        answer: String(ans),
+        distractors: [String(ans + 1), String(Math.max(1, ans - 1)), String(ans + 2)],
+        explanation: `${a} + ${b} = ${ans}`,
+        hint: `Count up`,
+        reason: 'Simple sum.',
+      };
+    } else {
+      const step = rng.pick([1, 2]);
+      const start = 1 + rng.nextIntBound(4);
+      const n1 = start;
+      const n2 = start + step;
+      const n3 = start + step * 2;
+      const ans = start + step * 3;
+      spec = {
+        area: 'quantitative',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Count Next',
+        stem: `${n1},  ${n2},  ${n3},  ?`,
+        answer: String(ans),
+        distractors: [String(ans + 1), String(n3), String(ans + step)],
+        explanation: `+${step} each step`,
+        hint: `+${step}`,
+        reason: 'Steady +step count.',
+      };
+    }
+  } else if (lvl === 2) {
+    // LEVEL 2 (Ch 3–6 & Days 8–25): 1–2 gentle rules, simple analogies & skip-counting
+    if (variant === 0) {
+      const step = rng.pick([2, 3, 5]);
+      const start = step * (1 + rng.nextIntBound(2));
+      const ans = start + step * 3;
+      spec = {
+        area: 'quantitative',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Skip Series',
+        stem: `${start},  ${start + step},  ${start + step * 2},  ?`,
+        answer: String(ans),
+        distractors: [String(ans + step), String(ans - 1), String(start + step * 2)],
+        explanation: `+${step} → ${ans}`,
+        hint: `+${step}`,
+        reason: 'Equal jump.',
+      };
+    } else if (variant === 1) {
+      const pairs: [string, string, string, string, string[]][] = [
+        ['●', '○', '■', '□', ['●', '△', '■']],
+        ['▲', '▼', '▶', '◀', ['▲', '▶', '▼']],
+        ['★', '★★', '◆', '◆◆', ['◆', '◆◆◆', '★★']],
+        ['↑', '↓', '→', '←', ['↑', '→', '↓']],
+      ];
+      const [a, b, c, ans, d] = pairs[rng.nextIntBound(pairs.length)];
+      spec = {
+        area: 'fluid',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Match Pair',
+        stem: `${a} : ${b}   |   ${c} : ?`,
+        answer: ans,
+        distractors: d,
+        explanation: `${a}→${b} = ${c}→${ans}`,
+        hint: `Same change`,
+        reason: 'Mirrored rule.',
+      };
+    } else if (variant === 2) {
+      const s1 = '●';
+      const s2 = rng.pick(['▲', '■']);
+      spec = {
+        area: 'visual_spatial',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Alternate',
+        stem: `${s1}  ${s2}  ${s1}  ${s2}  ?`,
+        answer: s1,
+        distractors: [s2, '◆', `${s2}${s1}`],
+        explanation: `${s1} ↔ ${s2}`,
+        hint: `AB AB ?`,
+        reason: 'Alternating cycle.',
+      };
+    } else {
+      const arrows = ['↑', '→', '↓', '←'];
+      const start = rng.nextIntBound(4);
+      const ans = arrows[(start + 3) % 4];
+      const prev = arrows[(start + 2) % 4];
+      const mirror = arrows[(start + 1) % 4];
+      spec = {
+        area: 'visual_spatial',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Turn 90°',
+        stem: `${arrows[start]}  →  ${arrows[(start + 1) % 4]}  →  ${arrows[(start + 2) % 4]}  →  ?`,
+        answer: ans,
+        distractors: [arrows[start], prev, mirror],
+        explanation: `↻ 90° → ${ans}`,
+        hint: `↻ Turn right`,
+        reason: 'Clockwise 90° step.',
+      };
+    }
+  } else if (lvl === 3) {
+    // LEVEL 3 (Ch 7–8): 2 concurrent rules & engineered partial-rule distractors
+    if (variant === 0) {
+      const base = 2 + rng.nextIntBound(4);
+      const a1 = base;
+      const a2 = base + 3;
+      const a3 = base + 2;
+      const a4 = base + 5;
+      const a5 = base + 4;
+      const ans = base + 7;
+      spec = {
+        area: 'quantitative',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Dual Jump',
+        stem: `${a1},  ${a2},  ${a3},  ${a4},  ${a5},  ?`,
+        answer: String(ans),
+        distractors: [String(a5 + 1), String(a5 - 1), String(ans + 1), String(a4)],
+        explanation: `+3, −1, +3, −1 → ${ans}`,
+        hint: `+3 then −1`,
+        reason: 'Two-step alternating rule.',
+      };
+    } else if (variant === 1) {
+      // Latin Square 3x3 symbol distribution
+      const perms = [
+        ['● ■ ▲', '■ ▲ ●', '▲ ● ?'],
+        ['▲ ● ■', '● ■ ▲', '■ ▲ ?'],
+        ['◆ ○ △', '○ △ ◆', '△ ◆ ?'],
+      ];
+      const [r1, r2, r3] = perms[rng.nextIntBound(perms.length)];
+      const tokens = r1.split(' ');
+      const ans = tokens[1];
+      const d1 = tokens[0];
+      const d2 = tokens[2];
+      spec = {
+        area: 'logic',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Latin Grid',
+        stem: `${r1}\n${r2}\n${r3}`,
+        answer: ans,
+        distractors: [d1, d2, '★', '□'],
+        explanation: `Row needs ${ans}`,
+        hint: `1 each/row`,
+        reason: 'Latin-square missing symbol.',
+      };
+    } else if (variant === 2) {
+      const a = 1;
+      const b = 2;
+      const c = 3;
+      const d = 4;
+      spec = {
+        area: 'fluid',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Shape + Count',
+        stem: `${a}▲   ${b}●   ${c}▲   ${d}●   ?`,
+        answer: '5▲',
+        distractors: ['5●', '4▲', '6▲', '6●'],
+        explanation: `+1 & ▲↔● → 5▲`,
+        hint: `Count + shape`,
+        reason: 'Partial-rule traps fail.',
+      };
+    } else {
+      // Cattell Topology / containment analogy
+      spec = {
+        area: 'visual_spatial',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Inside Rule',
+        stem: `●⊂□ : □⊂●   |   ▲⊂○ : ?`,
+        answer: '○⊂▲',
+        distractors: ['▲⊂○', '▲⊂□', '○⊂□', '●⊂▲'],
+        explanation: `Swap inside ↔ outside`,
+        hint: `Swap positions`,
+        reason: 'Topological inversion.',
+      };
+    }
+  } else if (lvl === 4) {
+    // LEVEL 4 (Ch 9–10): 2–3 rules (quadratic deltas, analogy math, dual vector)
+    if (variant === 0) {
+      const k = rng.nextIntBound(4);
+      const s = [k + 1, k + 2, k + 5, k + 10];
+      const ans = k + 17;
+      spec = {
+        area: 'quantitative',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Growing Step',
+        stem: `${s[0]},  ${s[1]},  ${s[2]},  ${s[3]},  ?`,
+        answer: String(ans),
+        distractors: [String(s[3] + 5), String(ans + 2), String(ans - 1), String(s[3] + 10)],
+        explanation: `+1, +3, +5, +7 → ${ans}`,
+        hint: `Odd jumps`,
+        reason: 'Quadratic +1/+3/+5/+7.',
+      };
+    } else if (variant === 1) {
+      const a = 4 + rng.nextIntBound(6);
+      const b = a * 2 - 1;
+      const c = a + 3;
+      const ans = c * 2 - 1;
+      spec = {
+        area: 'quantitative',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Ratio Rule',
+        stem: `${a} : ${b}   |   ${c} : ?`,
+        answer: String(ans),
+        distractors: [String(c * 2), String(c * 2 + 1), String(ans - 2), String(b + 3)],
+        explanation: `×2 − 1 → ${ans}`,
+        hint: `×2 then −1`,
+        reason: 'Linear transform trap.',
+      };
+    } else {
+      spec = {
+        area: 'visual_spatial',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Diagonal Spin',
+        stem: `1↗   2↘   3↙   ?`,
+        answer: '4↖',
+        distractors: ['4↗', '4↙', '3↖', '5↖'],
+        explanation: `+1 & ↻ 90° → 4↖`,
+        hint: `Count + ↻`,
+        reason: 'Diagonal rotation + count.',
+      };
+    }
+  } else {
+    // LEVEL 5 (Ch 11–12): 3 concurrent rules & hard engineered distractors
+    if (variant === 0) {
+      const base = 2 + rng.nextIntBound(3);
+      const s1 = base;
+      const s2 = s1 * 2 + 1;
+      const s3 = s2 * 2 + 1;
+      const s4 = s3 * 2 + 1;
+      const ans = s4 * 2 + 1;
+      spec = {
+        area: 'quantitative',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Compound Rule',
+        stem: `${s1},  ${s2},  ${s3},  ${s4},  ?`,
+        answer: String(ans),
+        distractors: [String(s4 * 2), String(ans + 2), String(ans - 2), String(s4 + (s4 - s3))],
+        explanation: `×2 + 1 → ${ans}`,
+        hint: `Double + 1`,
+        reason: 'Compound recursive rule.',
+      };
+    } else if (variant === 1) {
+      // Triple-attribute vector: count (+1), rotation (+90°), fill swap (●↔○)
+      spec = {
+        area: 'fluid',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Triple Matrix',
+        stem: `1●↑   2○→   3●↓   4○←   ?`,
+        answer: '5●↑',
+        distractors: ['5○↑', '5●→', '4●↑', '6●↑'],
+        explanation: `+1 · ●↔○ · ↻ 90°`,
+        hint: `3 rules`,
+        reason: 'All 3 attributes advance.',
+      };
+    } else {
+      // Interleaved dual series: odds +3, evens ×2
+      const a1 = 2;
+      const b1 = 3;
+      const a2 = 5;
+      const b2 = 6;
+      const a3 = 8;
+      const b3 = 12;
+      spec = {
+        area: 'logic',
+        type: 'MULTIPLE_CHOICE',
+        gameName: 'Split Series',
+        stem: `${a1}, ${b1}, ${a2}, ${b2}, ${a3}, ${b3}, ?`,
+        answer: '11',
+        distractors: ['15', '14', '24', '10'],
+        explanation: `Odd terms: +3 → 11`,
+        hint: `Check 1,3,5`,
+        reason: 'Interleaved dual series.',
+      };
+    }
+  }
+
+  const rawOptions = Array.from(new Set([spec.answer, ...spec.distractors])).slice(0, 5);
+  const shuffled = shuffleMcqOptions(
+    {
+      id,
+      area: spec.area,
+      ageModes: allAges,
+      difficultyLevel: lvl,
+      itemRating: 780 + lvl * 130,
+      language,
+      type: spec.type,
+      gameName: spec.gameName,
+      stem: spec.stem,
+      options: rawOptions,
+      correctIndex: 0,
+      explanationSteps: [spec.explanation],
+      hints: [spec.hint],
+      generatorName: 'culture_fair_nonverbal',
+      generatorSeed: seed,
+      variantGroup: `cfnv_${lvl}_${variant}`,
+      choiceReason: spec.reason,
+      takeaway: spec.explanation,
+      secondaryEnglishStem: spec.stem,
+    },
+    seed + 13
+  );
+  return shuffled;
+}
+
+/**
+ * 3 for easy/kids/Days 1–7, 4 for normal (or Days 8–25 cap), 5 for hard/boss/mystery after Day 25.
  */
 export function resolveTargetMcqOptionCount(params: {
   difficultyLevel: number;
   ageMode?: AgeModeId;
   taskType?: string;
+  activeDays?: number;
 }): 3 | 4 | 5 {
-  const { difficultyLevel, ageMode, taskType } = params;
+  const { difficultyLevel, ageMode, taskType, activeDays } = params;
+  if (activeDays !== undefined && activeDays !== null) {
+    if (activeDays <= 7) return 3;
+    if (activeDays <= 25) {
+      return difficultyLevel <= 2 && taskType !== 'BOSS' ? 3 : 4;
+    }
+  }
   if (
     taskType === 'BOSS' ||
     taskType === 'MYSTERY' ||
@@ -679,6 +1072,7 @@ export function buildSessionQuestions(params: {
   unitTitle?: string;
   taskType?: TaskType;
   deterministic?: boolean;
+  activeDays?: number;
 }): { questions: QuestionItem[]; beatLabels: string[] } {
   const {
     count,
@@ -692,7 +1086,9 @@ export function buildSessionQuestions(params: {
     unitTitle,
     taskType,
     deterministic = false,
+    activeDays,
   } = params;
+  const dayCap = resolveActiveDayDifficultyCap(activeDays);
   const rng = new SeededRng(seed);
   const isKids = ageMode === 'tiny' || ageMode === 'little';
 
@@ -988,7 +1384,7 @@ export function buildSessionQuestions(params: {
     activeArea: CognitiveAreaId
   ): QuestionItem => {
     const gName = gameNameForKind(kind, activeArea);
-    const targetOpts = resolveTargetMcqOptionCount({ difficultyLevel: lvl, ageMode, taskType });
+    const targetOpts = resolveTargetMcqOptionCount({ difficultyLevel: lvl, ageMode, taskType, activeDays });
     switch (kind) {
       case 'paper_fold':
       case 'gear_train':
@@ -1108,18 +1504,26 @@ export function buildSessionQuestions(params: {
     const activeArea =
       focusArea ??
       genAreas[(Math.floor(i / 2) + rng.nextIntBound(genAreas.length)) % genAreas.length];
-    const baseAdaptive = resolveAdaptiveLevel(activeArea, difficulty, areaProgress);
+    const baseAdaptive = Math.min(dayCap, resolveAdaptiveLevel(activeArea, difficulty, areaProgress));
 
     let waveDelta = 0;
     if (i <= 1) waveDelta = -1;
-    else if (i >= count - 2 && count >= 6) waveDelta = 1;
-    const lvl = Math.max(1, Math.min(5, baseAdaptive + waveDelta));
+    else if (i >= count - 2 && count >= 6 && dayCap >= 3) waveDelta = 1;
+    const lvl = Math.max(1, Math.min(dayCap, Math.min(5, baseAdaptive + waveDelta)));
 
     let candidate: QuestionItem | null = null;
     let beatLabel = 'Build';
 
+    // 0. Guaranteed Culture-Fair Non-Verbal / A1 symbol slot for early days & low-language ease
+    const isBeginnerSlot =
+      (activeDays !== undefined && activeDays <= 25 && (i === 0 || (i === 2 && count >= 5) || (i === 4 && count >= 7))) ||
+      (lvl === 1 && i === 1 && count >= 4);
+    if (isBeginnerSlot && !spatialStudioSlots.has(i)) {
+      candidate = generateCultureFairNonVerbalItem(itemSeed, lvl, language);
+      beatLabel = candidate.gameName ?? 'Pattern';
+    }
     // 1. Guaranteed Spatial Studio Object Slot (named cleanly with zero "3D" label)
-    if (spatialStudioSlots.has(i)) {
+    else if (spatialStudioSlots.has(i)) {
       const mode = studioModes[studioCursor % studioModes.length];
       studioCursor += 1;
       const studioGameName =
@@ -1136,7 +1540,7 @@ export function buildSessionQuestions(params: {
     }
     // 2. Pure Visual/Math IQ Twist Slot (replaces old wordy trivia mind-openers)
     else if (mindOpenerSlots.has(i)) {
-      const targetOpts = resolveTargetMcqOptionCount({ difficultyLevel: lvl, ageMode, taskType });
+      const targetOpts = resolveTargetMcqOptionCount({ difficultyLevel: lvl, ageMode, taskType, activeDays });
       const twistItem = generatePureIqTwist(itemSeed, lvl, language, targetOpts);
       candidate = twistItem;
       beatLabel = i === count - 1 ? 'IQ Finale' : twistItem.gameName ?? 'IQ Twist';
@@ -1188,7 +1592,7 @@ export function buildSessionQuestions(params: {
     };
     const sizedItem = fitMcqOptionCount(
       finalItem,
-      resolveTargetMcqOptionCount({ difficultyLevel: lvl, ageMode, taskType }),
+      resolveTargetMcqOptionCount({ difficultyLevel: lvl, ageMode, taskType, activeDays }),
       itemSeed + 97
     );
     usedVariants.add(sizedItem.variantGroup);
@@ -1200,7 +1604,7 @@ export function buildSessionQuestions(params: {
 
   // Enforce >=70% arithmetic / mystery / 2D pattern / 3D spatial puzzle floor
   const minPuzzleCount = Math.ceil(results.length * 0.7);
-  const floorLvl = Math.max(1, Math.min(5, difficulty));
+  const floorLvl = Math.max(1, Math.min(dayCap, Math.min(5, difficulty)));
   const floorArea: CognitiveAreaId = focusArea ?? 'logic';
   const isCorePuzzle = (q: QuestionItem) =>
     q.type !== 'MULTIPLE_CHOICE' && q.type !== 'ODD_ONE_OUT' && q.type !== 'SENTENCE_BUILD'
@@ -1230,7 +1634,7 @@ export function buildSessionQuestions(params: {
     results[i] = {
       ...fitMcqOptionCount(
         replacement,
-        resolveTargetMcqOptionCount({ difficultyLevel: floorLvl, ageMode, taskType }),
+        resolveTargetMcqOptionCount({ difficultyLevel: floorLvl, ageMode, taskType, activeDays }),
         seed + 977 + i
       ),
       id: `${replacement.id}_${seed}_pf_${i}`,
@@ -1325,12 +1729,16 @@ export function buildDailyWorkoutQuestions(params: {
   areaProgress: Record<CognitiveAreaId, AreaProgress>;
   weakestArea: CognitiveAreaId;
   worldId?: string;
+  activeDays?: number;
 }): { questions: QuestionItem[]; beatLabels: string[] } {
-  const { seed, ageMode, language, areaProgress, weakestArea, worldId = 'C01' } = params;
+  const { seed, ageMode, language, areaProgress, weakestArea, worldId = 'C01', activeDays } = params;
   const rng = new SeededRng(seed);
+  const dayCap = resolveActiveDayDifficultyCap(activeDays);
 
   const weakestRating = areaProgress[weakestArea]?.rating ?? 840;
-  const baseLvl = weakestRating >= 1120 ? 3 : weakestRating >= 940 ? 2 : 1;
+  const rawBaseLvl = weakestRating >= 1120 ? 3 : weakestRating >= 940 ? 2 : 1;
+  const baseLvl = Math.min(dayCap, rawBaseLvl);
+  const finaleLvl = Math.min(dayCap, Math.min(5, baseLvl + (dayCap >= 3 ? 1 : 0)));
 
   // 1) Warm-Up + 2-3) Weakest Skill Boosters via adaptive session generator
   const core = buildSessionQuestions({
@@ -1342,6 +1750,7 @@ export function buildDailyWorkoutQuestions(params: {
     difficulty: baseLvl,
     worldId,
     areaProgress,
+    activeDays,
   });
 
   // 4) Speed Sprint
@@ -1367,15 +1776,15 @@ export function buildDailyWorkoutQuestions(params: {
           ? generateGearTrain(seed + 521, baseLvl, language)
           : generateRotation(seed + 521, baseLvl, language);
 
-  // 6) Planning / Flexibility Finale
+  // 6) Planning / Flexibility Finale (capped safely by dayCap during Days 1–25)
   const finalePick = rng.nextIntBound(3);
   const finaleItem =
     finalePick === 0
-      ? generateTowerOfLondon(seed + 809 + rng.nextIntBound(500), Math.min(5, baseLvl + 1), language)
+      ? generateTowerOfLondon(seed + 809 + rng.nextIntBound(500), finaleLvl, language)
       : finalePick === 1
-        ? generateTrailMaking(seed + 809 + rng.nextIntBound(500), Math.min(5, baseLvl + 1), language)
+        ? generateTrailMaking(seed + 809 + rng.nextIntBound(500), finaleLvl, language)
         : generateRuleSwitchQuestion(
-            Math.min(5, baseLvl + 1),
+            finaleLvl,
             seed + 809 + rng.nextIntBound(500),
             'creativity',
             'Rule Shift Finale'

@@ -764,12 +764,12 @@ export const Unit3DTag: React.FC<{
   ariaLabel,
 }) => {
   const stateClasses = locked
-    ? 'bg-[var(--kq-surface-tint)] border-[var(--kq-border)] border-b-[3px] border-b-[var(--kq-border)] text-[var(--kq-muted)] opacity-80 hover:opacity-100 hover:border-[var(--kq-accent)]/40 cursor-pointer active:translate-y-[1px]'
+    ? 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] opacity-75 hover:opacity-100 hover:bg-[var(--kq-surface-tint)] cursor-pointer active:scale-[0.97]'
     : active
-      ? 'bg-gradient-to-b from-[#7B4EFF] to-[#6332EB] border-[#5223C9] border-b-[4px] border-b-[#4318B3] text-white shadow-[0_6px_14px_-4px_rgba(99,50,235,0.45)] cursor-pointer active:translate-y-[1px] active:border-b-[2px]'
+      ? 'bg-gradient-to-b from-[#7C4DFF] to-[#6332EB] text-white shadow-[0_6px_16px_-4px_rgba(99,50,235,0.48)] cursor-pointer active:scale-[0.97]'
       : completed
-        ? 'bg-gradient-to-b from-amber-50 to-amber-100/90 dark:from-amber-950/50 dark:to-amber-900/35 border-amber-400/70 dark:border-amber-600/60 border-b-[3px] border-b-amber-500/80 text-[var(--kq-text)] cursor-pointer active:translate-y-[1px]'
-        : 'bg-[var(--kq-surface)] border-[var(--kq-border)] border-b-[3px] border-b-[var(--kq-border)] text-[var(--kq-text)] hover:border-[var(--kq-accent)]/60 cursor-pointer active:translate-y-[1px]';
+        ? 'bg-amber-500/12 dark:bg-amber-500/16 text-[var(--kq-text)] hover:bg-amber-500/18 cursor-pointer active:scale-[0.97]'
+        : 'bg-[var(--kq-surface-tint)]/75 text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)] cursor-pointer active:scale-[0.97]';
 
   return (
     <button
@@ -777,17 +777,17 @@ export const Unit3DTag: React.FC<{
       onClick={onClick}
       aria-label={ariaLabel ?? (locked ? `${label} (Locked)` : label)}
       aria-current={active ? 'step' : undefined}
-      className={`min-h-[42px] pl-1.5 pr-3 py-1 rounded-2xl border inline-flex items-center gap-2 text-xs font-bold whitespace-nowrap transition-all shrink-0 ${stateClasses} ${className}`}
+      className={`min-h-[40px] pl-1.5 pr-3.5 py-1 rounded-full inline-flex items-center gap-2 text-xs font-semibold whitespace-nowrap transition-all shrink-0 ${stateClasses} ${className}`}
     >
       <Unit3DBadge
         unitNumber={unitNumber}
         theme={theme}
-        size={28}
+        size={26}
         active={active}
         completed={completed}
         locked={locked}
       />
-      <span className="truncate max-w-[116px]">{label}</span>
+      <span className="truncate max-w-[116px] tracking-[-0.01em]">{label}</span>
     </button>
   );
 };

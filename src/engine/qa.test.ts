@@ -26,6 +26,8 @@ import {
   buildSessionQuestions,
   createFreshSessionSeed,
   fitMcqOptionCount,
+  generateCultureFairNonVerbalItem,
+  resolveActiveDayDifficultyCap,
   resolveTargetMcqOptionCount,
 } from './seedBank';
 import { WORLD_PUZZLE_THEMES } from './themePuzzles';
@@ -818,6 +820,7 @@ describe('QA Verification — 12-World 3D Artifact Alignment, 9-League Weekly Ar
         dueReviewCount: 0,
         onSelectChapterUnit: () => undefined,
         onStartTask: () => undefined,
+        onStartDailyWorkout: () => undefined,
         onStartDailyChallenge: () => undefined,
         onStartDailySpecial: () => undefined,
         onStart3DMindLab: () => undefined,
@@ -830,7 +833,7 @@ describe('QA Verification — 12-World 3D Artifact Alignment, 9-League Weekly Ar
     expect(homeHtml).toContain('Bright Schoolhouse');
     expect(homeHtml).toContain('3-Min Workout');
     expect(homeHtml).toContain('Streak');
-    expect(homeHtml).toContain('XP');
+    expect(homeHtml).toContain('Sparks');
     expect(homeHtml).toContain('Skill Score');
     expect(homeHtml).not.toContain('aria-label="Cognitive Mode"');
     expect(homeHtml).not.toMatch(/\b(2D|3D)\b/);
@@ -882,8 +885,8 @@ describe('QA Verification — 12-World 3D Artifact Alignment, 9-League Weekly Ar
     );
     expect(friendsHtml).toContain('Spark League');
     expect(friendsHtml).toContain('1/9');
-    expect(friendsHtml).toContain('Promotion Zone');
-    expect(friendsHtml).toContain('Play Task');
+    expect(friendsHtml).toContain('Top 3');
+    expect(friendsHtml).toContain('Play');
     expect(friendsHtml).toContain('#1');
     expect(friendsHtml).not.toContain('Demotion Zone');
     expect(friendsHtml).not.toContain('undefined');
@@ -913,7 +916,7 @@ describe('QA Verification — 12-World 3D Artifact Alignment, 9-League Weekly Ar
     );
     expect(tier2FriendsHtml).toContain('Pulse League');
     expect(tier2FriendsHtml).toContain('2/9');
-    expect(tier2FriendsHtml).toContain('Demotion Zone');
+    expect(tier2FriendsHtml).toContain('Bottom 3');
 
     // 6. MeScreen (3D Stat Icons + 3D World Trophies Showcase)
     for (const kind of ['streak', 'xp', 'hearts', 'hints'] as const) {
@@ -1395,8 +1398,8 @@ describe('QA Verification — Trustworthy Synthetic Community & Live Benchmarks'
         onOpenMonthlyCheck: () => undefined,
       })
     );
-    expect(growthHtml).toContain('Avg ');
-    expect(growthHtml).toContain('live');
+    expect(growthHtml).toContain('Skill Index');
+    expect(growthHtml).toContain('Calibration progress');
     expect(growthHtml).not.toContain('NaN');
     expect(growthHtml).not.toContain('undefined');
   });
@@ -1938,8 +1941,7 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     );
 
     expect(html).toContain('3-Min Workout');
-    expect(html).toContain('Focus: Logical Reasoning');
-    expect(html).toContain('Start Workout');
+    expect(html).toContain('3m');
     expect(html).toContain('aria-label="Daily Hub"');
     expect(html).toContain('Quests (0/3)');
     expect(html).toContain('Sparks');
@@ -2307,7 +2309,7 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
         onResetAll: () => undefined,
       })
     );
-    expect(meHtml).toContain('Read Aloud Automatically');
+    expect(meHtml).toContain('Read Aloud');
     expect(meHtml).not.toContain('Small');
     expect(meHtml).toContain('Normal');
     expect(meHtml).toContain('Large');
@@ -2404,7 +2406,7 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
       })
     );
     expect(previewHtml).toContain('Showcase');
-    expect(previewHtml).toContain('Tasks Locked');
+    expect(previewHtml).toContain('Locked');
     expect(previewHtml).toContain('Start');
     expect(previewHtml).toContain('W1 U1');
     expect(previewHtml).not.toContain('Watch 5s Ad · +10 Bonus Sparks');
@@ -2466,7 +2468,7 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
       })
     );
     expect(meHtml).toContain('Preview Ads');
-    expect(meHtml).toContain('Test Preview');
+    expect(meHtml).toContain('· Test');
     expect(meHtml).not.toMatch(/\b(2D|3D)\b/);
 
     const readme = fs.readFileSync(path.resolve(process.cwd(), 'README.md'), 'utf8');
@@ -2683,8 +2685,8 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
         onTogglePinWidget: () => undefined,
       })
     );
-    expect(homeHtml).toContain('Next: 7-day Week Warrior');
-    expect(homeHtml).toContain('3d · +35 Sparks');
+    expect(homeHtml).toContain('3d');
+    expect(homeHtml).toContain('aria-label="Daily Hub"');
     expect(homeHtml).not.toMatch(/\b(2D|3D)\b/);
   });
 
@@ -2961,9 +2963,9 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
 
   it('applies unified Calm-Focus 60-30-10 color system tokens across CSS, HTML, and SessionScreen', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
-    expect(css).toContain('--kq-bg: #F6F5FB;');
-    expect(css).toContain('--kq-surface: #FCFDFE;');
-    expect(css).toContain('--kq-bg: #0B0E17;');
+    expect(css).toContain('--kq-bg: #FAF9F7;');
+    expect(css).toContain('--kq-surface: #FFFFFF;');
+    expect(css).toContain('--kq-bg: #0D0E12;');
     expect(css).toContain('--kq-accent: #5B3CF5;');
     expect(css).toContain('--kq-teal: #0D9488;');
     expect(css).toContain('--kq-amber: #D97706;');
@@ -3632,6 +3634,92 @@ describe('Wave 1 — Speed, Polish, Daily Workout & Crash-Proof Boundaries', () 
     );
     expect(verifyScript).toContain('AD:4E:A2:62:FD:49:EB:89:62:7D:6F:8D:82:88:44:70:C1:D8:7D:42');
     expect(verifyScript).toContain('upload_certificate.pem');
+  });
+
+  it('enforces Chapter 1–12 difficulty bands, Day 1–25 onboarding shield, and culture-fair non-verbal puzzles', () => {
+    // 1. Chapter 1–12 difficulty bands
+    CHAPTERS.forEach((chapter, idx) => {
+      const normalTasks = chapter.units.flatMap((u) =>
+        u.tasks.filter((t) => t.type !== 'BOSS' && t.type !== 'GUARDIAN')
+      );
+      const bossTasks = chapter.units.flatMap((u) => u.tasks.filter((t) => t.type === 'BOSS'));
+      const guardian = chapter.guardianTask;
+
+      if (idx <= 1) {
+        // Ch 1–2: very easy & simple
+        expect(normalTasks.every((t) => t.baseDifficulty === 1)).toBe(true);
+        expect(bossTasks.every((t) => t.baseDifficulty === 2)).toBe(true);
+        expect(guardian.baseDifficulty).toBe(2);
+      } else if (idx <= 5) {
+        // Ch 3–6: medium but nearly easy
+        expect(normalTasks.every((t) => t.baseDifficulty >= 2 && t.baseDifficulty <= 3)).toBe(true);
+        expect(bossTasks.every((t) => t.baseDifficulty === 3)).toBe(true);
+        expect(guardian.baseDifficulty).toBe(3);
+      } else if (idx <= 8) {
+        // Ch 7–9: medium to hard
+        expect(normalTasks.every((t) => t.baseDifficulty >= 3 && t.baseDifficulty <= 4)).toBe(true);
+        expect(bossTasks.every((t) => t.baseDifficulty >= 4 && t.baseDifficulty <= 5)).toBe(true);
+        expect(guardian.baseDifficulty).toBe(4);
+      } else {
+        // Ch 10–12: hard
+        expect(normalTasks.every((t) => t.baseDifficulty >= 4 && t.baseDifficulty <= 5)).toBe(true);
+        expect(bossTasks.every((t) => t.baseDifficulty === 5)).toBe(true);
+        expect(guardian.baseDifficulty).toBe(5);
+      }
+    });
+
+    // 2. Day 1–25 shield cap resolver
+    expect(resolveActiveDayDifficultyCap(0)).toBe(1);
+    expect(resolveActiveDayDifficultyCap(1)).toBe(1);
+    expect(resolveActiveDayDifficultyCap(7)).toBe(1);
+    expect(resolveActiveDayDifficultyCap(8)).toBe(2);
+    expect(resolveActiveDayDifficultyCap(15)).toBe(2);
+    expect(resolveActiveDayDifficultyCap(25)).toBe(2);
+    expect(resolveActiveDayDifficultyCap(26)).toBe(5);
+    expect(resolveActiveDayDifficultyCap(60)).toBe(5);
+    expect(resolveActiveDayDifficultyCap(undefined)).toBe(5);
+
+    // 3. Option count cap respects activeDays
+    expect(
+      resolveTargetMcqOptionCount({ difficultyLevel: 5, taskType: 'BOSS', activeDays: 3 })
+    ).toBe(3);
+    expect(
+      resolveTargetMcqOptionCount({ difficultyLevel: 4, taskType: 'STANDARD', activeDays: 14 })
+    ).toBe(4);
+    expect(
+      resolveTargetMcqOptionCount({ difficultyLevel: 2, taskType: 'STANDARD', activeDays: 14 })
+    ).toBe(3);
+
+    // 4. Session generation during Days 1–7 strictly clamps difficulty & MCQ option count
+    const earlySession = buildSessionQuestions({
+      seed: 4242,
+      count: 10,
+      difficulty: 5,
+      ageMode: 'adult',
+      language: 'en',
+      taskType: 'BOSS',
+      deterministic: true,
+      activeDays: 3,
+    });
+    expect(earlySession.questions.length).toBe(10);
+    for (const q of earlySession.questions) {
+      expect(q.difficultyLevel).toBeLessThanOrEqual(1);
+      if (q.options && q.options.length > 0 && (q.type === 'MULTIPLE_CHOICE' || q.type === 'ODD_ONE_OUT' || q.type === 'PATTERN_MATRIX')) {
+        expect(q.options.length).toBeLessThanOrEqual(3);
+      }
+    }
+
+    // 5. Culture-fair non-verbal generator across all 5 levels
+    for (let lvl = 1; lvl <= 5; lvl++) {
+      for (let s = 1; s <= 12; s++) {
+        const item = generateCultureFairNonVerbalItem(lvl * 100 + s * 17, lvl, 'en');
+        expect(item.difficultyLevel).toBe(lvl);
+        expect(item.options.length).toBeGreaterThanOrEqual(3);
+        expect(new Set(item.options).size).toBe(item.options.length);
+        expect(item.correctIndex).toBeGreaterThanOrEqual(0);
+        expect(item.correctIndex).toBeLessThan(item.options.length);
+      }
+    }
   });
 });
 

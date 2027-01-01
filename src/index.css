@@ -137,13 +137,13 @@
   --kq-dur-med: 242ms;
   --kq-dur-slow: 392ms;
 
-  /* Light Mode — 60% Soft Warm-Paper Alabaster (reduces glare & visual fatigue) */
-  --kq-bg: #F6F5FB;
-  --kq-surface: #FCFDFE;
-  --kq-surface-tint: #EFEEF6;
-  --kq-text: #161822;
-  --kq-muted: #585F72;
-  --kq-border: #E0E0EC;
+  /* Light Mode — Luxury calm alabaster canvas + hairline borders */
+  --kq-bg: #FAF9F7;
+  --kq-surface: #FFFFFF;
+  --kq-surface-tint: #F2F0EC;
+  --kq-text: #14151A;
+  --kq-muted: #5C606D;
+  --kq-border: #E8E5DF;
 }
 
 /* Dark Mode — 60% Deep Indigo-Slate (calm focus, zero pure-black contrast strain) */
@@ -172,12 +172,12 @@
   --kq-forest: #2DD4BF;
   --kq-forest-ledge: #0D9488;
 
-  --kq-bg: #0B0E17;
-  --kq-surface: #131726;
-  --kq-surface-tint: #1B2135;
-  --kq-text: #F2F4FA;
-  --kq-muted: #98A1B8;
-  --kq-border: #242B42;
+  --kq-bg: #0D0E12;
+  --kq-surface: #14161D;
+  --kq-surface-tint: #1C1F29;
+  --kq-text: #F4F5F8;
+  --kq-muted: #989EAF;
+  --kq-border: #252834;
 }
 
 /* Optional High-Contrast Accessibility Mode (WCAG AAA contrast boost) */
@@ -386,28 +386,28 @@ h3 {
 .kq-btn-primary {
   background-color: var(--kq-accent);
   color: #FFFFFF;
-  border-radius: 0.75rem;
-  border-bottom: 3px solid var(--kq-accent-ledge);
+  border-radius: 0.875rem;
+  border: 1px solid transparent;
+  box-shadow: 0 2px 10px rgb(91 60 245 / 20%);
   font-weight: 600;
   min-height: 44px;
   transition:
-    transform 100ms var(--kq-ease-out),
+    transform 120ms var(--kq-ease-out),
     background-color 160ms var(--kq-ease-soft),
-    border-bottom-width 100ms var(--kq-ease-out);
+    box-shadow 160ms var(--kq-ease-soft);
 }
 
 .kq-btn-primary:hover:not(:disabled) {
   background-color: var(--kq-accent-hover);
+  box-shadow: 0 4px 14px rgb(91 60 245 / 28%);
 }
 
 .kq-btn-primary:active:not(:disabled) {
-  transform: translateY(2px);
-  border-bottom-width: 1px;
+  transform: scale(0.985);
 }
 
 .dark .kq-btn-primary {
   background-color: var(--kq-accent);
-  border-bottom-color: var(--kq-accent-ledge);
   color: #FFFFFF;
 }
 
@@ -464,8 +464,7 @@ h3 {
   background-color: var(--kq-surface);
   color: var(--kq-text);
   border: 1px solid var(--kq-border);
-  border-bottom-width: 2px;
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
   font-weight: 600;
   min-height: 44px;
   transition:
@@ -2167,23 +2166,115 @@ html[lang="mr"] .font-display {
   }
 }
 
-/* Home keeps the next lesson prominent and daily practice secondary. */
+/* Home uses open, borderless tonal planes — zero boxes-inside-boxes clutter. */
 .kq-journey-hero {
-  border-color: color-mix(in srgb, var(--kq-accent) 24%, var(--kq-border));
+  border: 0;
   background: var(--kq-surface);
-  box-shadow: 0 6px 24px color-mix(in srgb, var(--kq-accent) 8%, transparent);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--kq-accent) 7%, rgba(22, 24, 34, 0.04));
+}
+.dark .kq-journey-hero {
+  border: 0;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+}
+.kq-hero-cta {
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--kq-accent) 28%, transparent);
 }
 
 .kq-daily-shortcut {
   min-height: 64px;
-  padding: 12px 16px;
-  border: 1px solid var(--kq-border);
-  border-radius: 16px;
-  background: var(--kq-surface);
+  padding: 10px 16px 10px 12px;
+  border: 0;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 6% 50%, rgba(251, 146, 60, 0.14) 0%, transparent 50%),
+    var(--kq-surface);
+  box-shadow: 0 4px 18px rgba(22, 24, 34, 0.045);
+}
+.dark .kq-daily-shortcut {
+  border: 0;
+  background:
+    radial-gradient(ellipse at 6% 50%, rgba(251, 146, 60, 0.16) 0%, transparent 52%),
+    var(--kq-surface);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
+}
+.kq-daily-shortcut-done {
+  background:
+    radial-gradient(ellipse at 6% 50%, rgba(16, 185, 129, 0.11) 0%, transparent 50%),
+    var(--kq-surface);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.06);
+}
+.kq-daily-shortcut:hover,
+.kq-daily-shortcut:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(234, 88, 12, 0.12);
+}
+.kq-daily-shortcut-done:hover,
+.kq-daily-shortcut-done:focus-visible {
+  box-shadow: 0 8px 22px rgba(16, 185, 129, 0.12);
 }
 
-.kq-daily-shortcut:hover, .kq-daily-shortcut:focus-visible {
-  border-color: var(--kq-accent);
+.kq-world-card {
+  border: 0;
+  box-shadow: 0 6px 24px rgba(22, 24, 34, 0.045);
+}
+.dark .kq-world-card {
+  border: 0;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+}
+
+/* Stage Path floats openly directly on the canvas — no heavy outer box */
+.kq-stage-card {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.dark .kq-stage-card {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.kq-rail-action {
+  background:
+    radial-gradient(ellipse at 10% 50%, color-mix(in srgb, var(--kq-accent) 9%, transparent) 0%, transparent 55%),
+    var(--kq-surface);
+  border: 0;
+  box-shadow: 0 4px 16px rgba(22, 24, 34, 0.04);
+}
+.kq-rail-action:hover,
+.kq-rail-action:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--kq-accent) 12%, rgba(22, 24, 34, 0.05));
+}
+
+.kq-daily-hub-card {
+  border: 0;
+  box-shadow: 0 6px 24px rgba(22, 24, 34, 0.045);
+}
+.dark .kq-daily-hub-card {
+  border: 0;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+}
+
+/* Flat open underline tabs inside Daily Hub (zero box-in-box-in-box) */
+.kq-hub-track {
+  background: transparent;
+}
+.kq-hub-tab-active {
+  background: transparent;
+  box-shadow: none;
+}
+.dark .kq-hub-tab-active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.kq-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.kq-no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .kq-daily-icon {
@@ -2208,8 +2299,8 @@ html[lang="mr"] .font-display {
 }
 
 .kq-journey-stats > button {
-  background: var(--kq-surface-tint);
-  border-color: var(--kq-border);
+  background: transparent;
+  border-color: color-mix(in srgb, var(--kq-border) 75%, transparent);
 }
 
 /* Short, consistent transitions keep navigation responsive. */
@@ -2233,46 +2324,71 @@ html[lang="mr"] .font-display {
 }
 .kq-resume-dock {
   position: fixed;
-  inset-inline: 0;
-  bottom: calc(56px + var(--kq-safe-bottom));
+  inset-inline: max(14px, var(--kq-safe-left)) max(14px, var(--kq-safe-right));
+  bottom: calc(68px + var(--kq-safe-bottom));
   z-index: 30;
-  padding: 8px max(12px, var(--kq-safe-left)) 8px max(12px, var(--kq-safe-right));
-  background: var(--kq-surface);
-  border-top: 1px solid var(--kq-border);
-  box-shadow: 0 -5px 18px rgb(24 16 49 / 8%);
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 7px 7px 7px 16px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--kq-surface) 84%, transparent);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid color-mix(in srgb, var(--kq-border) 68%, transparent);
+  box-shadow:
+    0 14px 34px -10px rgb(24 16 49 / 22%),
+    inset 0 1px 0 rgb(255 255 255 / 45%);
+}
+.dark .kq-resume-dock {
+  background: color-mix(in srgb, var(--kq-surface) 82%, transparent);
+  border-color: color-mix(in srgb, #ffffff 12%, var(--kq-border));
+  box-shadow:
+    0 16px 36px -8px rgb(0 0 0 / 55%),
+    inset 0 1px 0 rgb(255 255 255 / 10%);
 }
 .kq-resume-inner {
   display: flex;
   align-items: center;
-  gap: 10px;
-  max-width: 760px;
-  margin-inline: auto;
+  gap: 12px;
+  width: 100%;
 }
 .kq-resume-location {
   color: var(--kq-muted);
   font-size: 11px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
 }
 .kq-resume-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--kq-text);
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin-top: 1px;
 }
 .kq-resume-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 12px;
-  min-height: 48px;
-  max-width: 48%;
-  font-size: 13px;
-  line-height: 1.2;
-  text-align: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #7C4DFF, #5B2CE0);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  box-shadow: 0 6px 16px -4px rgb(99 50 235 / 50%);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.kq-resume-action:hover {
+  filter: brightness(1.06);
 }
 .kq-growth-overview {
   background-image: radial-gradient(ellipse at 0% 0%, rgb(109 61 245 / 9%), transparent 55%),

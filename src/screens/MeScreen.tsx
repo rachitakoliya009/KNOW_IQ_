@@ -432,7 +432,7 @@ export const MeScreen: React.FC<{
               </p>
             )}
             <p className="text-[11px] text-[var(--kq-muted)]">
-              Safe Mode turns on automatically under 13 🛡️ · Email &amp; mobile stay private.
+              🛡️ Safe &amp; Private
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -511,7 +511,7 @@ export const MeScreen: React.FC<{
               World Trophies
             </h2>
             <p className="text-xs text-[var(--kq-muted)]">
-              Tap unlocked medallions to inspect closely
+              ✨ Tap to view
             </p>
           </div>
           <span className="text-xs font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums">
@@ -570,17 +570,16 @@ export const MeScreen: React.FC<{
               <h2 className="text-sm font-bold text-[var(--kq-text)]">
                 {cloudUserEmail ? ui.cloudSyncActiveTitle : ui.cloudSyncTitle}
               </h2>
-              <p className="text-xs text-[var(--kq-muted)] truncate">
-                {cloudUserEmail
-                  ? `${cloudUserEmail} · ${
-                      cloudSyncStatus === 'syncing'
-                        ? 'Saving...'
-                        : cloudSyncStatus === 'error'
-                          ? 'Saved locally'
-                          : 'Up to date'
-                    }`
-                  : 'Sync streaks, ranks, and live duels.'}
-              </p>
+              {cloudUserEmail && (
+                <p className="text-xs text-[var(--kq-muted)] truncate">
+                  {cloudUserEmail} ·{' '}
+                  {cloudSyncStatus === 'syncing'
+                    ? 'Saving…'
+                    : cloudSyncStatus === 'error'
+                      ? 'Local'
+                      : '✓'}
+                </p>
+              )}
             </div>
           </div>
 
@@ -625,7 +624,7 @@ export const MeScreen: React.FC<{
       <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 space-y-4">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300" />
-          <h2 className="text-sm font-bold text-[var(--kq-text)]">Comfort &amp; Accessibility</h2>
+          <h2 className="text-sm font-bold text-[var(--kq-text)]">Comfort</h2>
         </div>
 
         {/* Display Theme */}
@@ -695,12 +694,7 @@ export const MeScreen: React.FC<{
           <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <Volume2 className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[var(--kq-text)]">Read Aloud Automatically</p>
-                <p className="text-[11px] text-[var(--kq-muted)] truncate">
-                  Hear every question spoken for you
-                </p>
-              </div>
+              <p className="text-xs font-bold text-[var(--kq-text)] truncate">Read Aloud</p>
             </div>
             <button
               onClick={() => onUpdateProfile({ voiceGuideEnabled: !voiceGuideEnabled })}
@@ -722,10 +716,7 @@ export const MeScreen: React.FC<{
               ) : (
                 <VolumeX className="w-4 h-4 text-[var(--kq-muted)] shrink-0" />
               )}
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[var(--kq-text)]">Sound &amp; Touch</p>
-                <p className="text-[11px] text-[var(--kq-muted)] truncate">Button chimes &amp; soft taps</p>
-              </div>
+              <p className="text-xs font-bold text-[var(--kq-text)] truncate">Sound</p>
             </div>
             <button
               onClick={() => onUpdateProfile({ soundEnabled: !soundEnabled })}
@@ -743,12 +734,7 @@ export const MeScreen: React.FC<{
           <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <Sparkles className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[var(--kq-text)]">Calm Screen</p>
-                <p className="text-[11px] text-[var(--kq-muted)] truncate">
-                  Less movement &amp; softer effects
-                </p>
-              </div>
+              <p className="text-xs font-bold text-[var(--kq-text)] truncate">Calm Motion</p>
             </div>
             <button
               onClick={() => onUpdateProfile({ reducedMotion: !reducedMotion })}
@@ -766,12 +752,7 @@ export const MeScreen: React.FC<{
           <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <Contrast className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[var(--kq-text)]">Strong Contrast</p>
-                <p className="text-[11px] text-[var(--kq-muted)] truncate">
-                  Darker lines, easier to see
-                </p>
-              </div>
+              <p className="text-xs font-bold text-[var(--kq-text)] truncate">Contrast</p>
             </div>
             <button
               onClick={() => onUpdateProfile({ highContrast: !highContrast })}
@@ -808,12 +789,7 @@ export const MeScreen: React.FC<{
         </div>
 
         <div className="flex items-center justify-between gap-3 pt-1">
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-[var(--kq-text)]">Secondary English</p>
-            <p className="text-[11px] text-[var(--kq-muted)]">
-              Show a short, simple English line under non-English puzzles
-            </p>
-          </div>
+          <p className="text-xs font-bold text-[var(--kq-text)] truncate">EN Hint Line</p>
           <button
             type="button"
             onClick={() =>
@@ -859,10 +835,7 @@ export const MeScreen: React.FC<{
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <Bell className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[var(--kq-text)]">{copy.dailyStreakReminders}</p>
-                <p className="text-[11px] text-[var(--kq-muted)] truncate">{copy.openingChallengePrompt}</p>
-              </div>
+              <p className="text-xs font-bold text-[var(--kq-text)] truncate">{copy.dailyStreakReminders}</p>
             </div>
             <button
               type="button"
@@ -923,7 +896,7 @@ export const MeScreen: React.FC<{
                       const res = await requestStreakNotificationPermission();
                       setNotifPerm(res);
                       setReminderNotice(
-                        res === 'granted' ? 'Alerts enabled!' : 'Alerts blocked in browser settings.'
+                        res === 'granted' ? '🔔 Alerts on' : '🔕 Alerts blocked'
                       );
                     }}
                     className="min-h-[34px] px-3 rounded-xl border border-[#6D3DF5]/35 bg-[#6D3DF5]/10 text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300"
@@ -938,12 +911,12 @@ export const MeScreen: React.FC<{
                     const res = await onSendTestReminder();
                     if (res === 'sent') {
                       setNotifPerm('granted');
-                      setReminderNotice('Test reminder sent!');
+                      setReminderNotice('🔔 Sent!');
                     } else if (res === 'denied') {
                       setNotifPerm('denied');
-                      setReminderNotice('Enable alerts in browser settings to receive pop-ups.');
+                      setReminderNotice('🔕 Allow in settings');
                     } else {
-                      setReminderNotice('In-app evening reminders are active on this device.');
+                      setReminderNotice('🔔 Reminders active');
                     }
                   }}
                   className="min-h-[34px] px-3 rounded-xl border border-[var(--kq-border)] bg-[var(--kq-surface)] text-[11px] font-bold text-[var(--kq-text)]"
@@ -966,10 +939,10 @@ export const MeScreen: React.FC<{
             <div className="flex items-center gap-2.5 min-w-0">
               <Smartphone className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
               <div className="min-w-0">
-                <p className="text-xs font-bold text-[var(--kq-text)]">Home-Screen Widget</p>
-                <p className="text-[11px] text-[var(--kq-muted)] truncate">
-                  {streak.widgetPinned ? 'Pinned to home screen' : '1-tap streak tracker'}
-                </p>
+                <p className="text-xs font-bold text-[var(--kq-text)]">Widget</p>
+                {streak.widgetPinned && (
+                  <p className="text-[11px] text-emerald-600 dark:text-emerald-400">✓ Pinned</p>
+                )}
               </div>
             </div>
             <button
@@ -1021,12 +994,10 @@ export const MeScreen: React.FC<{
             />
             <div>
               <h2 className="text-sm font-bold text-[var(--kq-text)]">
-                {isChildSafe ? 'Safe Explorer Mode (Under 13)' : 'Family & Privacy Controls'}
+                {isChildSafe ? 'Safe Mode (<13)' : 'Privacy'}
               </h2>
               <p className="text-xs text-[var(--kq-muted)]">
-                {isChildSafe
-                  ? 'Zero ads · Social links locked behind Parent Gate.'
-                  : `${ageSpec.label} (${ageSpec.rangeLabel})`}
+                {isChildSafe ? 'No ads · Private' : ageSpec.label}
               </p>
             </div>
           </div>
@@ -1042,10 +1013,10 @@ export const MeScreen: React.FC<{
             <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[var(--kq-text)]">Free Boosts</p>
-                  <p className="text-[11px] text-[var(--kq-muted)]">
-                    {rewardedAdsRemaining}/{adCfg.rewardedMaxPerDay} free boosts left today
-                    {adCfg.isTestMode ? ' · Test Preview' : ' · Live'}
+                  <p className="text-xs font-bold text-[var(--kq-text)]">Boosts</p>
+                  <p className="text-[11px] text-[var(--kq-muted)] tabular-nums">
+                    {rewardedAdsRemaining}/{adCfg.rewardedMaxPerDay}
+                    {adCfg.isTestMode ? ' · Test' : ''}
                   </p>
                 </div>
                 {(onPreviewRewardedAd || onPreviewInterstitialAd) && (
@@ -1120,7 +1091,6 @@ export const MeScreen: React.FC<{
                   {copy.inviteCodeLabel}: {profile.inviteCode}
                 </p>
                 <p className="text-[11px] text-[var(--kq-muted)] truncate">
-                  {ui.tapToShareLabel} ·{' '}
                   {ui.invitedCountLabel.replace(
                     '{N}',
                     String(inviteRewards.invitedFriendsTimestamps.length)
@@ -1147,7 +1117,7 @@ export const MeScreen: React.FC<{
           aria-expanded={showAdvancedPrivacy}
           className="w-full min-h-[42px] px-3.5 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[var(--kq-accent)]/50 text-xs font-bold text-[var(--kq-text)] flex items-center justify-between transition-colors cursor-pointer"
         >
-          <span>Data Backup, Policies &amp; Reset</span>
+          <span>Backup &amp; Privacy</span>
           <span className="text-[var(--kq-muted)]">{showAdvancedPrivacy ? 'Hide' : 'Manage'}</span>
         </button>
 
@@ -1159,11 +1129,11 @@ export const MeScreen: React.FC<{
               <button
                 onClick={() => {
                   onExportBackup();
-                  setBackupNotice({ ok: true, text: 'Downloaded your KnowIQ progress backup (JSON).' });
+                  setBackupNotice({ ok: true, text: '✅ Backup saved' });
                 }}
                 className="min-h-[40px] px-3.5 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1.5"
               >
-                <Download className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" /> Export My Data (JSON)
+                <Download className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" /> Export JSON
               </button>
             )}
 
@@ -1181,13 +1151,13 @@ export const MeScreen: React.FC<{
                     if (file.size > MAX_BACKUP_JSON_BYTES) {
                       setBackupNotice({
                         ok: false,
-                        text: 'Backup file exceeds the 2 MB size limit.',
+                        text: '⚠️ Max 2 MB',
                       });
                       return;
                     }
                     const reader = new FileReader();
                     reader.onerror = () => {
-                      setBackupNotice({ ok: false, text: 'Could not read the selected backup file.' });
+                      setBackupNotice({ ok: false, text: '⚠️ File unreadable' });
                     };
                     reader.onload = () => {
                       const result = onImportBackup(String(reader.result ?? ''));

@@ -20,6 +20,8 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import homeHeroStudioImg from '../assets/images/home_hero_studio.jpg';
+import workout3dBoltImg from '../assets/images/workout_3d_bolt.png';
 import {
   AppLanguage,
   AppThemeMode,
@@ -61,7 +63,7 @@ import { getUiStrings } from '../data/uiStrings';
 const WEEK_DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 const journeyLabels: Record<AppLanguage, [string, string]> = {
-  en: ['Continue learning', 'Start next task'],
+  en: ['Next Task', 'Start'],
   zh: ['继续学习', '开始下一项任务'],
   hi: ['सीखना जारी रखें', 'अगला कार्य शुरू करें'],
   es: ['Seguir aprendiendo', 'Iniciar la siguiente tarea'],
@@ -167,6 +169,7 @@ export const WorldMapScreen: React.FC<{
   const copy = getCopyDeck(language);
   const ui = getUiStrings(language);
   const [hubTab, setHubTab] = useState<'streak' | 'quests' | 'vault'>('streak');
+  const [hubExpanded, setHubExpanded] = useState(false);
   const [showWorldGames, setShowWorldGames] = useState(false);
   const [showSwitchModal, setShowSwitchModal] = useState(false);
   const [modalTab, setModalTab] = useState<'worlds' | 'units'>('worlds');
@@ -363,19 +366,24 @@ export const WorldMapScreen: React.FC<{
 
   return (
     <div className="space-y-5 pb-24 lg:pb-0">
-      {!showSwitchModal && !showChestModal && createPortal(
+      {!showSwitchModal && !showChestModal && typeof document !== 'undefined' && createPortal(
         <aside className="kq-resume-dock lg:hidden" aria-label="Continue learning">
           <div className="kq-resume-inner">
             <div className="min-w-0 flex-1">
-              <p className="kq-resume-location">
-                {resumeDestination.replay ? 'Replay' : `World ${resumeDestination.chapter.spec.number}`}
-                {resumeDestination.unit ? ` · Unit ${resumeDestination.unit.indexInChapter + 1} · Task ${resumeDestination.taskNumber}` : ' · Guardian'}
+              <p className="kq-resume-location tabular-nums">
+                {resumeDestination.replay ? 'Replay' : `W${resumeDestination.chapter.spec.number}`}
+                {resumeDestination.unit ? ` · U${resumeDestination.unit.indexInChapter + 1}` : ' · Boss'}
               </p>
-              <p className="kq-resume-title">{resumeDestination.task.skin}</p>
+              <p className="kq-resume-title">
+                {resumeDestination.task.skin.replace(/^\d+\s*·\s*/, '')}
+              </p>
             </div>
-            <button type="button" onClick={handleDirectStart} className="kq-btn-primary kq-resume-action">
-              <Play className="w-4 h-4 fill-current shrink-0" aria-hidden="true" />
-              <span>{journeyLabels[language][1]}</span>
+            <button type="button" onClick={handleDirectStart} className="kq-resume-action shrink-0 cursor-pointer active:scale-[0.96]">
+              <Play className="w-3.5 h-3.5 fill-current shrink-0" aria-hidden="true" />
+              <span className="whitespace-nowrap">{journeyLabels[language][1]}</span>
+              {language !== 'en' && (
+                <span className="text-[11px] font-medium opacity-80 whitespace-nowrap">· Start</span>
+              )}
             </button>
           </div>
         </aside>, document.body
@@ -402,7 +410,7 @@ export const WorldMapScreen: React.FC<{
               <Lock className="w-3.5 h-3.5 text-violet-300" />
             </span>
             <p className="text-xs font-semibold text-violet-100 truncate">
-              Showcase · World {spec.number} · {currentUnit.title} (Tasks Locked)
+              W{spec.number} · {currentUnit.title}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -427,88 +435,148 @@ export const WorldMapScreen: React.FC<{
         </div>
       )}
 
-      {/* Keep the next lesson visible before secondary activities. */}
-      <section className="kq-card kq-journey-hero p-5 sm:p-6 space-y-5 relative overflow-hidden">
-        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="kq-quo-welcome" aria-hidden="true">
-              <QuoMascot expression="WELCOME" size={44} animate={false} />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-display font-bold text-[var(--kq-text)] tracking-tight">
+      {/* 1. Next Task Hero — Minimal, luminous, real-world optical prism focal anchor */}
+      <section className="kq-card kq-journey-hero relative overflow-hidden rounded-[22px]">
+        <img
+          src={homeHeroStudioImg}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover object-right opacity-95 dark:opacity-35 transition-opacity"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--kq-surface)]/96 via-[var(--kq-surface)]/78 to-transparent dark:from-[#12131A]/95 dark:via-[#12131A]/78 dark:to-[#12131A]/25"
+        />
+        <div className="relative p-5 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="min-w-0 max-w-[34ch]">
+              <p
+                className="text-xs font-semibold tracking-wide tabular-nums"
+                style={{ color: resumeChapter.spec.accentColorHex }}
+              >
+                World {resumeChapter.spec.number}
+                <span aria-hidden="true" className="mx-1.5 opacity-45">·</span>
+                Unit {resumeUnitIndex + 1}
+              </p>
+              <h1 className="text-[26px] sm:text-[32px] font-display font-bold text-[var(--kq-text)] tracking-[-0.025em] leading-[1.1] mt-1 text-balance">
                 {journeyLabels[language][0]}
-                </h1>
-              </div>
-              <p className="text-xs sm:text-sm text-[var(--kq-muted)] truncate mt-0.5">
-                {resumeChapter.spec.title} · {resumeUnit.title}
+              </h1>
+              <p className="text-[13px] text-[var(--kq-muted)] truncate mt-1.5">
+                {resumeChapter.spec.title}
+                <span aria-hidden="true" className="mx-1.5 opacity-40">·</span>
+                {resumeUnit.title}
               </p>
             </div>
+
+            <button
+              type="button"
+              onClick={handleDirectStart}
+              className="kq-btn-primary kq-hero-cta rounded-2xl flex w-full sm:w-auto sm:min-w-[184px] min-h-[52px] px-7 text-[15px] font-bold items-center justify-center gap-2.5 shrink-0 active:scale-[0.98] transition-transform cursor-pointer"
+            >
+              <Play className="w-4 h-4 fill-current shrink-0" />
+              <span className="whitespace-nowrap">{journeyLabels[language][1]}</span>
+              {language !== 'en' && (
+                <span className="text-xs font-medium opacity-80 whitespace-nowrap">· Start</span>
+              )}
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleDirectStart}
-            className="kq-btn-primary hidden lg:flex lg:w-auto lg:min-w-[196px] min-h-[50px] px-6 text-sm sm:text-base font-extrabold items-center justify-center gap-2 shrink-0 active:scale-[0.98] transition-transform"
-          >
-            <Play className="w-4 h-4 fill-current shrink-0" />
-            <span>{journeyLabels[language][1]}</span>
-          </button>
-        </div>
-
-        {/* Journey status */}
-        <div className="kq-journey-stats relative grid grid-cols-3 gap-2.5 pt-3.5 border-t border-[var(--kq-border)] text-center">
-          <button
-            type="button"
-            onClick={() => {
-              setHubTab('streak');
-              document.getElementById('kq-daily-hub')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }}
-            className="rounded-xl bg-amber-500/8 hover:bg-amber-500/16 active:scale-[0.97] border border-amber-500/20 py-2.5 px-2 transition-all cursor-pointer"
-          >
-            <p className="text-lg sm:text-xl font-display font-extrabold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1">
-              <span aria-hidden="true">🔥</span>
-              <span>{streak.currentStreak}d</span>
-            </p>
-            <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 mt-0.5">Streak</p>
-          </button>
-          <div
-            className="rounded-xl bg-rose-500/8 border border-rose-500/20 py-2.5 px-2"
-          >
-            <p className="text-lg sm:text-xl font-display font-extrabold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1">
-              <Heart className="w-5 h-5 fill-rose-500 text-rose-500" aria-hidden="true" />
-              <span>{unlimitedHeartsActive ? '∞' : resources.heartsRemaining}</span>
-            </p>
-            <p className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 mt-0.5">Hearts</p>
+          {/* Hyper-minimal unboxed 3-metric baseline */}
+          <div className="kq-journey-stats relative grid grid-cols-3 divide-x divide-[var(--kq-border)]/55 pt-4 border-t border-[var(--kq-border)]/55 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setHubTab('streak');
+                setHubExpanded(true);
+                document.getElementById('kq-daily-hub')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }}
+              className="min-h-[46px] px-2 rounded-xl flex flex-col items-center justify-center hover:bg-[var(--kq-surface-tint)]/55 active:scale-[0.97] transition-all cursor-pointer"
+            >
+              <p className="text-xl font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1.5">
+                <span aria-hidden="true" className="text-[16px]">🔥</span>
+                <span>{streak.currentStreak}d</span>
+              </p>
+              <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5 whitespace-nowrap">Streak</p>
+            </button>
+            <div className="min-h-[46px] px-2 flex flex-col items-center justify-center">
+              <p className="text-xl font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1.5">
+                <Heart className="w-4 h-4 fill-rose-500 text-rose-500 shrink-0" aria-hidden="true" />
+                <span>{unlimitedHeartsActive ? '∞' : resources.heartsRemaining}</span>
+              </p>
+              <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5 whitespace-nowrap">Hearts</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                document.getElementById('kq-active-stage-node')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }}
+              className="min-h-[46px] px-2 rounded-xl flex flex-col items-center justify-center hover:bg-[var(--kq-surface-tint)]/55 active:scale-[0.97] transition-all cursor-pointer"
+            >
+              <p className="text-xl font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1.5">
+                <span aria-hidden="true" className="text-[16px]">🧠</span>
+                <span>{skillIndex ?? 100}</span>
+              </p>
+              <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5 whitespace-nowrap">Skill Score</p>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              document.getElementById('kq-active-stage-node')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }}
-            className="rounded-xl bg-teal-500/8 hover:bg-teal-500/16 active:scale-[0.97] border border-teal-500/20 py-2.5 px-2 transition-all cursor-pointer"
-          >
-            <p className="text-lg sm:text-xl font-display font-extrabold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1">
-              <span aria-hidden="true">🧠</span>
-              <span>{skillIndex ?? 100}</span>
-            </p>
-            <p className="text-[11px] font-semibold text-teal-700 dark:text-teal-300 mt-0.5">Skill Score</p>
-          </button>
         </div>
       </section>
 
+      {/* 2. Daily 3-Min Workout — Vibrant floating real-world crystal bolt bar */}
       {onStartDailyWorkout && (
         <button
           type="button"
           onClick={onStartDailyWorkout}
-          className="kq-daily-shortcut w-full flex items-center gap-3 text-left"
+          className={`kq-daily-shortcut w-full flex items-center gap-3.5 text-left transition-all cursor-pointer active:scale-[0.99] ${
+            dailyWorkoutDoneToday ? 'kq-daily-shortcut-done' : ''
+          }`}
         >
-          <span className="kq-daily-icon" aria-hidden="true"><Zap className="w-5 h-5" /></span>
-          <span className="flex-1 min-w-0">
-            <span className="block font-bold text-[var(--kq-text)]">{ui.todayWorkoutTitle}</span>
-            <span className="block text-sm text-[var(--kq-muted)]">{dailyWorkoutDoneToday ? ui.doneLabel : ui.quickSprintSubtitle}</span>
+          <span className="relative flex items-center justify-center w-11 h-11 shrink-0" aria-hidden="true">
+            {dailyWorkoutDoneToday ? (
+              <span className="w-10 h-10 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                <Check className="w-5 h-5" strokeWidth={2.75} />
+              </span>
+            ) : (
+              <img
+                src={workout3dBoltImg}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="w-11 h-11 object-contain drop-shadow-[0_6px_12px_rgba(234,88,12,0.32)]"
+              />
+            )}
           </span>
-          <ChevronRight className="w-5 h-5 text-[var(--kq-muted)] shrink-0" aria-hidden="true" />
+          <span className="flex-1 min-w-0 flex items-center justify-between gap-3">
+            <span className="font-display text-[15px] sm:text-base font-bold text-[var(--kq-text)] truncate tracking-tight">
+              {ui.todayWorkoutTitle}
+            </span>
+            <span className="inline-flex items-center gap-1.5 shrink-0 tabular-nums">
+              {dailyWorkoutDoneToday ? (
+                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                  ✓ {ui.doneLabel}
+                </span>
+              ) : (
+                <>
+                  <svg className="w-4 h-4 -rotate-90 text-amber-500" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2.5" />
+                    <circle
+                      cx="10"
+                      cy="10"
+                      r="7.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeDasharray="47.12"
+                      strokeDashoffset="15.7"
+                    />
+                  </svg>
+                  <span className="text-xs font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">3m</span>
+                </>
+              )}
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-[var(--kq-muted)] shrink-0" aria-hidden="true" />
         </button>
       )}
 
@@ -516,37 +584,40 @@ export const WorldMapScreen: React.FC<{
       <div className="kq-phi-grid items-start">
         {/* PRIMARY ZONE (61.8%): Active World Header + Interactive Tactile Stage Path */}
         <div className="space-y-[var(--phi-space-md)] sm:space-y-[var(--phi-space-lg)] min-w-0">
-          {/* Active World & Unit Card — Refined surface with subtle ambient world tint */}
+          {/* 3. Active World & Unit Card — Pure ambient glow wash & minimal mastery rail */}
           <section
-            className="kq-card overflow-hidden"
+            className="kq-card kq-world-card relative overflow-hidden rounded-[22px]"
             style={{
-              backgroundImage: `linear-gradient(135deg, ${spec.accentColorHex}14 0%, transparent 56%)`,
+              backgroundImage: `radial-gradient(ellipse at 12% 0%, ${spec.accentColorHex}22 0%, transparent 60%)`,
             }}
           >
-            <div className="h-1.5 w-full" style={{ backgroundColor: spec.accentColorHex }} />
-            <div className="p-4 sm:p-[var(--phi-space-lg)] space-y-4">
-              <div className="kq-world-heading flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+            <div className="p-5 sm:p-6 space-y-5">
+              <div className="kq-world-heading flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3.5 min-w-0">
                   <World3DMedallion
                     worldNumber={spec.number}
                     theme={spec.pathTheme}
-                    size={48}
+                    size={54}
                     locked={!currentUnitUnlocked}
                   />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[var(--kq-muted)] flex flex-wrap items-center gap-1.5">
-                      <span>World {spec.number} of 12 · {spec.title}</span>
+                    <p className="text-[11.5px] font-medium text-[var(--kq-muted)] flex flex-wrap items-center gap-1.5 tabular-nums">
+                      <span>W{spec.number}/12</span>
+                      <span aria-hidden="true" className="opacity-40">·</span>
+                      <span className="truncate">{spec.title}</span>
                       {!currentUnitUnlocked && (
-                        <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                        <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
                           <Lock className="w-3 h-3" /> Showcase
                         </span>
                       )}
                     </p>
-                    <h2 className="text-lg sm:text-xl font-extrabold text-[var(--kq-text)] leading-tight tracking-tight">
+                    <h2 className="text-xl sm:text-[23px] font-display font-bold text-[var(--kq-text)] leading-tight tracking-[-0.02em] truncate mt-0.5">
                       {currentUnit.title}
                     </h2>
-                    <p className="text-xs text-[var(--kq-muted)] mt-0.5">
-                      {mindWorld.parameterName} · Level {masteryInfo.current.level}/5
+                    <p className="text-xs text-[var(--kq-muted)] mt-0.5 tabular-nums truncate">
+                      {mindWorld.parameterName}
+                      <span aria-hidden="true" className="mx-1.5 opacity-40">·</span>
+                      Lv {masteryInfo.current.level}/5
                     </p>
                   </div>
                 </div>
@@ -558,23 +629,33 @@ export const WorldMapScreen: React.FC<{
                     setModalTab('worlds');
                     setShowSwitchModal(true);
                   }}
-                  className="kq-btn-secondary min-h-[38px] px-3 text-xs font-semibold flex items-center gap-1 shrink-0"
+                  className="min-h-[40px] px-3.5 rounded-full bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-[var(--kq-text)] text-xs font-semibold flex items-center gap-1.5 shrink-0 whitespace-nowrap transition-colors cursor-pointer"
                 >
-                  {copy.chaptersBtn} <ChevronDown className="w-3.5 h-3.5" />
+                  <span>{copy.chaptersBtn}</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-[var(--kq-muted)]" />
                 </button>
               </div>
 
-              {/* 5-Level Mastery Progress */}
-              <div className="space-y-1.5">
+              {/* Minimal 5-Segment Mastery Rail */}
+              <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between text-xs text-[var(--kq-muted)] tabular-nums gap-2">
-                  <span>
-                    {copy.unitProgressLabel}: {unitStats.completed}/{unitStats.total} ({chapterStats.pct}%)
-                    {!isChildSafe ? ` · ${worldExplorers.toLocaleString()} exploring today` : ''}
+                  <span className="truncate">
+                    <strong className="font-semibold text-[var(--kq-text)]">
+                      {unitStats.completed}/{unitStats.total}
+                    </strong>
+                    <span aria-hidden="true" className="mx-1.5 opacity-45">·</span>
+                    <span>{chapterStats.pct}%</span>
+                    {!isChildSafe && (
+                      <>
+                        <span aria-hidden="true" className="mx-1.5 opacity-45">·</span>
+                        <span>{worldExplorers.toLocaleString()} exploring today</span>
+                      </>
+                    )}
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowWorldGames((v) => !v)}
-                    className="font-semibold text-[var(--kq-accent-ink)] hover:underline flex items-center gap-0.5 cursor-pointer shrink-0"
+                    className="min-h-[32px] font-semibold text-[var(--kq-accent-ink)] hover:opacity-80 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap transition-opacity"
                   >
                     <span>8 Games</span>
                     <ChevronDown
@@ -582,16 +663,17 @@ export const WorldMapScreen: React.FC<{
                     />
                   </button>
                 </div>
-                <div className="grid grid-cols-5 gap-1">
+                <div className="grid grid-cols-5 gap-1.5" aria-label={`Mastery level ${masteryInfo.current.level} of 5`}>
                   {mindWorld.levels.map((lv) => {
                     const reached = masteryInfo.current.level >= lv.level;
                     return (
                       <div
                         key={lv.level}
                         title={`Level ${lv.level}: ${lv.title}`}
-                        className="h-1.5 rounded-full transition-colors"
+                        className="h-2 rounded-full transition-all"
                         style={{
                           backgroundColor: reached ? spec.accentColorHex : 'var(--kq-surface-tint)',
+                          boxShadow: reached ? `0 2px 8px ${spec.accentColorHex}45` : undefined,
                         }}
                       />
                     );
@@ -599,7 +681,7 @@ export const WorldMapScreen: React.FC<{
                 </div>
 
                 {showWorldGames && (
-                  <div className="kq-panel-fade pt-2 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-[var(--kq-border)] mt-2">
+                  <div className="kq-panel-fade pt-2 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-[var(--kq-border)]/80 mt-2">
                     {mindWorld.games.map((g, gIdx) => {
                       const taskIdx = currentUnit.tasks.findIndex((t) => t.gameName === g.name);
                       const resolvedIdx = taskIdx >= 0 ? taskIdx : gIdx % currentUnit.tasks.length;
@@ -611,15 +693,15 @@ export const WorldMapScreen: React.FC<{
                           type="button"
                           onClick={() => {
                             if (!unlocked) {
-                              showLockedToast('Finish the previous stage first');
+                              showLockedToast('🔒 Previous first');
                               return;
                             }
                             onStartTask(currentChapter, matchingTask, currentUnit.title);
                           }}
-                          className={`py-2 text-left border-b border-[var(--kq-border)]/60 transition-colors flex items-center justify-between gap-2 ${
+                          className={`min-h-[44px] py-2 text-left border-b border-[var(--kq-border)]/50 transition-colors flex items-center justify-between gap-2 ${
                             unlocked
                               ? 'hover:text-[var(--kq-accent-ink)] cursor-pointer'
-                              : 'opacity-55 cursor-not-allowed'
+                              : 'opacity-50 cursor-not-allowed'
                           }`}
                         >
                           <div className="min-w-0">
@@ -634,24 +716,33 @@ export const WorldMapScreen: React.FC<{
                 )}
               </div>
 
-              {/* Compact direct jump to active stage (secondary to Today's Workout hero) */}
+              {/* Open borderless resume row separated by whitespace (zero nested box) */}
               <button
                 type="button"
                 onClick={handleDirectStart}
-                className="kq-btn-secondary w-full min-h-[44px] px-4 text-sm font-bold flex items-center justify-center gap-2"
+                className="w-full min-h-[46px] px-2 -mx-2 rounded-xl flex items-center justify-between gap-3 text-left transition-colors cursor-pointer active:scale-[0.99] hover:bg-[var(--kq-surface-tint)]/55"
               >
-                <Play className="w-3.5 h-3.5 fill-current shrink-0 text-[var(--kq-accent)]" />
-                <span className="truncate">
-                  {isViewingDifferentFromResume
-                    ? `Resume W${resumeChapter.spec.number} U${resumeUnitIndex + 1}`
-                    : `Play ${resumeTask.skin}`}
+                <span className="flex items-center gap-3 min-w-0">
+                  <span
+                    className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-white shadow-sm"
+                    style={{ backgroundColor: spec.accentColorHex }}
+                    aria-hidden="true"
+                  >
+                    <Play className="w-3 h-3 fill-current ml-0.5" />
+                  </span>
+                  <span className="text-sm font-semibold text-[var(--kq-text)] truncate">
+                    {isViewingDifferentFromResume
+                      ? `Resume W${resumeChapter.spec.number} U${resumeUnitIndex + 1}`
+                      : resumeTask.skin.replace(/^\d+\s*·\s*/, '')}
+                  </span>
                 </span>
+                <ChevronRight className="w-4 h-4 text-[var(--kq-muted)] shrink-0" aria-hidden="true" />
               </button>
 
-              {/* Sculpted Unit Tags Strip + World Stepper (tap any unit/world to showcase with transition) */}
-              <div className="space-y-2.5 pt-2.5 border-t border-[var(--kq-border)]">
+              {/* Minimal Floating Unit Chips Strip + Quiet World Stepper */}
+              <div className="space-y-3 pt-3.5 border-t border-[var(--kq-border)]/55">
                 <div
-                  className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1"
+                  className="kq-no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5 -mx-1 px-1"
                   aria-label="Units in this world"
                 >
                   {currentChapter.units.map((u, idx) => {
@@ -683,13 +774,13 @@ export const WorldMapScreen: React.FC<{
                     <button
                       type="button"
                       onClick={() => onSelectChapterUnit(prevChapter.spec.id, 0)}
-                      className="min-h-[34px] px-2.5 rounded-xl hover:bg-[var(--kq-surface-tint)] flex items-center gap-1 cursor-pointer"
+                      className="min-h-[36px] px-2.5 rounded-lg hover:bg-[var(--kq-surface-tint)] flex items-center gap-1 cursor-pointer transition-colors"
                       aria-label="Previous Chapter"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" /> W{prevChapter.spec.number}
                     </button>
                   ) : (
-                    <span className="text-[11px] font-semibold text-[var(--kq-muted)]">
+                    <span className="text-[11px] font-medium text-[var(--kq-muted)] pl-1">
                       World 1 Start
                     </span>
                   )}
@@ -698,7 +789,7 @@ export const WorldMapScreen: React.FC<{
                     <button
                       type="button"
                       onClick={() => onSelectChapterUnit(nextChapter.spec.id, 0)}
-                      className={`min-h-[34px] px-2.5 rounded-xl flex items-center gap-1 cursor-pointer ${
+                      className={`min-h-[36px] px-2.5 rounded-lg flex items-center gap-1 cursor-pointer transition-colors ${
                         nextChapterUnlocked
                           ? 'text-[var(--kq-accent-ink)] font-semibold hover:bg-[var(--kq-accent-soft)]'
                           : 'text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)] hover:text-[var(--kq-text)]'
@@ -719,25 +810,27 @@ export const WorldMapScreen: React.FC<{
             </div>
           </section>
 
-          {/* Interactive Learning Stage Path (Option B physical tactile joy) */}
-          <section className="kq-card p-4 sm:p-5 flex flex-col items-center">
-            <div className="w-full flex items-center justify-between gap-2 pb-3 mb-2 border-b border-[var(--kq-border)]">
-              <div className="min-w-0">
-                <h2 className="text-sm sm:text-base font-bold text-[var(--kq-text)] truncate flex items-center gap-2">
-                  <Unit3DBadge
-                    unitNumber={safeUnitIdx + 1}
-                    theme={spec.pathTheme}
-                    size={28}
-                    active
-                    completed={isUnitCompleted(currentUnit, gameProgress.taskRecords)}
-                  />
-                  <span>
-                    Stage Path · Unit {safeUnitIdx + 1}/{currentChapter.units.length}
-                  </span>
-                </h2>
-                <p className="text-xs text-[var(--kq-muted)] truncate tabular-nums">
-                  {unitStats.completed}/{unitStats.total} cleared · {spec.subtitle}
-                </p>
+          {/* 4. Interactive Stage Path — Open directly on canvas, zero heavy outer box */}
+          <section
+            className="kq-stage-card relative pt-2 pb-4 px-1 sm:px-2 flex flex-col items-center"
+          >
+            <div className="w-full flex items-center justify-between gap-3 pb-3 border-b border-[var(--kq-border)]/50">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Unit3DBadge
+                  unitNumber={safeUnitIdx + 1}
+                  theme={spec.pathTheme}
+                  size={34}
+                  active
+                  completed={isUnitCompleted(currentUnit, gameProgress.taskRecords)}
+                />
+                <div className="min-w-0">
+                  <h2 className="text-[15px] sm:text-base font-display font-bold text-[var(--kq-text)] truncate tracking-tight tabular-nums">
+                    Stage Path · Unit {safeUnitIdx + 1}/<span className="text-[var(--kq-muted)] font-medium">{currentChapter.units.length}</span>
+                  </h2>
+                  <p className="text-[11.5px] text-[var(--kq-muted)] truncate tabular-nums">
+                    {unitStats.completed}/{unitStats.total} cleared
+                  </p>
+                </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {nextPlayableIndex >= 4 && (
@@ -747,7 +840,7 @@ export const WorldMapScreen: React.FC<{
                       const el = document.getElementById('kq-active-stage-node');
                       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }}
-                    className="kq-btn-secondary min-h-[34px] px-2.5 text-xs text-[var(--kq-accent-ink)] whitespace-nowrap"
+                    className="min-h-[34px] px-3 rounded-full bg-[var(--kq-accent-soft)] text-xs font-semibold text-[var(--kq-accent-ink)] whitespace-nowrap hover:opacity-85 transition-opacity cursor-pointer"
                   >
                     Stage {nextPlayableIndex + 1} ↓
                   </button>
@@ -760,34 +853,34 @@ export const WorldMapScreen: React.FC<{
                       prev === null ? 0 : (prev + 1) % QUO_COMPANION_LINES.length
                     );
                   }}
-                  className="rounded-xl p-1 hover:bg-[var(--kq-surface-tint)] transition-transform active:scale-95 shrink-0 cursor-pointer"
+                  className="rounded-full p-1 hover:bg-[var(--kq-surface-tint)]/75 transition-transform active:scale-95 shrink-0 cursor-pointer"
                   title="Tap Quo for a mind-power tip"
                   aria-label="Tap Quo companion for a tip"
                 >
-                  <QuoMascot expression={quoExpression} size={40} animate={false} />
+                  <QuoMascot expression={quoExpression} size={36} animate={false} />
                 </button>
               </div>
             </div>
 
-            {/* Simple universal symbol legend so first-time learners understand instantly */}
+            {/* Quiet centered micro-legend */}
             <div
-              className="w-full flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pb-2.5 mb-1 text-[11px] font-medium text-[var(--kq-muted)]"
+              className="w-full flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-3 pb-1 text-[11px] font-medium text-[var(--kq-muted)]/90"
               aria-label="Stage map guide"
             >
               <span className="inline-flex items-center gap-1">
-                <Play className="w-3 h-3 text-[var(--kq-accent)] fill-current" aria-hidden="true" />
+                <Play className="w-2.5 h-2.5 text-[var(--kq-accent)] fill-current" aria-hidden="true" />
                 <span>Play</span>
               </span>
               <span className="inline-flex items-center gap-1">
-                <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" strokeWidth={3} aria-hidden="true" />
+                <Check className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" strokeWidth={3} aria-hidden="true" />
                 <span>Done</span>
               </span>
               <span className="inline-flex items-center gap-1">
-                <Lock className="w-3 h-3" strokeWidth={2.5} aria-hidden="true" />
+                <Lock className="w-2.5 h-2.5" strokeWidth={2.5} aria-hidden="true" />
                 <span>Locked</span>
               </span>
               <span className="inline-flex items-center gap-1">
-                <Star className="w-3 h-3 text-amber-500 fill-amber-500" aria-hidden="true" />
+                <Star className="w-2.5 h-2.5 text-amber-500 fill-amber-500" aria-hidden="true" />
                 <span>Stars</span>
               </span>
             </div>
@@ -1055,8 +1148,8 @@ export const WorldMapScreen: React.FC<{
           </section>
         </div>
 
-        {/* RIGHT COLUMN (Sticky Rail on Desktop): Gentle Reminders & Daily Hub */}
-        <div className="space-y-5 lg:space-y-6 min-w-0">
+        {/* RIGHT COLUMN (Selectors 5–9): Sticky Hyper-Minimal Companion Rail */}
+        <div className="space-y-4 min-w-0 lg:sticky lg:top-[76px]">
           {dailyWorkoutDoneToday && !isChildSafe && onWatchAdForSparks && rewardedAdsRemaining > 0 && (
             <button
               type="button"
@@ -1069,16 +1162,21 @@ export const WorldMapScreen: React.FC<{
                   setAdBusy(false);
                 }
               }}
-              className="kq-btn-secondary w-full min-h-[44px] px-4 text-xs font-bold flex items-center justify-center gap-1.5 text-[var(--kq-accent-ink)] disabled:opacity-50"
+              className="kq-rail-action w-full min-h-[52px] px-4 rounded-[18px] text-xs font-semibold flex items-center justify-between gap-2.5 text-[var(--kq-accent-ink)] disabled:opacity-50 cursor-pointer active:scale-[0.99] transition-all"
             >
-              <PlayCircle className="w-4 h-4 shrink-0" />
-              <span>{ui.watchBonusAd}</span>
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[var(--kq-accent-soft)] flex items-center justify-center shrink-0">
+                  <PlayCircle className="w-4 h-4 shrink-0" />
+                </span>
+                <span className="truncate">{ui.watchBonusAd}</span>
+              </span>
+              <ChevronRight className="w-4 h-4 opacity-60 shrink-0" aria-hidden="true" />
             </button>
           )}
 
-          {/* Gentle Evening Streak Reminder (only when reminders enabled, today untouched, late day) */}
+          {/* Gentle Evening Streak Reminder — borderless soft tint */}
           {showEveningReminder && streak.todayTasksCompleted === 0 && (
-            <section className="rounded-2xl bg-[#6D3DF5]/10 border border-[#6D3DF5]/25 px-4 py-3 flex items-center justify-between gap-3">
+            <section className="rounded-[20px] bg-[#6D3DF5]/8 px-4 py-3.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <Bell className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
                 <div className="min-w-0">
@@ -1096,7 +1194,7 @@ export const WorldMapScreen: React.FC<{
                 <button
                   type="button"
                   onClick={handleDirectStart}
-                  className="kq-btn-primary px-3 py-1.5 text-xs min-h-[34px] whitespace-nowrap"
+                  className="kq-btn-primary px-3.5 py-1.5 rounded-full text-xs min-h-[34px] whitespace-nowrap"
                 >
                   {ui.startShort}
                 </button>
@@ -1114,9 +1212,9 @@ export const WorldMapScreen: React.FC<{
             </section>
           )}
 
-          {/* Streak Protection Banner (only when streak >= 2 and untouched today) */}
+          {/* Streak Protection Banner — borderless soft tint */}
           {!showEveningReminder && streak.currentStreak >= 2 && streak.todayTasksCompleted === 0 && (
-            <section className="rounded-2xl bg-amber-500/10 border border-amber-500/25 px-4 py-3 flex items-center justify-between gap-3">
+            <section className="rounded-[20px] bg-amber-500/8 px-4 py-3.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <StreakFlame days={streak.currentStreak} size={20} lit />
                 <div className="min-w-0">
@@ -1130,7 +1228,7 @@ export const WorldMapScreen: React.FC<{
               </div>
               <button
                 onClick={handleDirectStart}
-                className="kq-btn-secondary px-3 py-1.5 text-xs min-h-[34px] shrink-0 whitespace-nowrap"
+                className="min-h-[34px] px-3.5 rounded-full bg-[var(--kq-surface)] text-xs font-semibold text-[var(--kq-text)] hover:opacity-85 shrink-0 whitespace-nowrap cursor-pointer transition-opacity shadow-sm"
               >
                 Play
               </button>
@@ -1140,33 +1238,41 @@ export const WorldMapScreen: React.FC<{
           {dueReviewCount > 0 && (
             <button
               onClick={onStartMistakeReview}
-              className="kq-card w-full px-4 py-3.5 text-xs font-semibold text-[var(--kq-accent-ink)] hover:bg-[var(--kq-accent-soft)] flex items-center justify-between transition-colors cursor-pointer"
+              className="kq-rail-action w-full min-h-[52px] px-4 rounded-[18px] text-xs font-semibold text-[var(--kq-accent-ink)] flex items-center justify-between gap-2.5 cursor-pointer active:scale-[0.99] transition-all"
             >
-              <span className="flex items-center gap-2">
-                <Target className="w-4 h-4 shrink-0" />
-                <span>
+              <span className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[var(--kq-accent-soft)] flex items-center justify-center shrink-0">
+                  <Target className="w-4 h-4 shrink-0" />
+                </span>
+                <span className="truncate tabular-nums">
                   {copy.mistakeTuneUp} ({dueReviewCount} due)
                 </span>
               </span>
-              <ChevronRight className="w-4 h-4 shrink-0" />
+              <ChevronRight className="w-4 h-4 opacity-60 shrink-0" />
             </button>
           )}
 
-          {/* Compact 3-Tab Daily Hub (Single-level container with hairline dividers) */}
-          <section id="kq-daily-hub" className="kq-card overflow-hidden">
+          {/* Flat Open Daily Hub — zero boxes inside boxes */}
+          <section id="kq-daily-hub" className="kq-daily-hub-card kq-card overflow-hidden rounded-[22px]">
             <div
               role="tablist"
               aria-label="Daily Hub"
-              className="grid grid-cols-3 border-b border-[var(--kq-border)]"
+              className={`kq-hub-track grid grid-cols-3 ${hubExpanded ? 'border-b border-[var(--kq-border)]/50' : ''}`}
             >
               <button
                 type="button"
                 role="tab"
-                aria-selected={hubTab === 'streak'}
-                onClick={() => setHubTab('streak')}
-                className={`relative min-h-[42px] px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                  hubTab === 'streak'
-                    ? 'text-[var(--kq-text)]'
+                aria-selected={hubExpanded && hubTab === 'streak'}
+                onClick={() => {
+                  if (hubExpanded && hubTab === 'streak') setHubExpanded(false);
+                  else {
+                    setHubTab('streak');
+                    setHubExpanded(true);
+                  }
+                }}
+                className={`kq-hub-tab relative min-h-[50px] px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  hubExpanded && hubTab === 'streak'
+                    ? 'kq-hub-tab-active text-[var(--kq-text)]'
                     : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
                 }`}
               >
@@ -1175,55 +1281,72 @@ export const WorldMapScreen: React.FC<{
                   size={16}
                   lit={streak.todayTasksCompleted > 0 || streak.currentStreak > 0}
                 />
-                <span className="truncate">{streak.currentStreak}d</span>
-                {hubTab === 'streak' && (
-                  <span className="absolute bottom-0 inset-x-3 h-[2px] bg-[var(--kq-accent)] rounded-t-full" />
+                <span className="truncate tabular-nums">{streak.currentStreak}d</span>
+                {hubExpanded && hubTab === 'streak' && (
+                  <span aria-hidden="true" className="absolute bottom-0 inset-x-5 h-[2px] rounded-t-full bg-[var(--kq-accent)]" />
                 )}
               </button>
 
               <button
                 type="button"
                 role="tab"
-                aria-selected={hubTab === 'quests'}
-                onClick={() => setHubTab('quests')}
-                className={`relative min-h-[42px] px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                  hubTab === 'quests'
-                    ? 'text-[var(--kq-text)]'
+                aria-selected={hubExpanded && hubTab === 'quests'}
+                onClick={() => {
+                  if (hubExpanded && hubTab === 'quests') setHubExpanded(false);
+                  else {
+                    setHubTab('quests');
+                    setHubExpanded(true);
+                  }
+                }}
+                className={`kq-hub-tab relative min-h-[50px] px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  hubExpanded && hubTab === 'quests'
+                    ? 'kq-hub-tab-active text-[var(--kq-text)]'
                     : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
                 }`}
               >
-                <Gift className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Quests ({completedQuestsCount}/3)</span>
-                {hasClaimableQuest && hubTab !== 'quests' && (
+                <Gift
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    hubExpanded && hubTab === 'quests' ? 'text-[var(--kq-accent)]' : ''
+                  }`}
+                />
+                <span className="truncate tabular-nums">Quests ({completedQuestsCount}/3)</span>
+                {hasClaimableQuest && (!hubExpanded || hubTab !== 'quests') && (
                   <span
                     aria-hidden="true"
                     className="w-1.5 h-1.5 rounded-full bg-[var(--kq-accent)] shrink-0"
                   />
                 )}
-                {hubTab === 'quests' && (
-                  <span className="absolute bottom-0 inset-x-3 h-[2px] bg-[var(--kq-accent)] rounded-t-full" />
+                {hubExpanded && hubTab === 'quests' && (
+                  <span aria-hidden="true" className="absolute bottom-0 inset-x-5 h-[2px] rounded-t-full bg-[var(--kq-accent)]" />
                 )}
               </button>
 
               <button
                 type="button"
                 role="tab"
-                aria-selected={hubTab === 'vault'}
-                onClick={() => setHubTab('vault')}
-                className={`relative min-h-[42px] px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                  hubTab === 'vault'
-                    ? 'text-[var(--kq-text)]'
+                aria-selected={hubExpanded && hubTab === 'vault'}
+                onClick={() => {
+                  if (hubExpanded && hubTab === 'vault') setHubExpanded(false);
+                  else {
+                    setHubTab('vault');
+                    setHubExpanded(true);
+                  }
+                }}
+                className={`kq-hub-tab relative min-h-[50px] px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                  hubExpanded && hubTab === 'vault'
+                    ? 'kq-hub-tab-active text-[var(--kq-text)]'
                     : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                 <span className="truncate tabular-nums">{gameProgress.sparks} Sparks</span>
-                {hubTab === 'vault' && (
-                  <span className="absolute bottom-0 inset-x-3 h-[2px] bg-[var(--kq-accent)] rounded-t-full" />
+                {hubExpanded && hubTab === 'vault' && (
+                  <span aria-hidden="true" className="absolute bottom-0 inset-x-5 h-[2px] rounded-t-full bg-[var(--kq-accent)]" />
                 )}
               </button>
             </div>
 
+            {hubExpanded && (
             <div className="p-4">
               {hubTab === 'streak' && (
                 <div key="hub-streak" className="kq-panel-fade space-y-4">
@@ -1464,7 +1587,7 @@ export const WorldMapScreen: React.FC<{
                       type="button"
                       disabled={gameProgress.sparks < 15 || doubleXpActive}
                       onClick={() => onBuyPowerUp('double_xp')}
-                      className="kq-btn-secondary p-2.5 disabled:opacity-45 text-left space-y-0.5 min-h-[54px]"
+                      className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]/60 hover:bg-[var(--kq-surface-tint)] disabled:opacity-45 text-left space-y-0.5 min-h-[54px] transition-colors cursor-pointer"
                     >
                       <p className="text-xs font-semibold text-[var(--kq-text)] flex items-center gap-1">
                         <Zap className="w-3.5 h-3.5 text-[var(--kq-accent)] shrink-0" /> 2× XP
@@ -1480,7 +1603,7 @@ export const WorldMapScreen: React.FC<{
                       type="button"
                       disabled={gameProgress.sparks < 20 || gameProgress.streakFreezes >= 2}
                       onClick={() => onBuyPowerUp('streak_freeze')}
-                      className="kq-btn-secondary p-2.5 disabled:opacity-45 text-left space-y-0.5 min-h-[54px]"
+                      className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]/60 hover:bg-[var(--kq-surface-tint)] disabled:opacity-45 text-left space-y-0.5 min-h-[54px] transition-colors cursor-pointer"
                     >
                       <p className="text-xs font-semibold text-[var(--kq-text)] flex items-center gap-1">
                         <Shield className="w-3.5 h-3.5 text-sky-500 shrink-0" /> Freeze
@@ -1494,7 +1617,7 @@ export const WorldMapScreen: React.FC<{
                       type="button"
                       disabled={gameProgress.sparks < 10 || resources.heartsRemaining >= 5}
                       onClick={() => onBuyPowerUp('heart_refill')}
-                      className="kq-btn-secondary p-2.5 disabled:opacity-45 text-left space-y-0.5 min-h-[54px]"
+                      className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]/60 hover:bg-[var(--kq-surface-tint)] disabled:opacity-45 text-left space-y-0.5 min-h-[54px] transition-colors cursor-pointer"
                     >
                       <p className="text-xs font-semibold text-[var(--kq-text)] flex items-center gap-1">
                         <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 shrink-0" /> +1
@@ -1504,9 +1627,9 @@ export const WorldMapScreen: React.FC<{
                   </div>
 
                   {onSelectQuoAccessory && (
-                    <div className="pt-2.5 border-t border-[var(--kq-border)] space-y-2">
+                    <div className="pt-2.5 border-t border-[var(--kq-border)]/50 space-y-2">
                       <p className="text-xs font-medium text-[var(--kq-muted)]">Quo Style</p>
-                      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                      <div className="kq-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
                         {QUO_ACCESSORIES.map((acc) => {
                           const owned =
                             acc.costSparks === 0 ||
@@ -1519,10 +1642,10 @@ export const WorldMapScreen: React.FC<{
                               type="button"
                               disabled={!owned && !canAfford}
                               onClick={() => onSelectQuoAccessory(acc.id, acc.costSparks)}
-                              className={`min-h-[34px] px-2.5 rounded-lg border text-xs font-medium whitespace-nowrap transition-colors shrink-0 cursor-pointer disabled:opacity-45 ${
+                              className={`min-h-[34px] px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0 cursor-pointer disabled:opacity-45 ${
                                 equipped
-                                  ? 'bg-[var(--kq-accent-soft)] text-[var(--kq-accent-ink)] border-[var(--kq-accent)]/40'
-                                  : 'bg-[var(--kq-surface)] text-[var(--kq-text)] border-[var(--kq-border)] hover:bg-[var(--kq-surface-tint)]'
+                                  ? 'bg-[var(--kq-accent-soft)] text-[var(--kq-accent-ink)]'
+                                  : 'bg-[var(--kq-surface-tint)]/60 text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)]'
                               }`}
                             >
                               {acc.name}
@@ -1603,6 +1726,7 @@ export const WorldMapScreen: React.FC<{
                 </div>
               )}
             </div>
+            )}
           </section>
 
         </div>

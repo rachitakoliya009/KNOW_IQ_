@@ -28,6 +28,7 @@ import { areaLevelFromRating, computeCalibratedIqTelemetry } from '../engine/elo
 import { buildMindCoachInsight, evaluateTrophies, getMindRank } from '../engine/gamification';
 import { CognitiveRadarChart } from '../components/CognitiveRadarChart';
 import { ShareStoryModal } from '../components/ShareStoryModal';
+import growthMindCrystalImg from '../assets/images/growth_mind_crystal_1798274727653.jpg';
 import { TrophyVaultSection } from '../components/TrophyVaultSection';
 import { NativeFeedAdCard } from '../components/NativeFeedAdCard';
 import { getUiStrings } from '../data/uiStrings';
@@ -337,14 +338,22 @@ export const GrowthScreen: React.FC<{
           <div className="flex items-center gap-4 min-w-0">
             <button type="button" onClick={() => setHeroFocus((cur) => cur === 'index' ? null : 'index')}
               aria-pressed={heroFocus === 'index'} aria-label={`Skill Index ${practiceIndex} — calibration details`}
-              className="kq-growth-emblem relative w-[76px] h-[76px] shrink-0 rounded-2xl flex items-center justify-center">
-              <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 76 76" aria-hidden="true">
-                <circle cx="38" cy="38" r="31" fill="none" stroke="currentColor" strokeWidth="4" className="text-[var(--kq-border)]" />
-                <circle cx="38" cy="38" r="31" fill="none" stroke="url(#growth-ring)" strokeWidth="4" strokeLinecap="round"
-                  strokeDasharray={Math.PI * 62} strokeDashoffset={Math.PI * 62 * (1 - iqTelemetry.calibrationDay / 7)} />
-                <defs><linearGradient id="growth-ring"><stop stopColor="#6D3DF5" /><stop offset="1" stopColor="#0D9488" /></linearGradient></defs>
+              className="relative w-[80px] h-[80px] shrink-0 rounded-2xl flex items-center justify-center cursor-pointer">
+              <div className="w-[62px] h-[62px] rounded-xl overflow-hidden bg-[var(--kq-surface-tint)] border border-[var(--kq-border)]">
+                <img
+                  src={growthMindCrystalImg}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover dark:brightness-90"
+                />
+              </div>
+              <svg className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 80 80" aria-hidden="true">
+                <circle cx="40" cy="40" r="36" fill="none" stroke="currentColor" strokeWidth="3" className="text-[var(--kq-border)]" />
+                <circle cx="40" cy="40" r="36" fill="none" stroke="url(#growth-ring)" strokeWidth="3" strokeLinecap="round"
+                  strokeDasharray={Math.PI * 72} strokeDashoffset={Math.PI * 72 * (1 - iqTelemetry.calibrationDay / 7)} />
+                <defs><linearGradient id="growth-ring"><stop stopColor="#5B3CF5" /><stop offset="1" stopColor="#0D9488" /></linearGradient></defs>
               </svg>
-              <Brain className="w-8 h-8 text-[var(--kq-accent-ink)]" aria-hidden="true" />
             </button>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[var(--kq-muted)]">Skill Index</p>
@@ -352,7 +361,7 @@ export const GrowthScreen: React.FC<{
                 <h1 className="text-4xl sm:text-5xl font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight">{practiceIndex}</h1>
                 <span className="kq-growth-status">{iqTelemetry.isCalibrated ? 'Calibrated' : 'Calibrating'}</span>
               </div>
-              <p className="text-xs text-[var(--kq-muted)] mt-1">{iqTelemetry.masteryBand} · {iqTelemetry.calibrationDay}/7 active days</p>
+              <p className="text-xs text-[var(--kq-muted)] mt-1">{iqTelemetry.masteryBand} · {iqTelemetry.calibrationDay}/7</p>
             </div>
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
@@ -431,18 +440,14 @@ export const GrowthScreen: React.FC<{
             <span className="leading-snug">
               {heroFocus === 'index' &&
                 (iqTelemetry.isCalibrated
-                  ? '🏆 Fully calibrated! Keep short rounds going to push your Skill Index higher.'
-                  : `🧠 ${Math.max(1, 7 - iqTelemetry.calibrationDay)} more active day${7 - iqTelemetry.calibrationDay === 1 ? '' : 's'} to lock your calibrated score.`)}
+                  ? '🏆 Calibrated'
+                  : `🧠 ${Math.max(1, 7 - iqTelemetry.calibrationDay)}d left`)}
               {heroFocus === 'streak' &&
-                `🔥 Best streak: ${Math.max(streak.longestStreak, streak.currentStreak)} day${Math.max(streak.longestStreak, streak.currentStreak) === 1 ? '' : 's'}. One short round today keeps the flame lit.`}
-              {heroFocus === 'played' &&
-                `You have played ${streak.gamesPlayed} round${streak.gamesPlayed === 1 ? '' : 's'}.`}
-              {heroFocus === 'skills' &&
-                (fieldsTried < COGNITIVE_AREAS.length
-                  ? `🧩 ${COGNITIVE_AREAS.length - fieldsTried} skill${COGNITIVE_AREAS.length - fieldsTried === 1 ? '' : 's'} left to try for a full profile.`
-                  : '🧩 All skills explored! Replay your weakest area to balance your chart.')}
+                `🔥 Best: ${Math.max(streak.longestStreak, streak.currentStreak)}d`}
+              {heroFocus === 'played' && `🎯 ${streak.gamesPlayed}`}
+              {heroFocus === 'skills' && `🧩 ${fieldsTried}/${COGNITIVE_AREAS.length}`}
               {heroFocus === 'rank' &&
-                `✨ Rank ${mindRank.tier} (${mindRank.title}) · ${streak.xp.toLocaleString()} XP toward your next tier.`}
+                `✨ Lv.${mindRank.tier} · ${streak.xp.toLocaleString()} XP`}
             </span>
             {heroFocus === 'skills' && onDrillArea && readyForPractice[0] && (
               <button

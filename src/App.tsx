@@ -19,6 +19,11 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import nav3dPlayImg from './assets/images/nav_3d_play.png';
+import nav3dPracticeImg from './assets/images/nav_3d_practice.png';
+import nav3dScoreImg from './assets/images/nav_3d_score.png';
+import nav3dFriendsImg from './assets/images/nav_3d_friends.png';
+import nav3dProfileImg from './assets/images/nav_3d_profile.png';
 import {
   AGE_MODES,
   ActiveSessionConfig,
@@ -731,12 +736,12 @@ export default function App() {
 
   const handleImportBackup = useCallback((rawJson: string): { ok: boolean; message: string } => {
     if (!rawJson || rawJson.length > MAX_BACKUP_JSON_BYTES) {
-      return { ok: false, message: 'Backup file is empty or exceeds the 2 MB size limit.' };
+      return { ok: false, message: '⚠️ Max 2 MB' };
     }
     try {
       const parsed: unknown = JSON.parse(rawJson);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        return { ok: false, message: 'Invalid KnowIQ backup file.' };
+        return { ok: false, message: '⚠️ Invalid file' };
       }
       const root = parsed as Record<string, unknown>;
       const candidate =
@@ -751,14 +756,14 @@ export default function App() {
         !candidate.areaProgress ||
         typeof candidate.areaProgress !== 'object'
       ) {
-        return { ok: false, message: 'Invalid KnowIQ backup file.' };
+        return { ok: false, message: '⚠️ Invalid file' };
       }
       const base = createInitialState();
       const sanitized = sanitizePersistedState(candidate, base);
       setAppState(sanitized);
-      return { ok: true, message: 'Progress restored cleanly from backup.' };
+      return { ok: true, message: '✅ Restored!' };
     } catch {
-      return { ok: false, message: 'Could not parse JSON backup file.' };
+      return { ok: false, message: '⚠️ Invalid JSON' };
     }
   }, []);
 
@@ -1027,6 +1032,11 @@ export default function App() {
     competitionRoom?: CompetitionRoom;
   }) => {
     const seed = createFreshSessionSeed();
+    const activeDays = Math.max(
+      appState.streak.completedDateKeys?.length ?? 0,
+      appState.streak.currentStreak,
+      appState.streak.gamesPlayed > 0 ? 1 : 0
+    );
     const { questions, beatLabels } = buildSessionQuestions({
       count: params.count,
       seed,
@@ -1039,6 +1049,7 @@ export default function App() {
       worldTitle: params.worldTitle,
       unitTitle: params.unitTitle,
       taskType: params.taskType,
+      activeDays,
     });
     setActiveSession({
       mode: params.mode,
@@ -1681,7 +1692,7 @@ export default function App() {
     const earned = await requestRewardedAd(
       'session_out_of_hearts',
       '+1 Heart',
-      'Restore 1 Heart immediately and keep your puzzle run going.'
+      '❤️ +1 Heart'
     );
     if (!earned) return false;
     playFeedbackSound('unlock', appState.profile.soundEnabled ?? true, 1);
@@ -1703,7 +1714,7 @@ export default function App() {
     const earned = await requestRewardedAd(
       'session_free_hint',
       '+1 Free Hint',
-      'Unlock a guided hint right away for this puzzle.'
+      '💡 Free guided hint'
     );
     if (!earned) return false;
     playFeedbackSound('unlock', appState.profile.soundEnabled ?? true, 1);
@@ -1714,7 +1725,7 @@ export default function App() {
     const earned = await requestRewardedAd(
       'home_free_sparks',
       '+10 Sparks',
-      'Add 10 free Sparks directly to your vault for power-ups.'
+      '✨ +10 free Sparks'
     );
     if (!earned) return false;
     playFeedbackSound('unlock', appState.profile.soundEnabled ?? true, 1);
@@ -1732,7 +1743,7 @@ export default function App() {
     const earned = await requestRewardedAd(
       'home_streak_freeze',
       '+1 Streak Freeze',
-      'Protect your daily streak automatically if you miss a day.'
+      '🧊 Protect streak'
     );
     if (!earned) return false;
     playFeedbackSound('unlock', appState.profile.soundEnabled ?? true, 1);
@@ -1750,7 +1761,7 @@ export default function App() {
     const earned = await requestRewardedAd(
       'session_double_rewards',
       '2× Sparks & +50% XP',
-      'Double your Sparks and boost session XP before collecting.'
+      '⚡ Double rewards'
     );
     if (earned) {
       playFeedbackSound('celebrate', appState.profile.soundEnabled ?? true, 1);
@@ -1881,7 +1892,7 @@ export default function App() {
         beatLabels,
         worldId: room.worldId,
         worldTitle: `Live Seeded Duel · ${room.roomCode}`,
-        taskTip: 'Identical puzzle seed for both players. Accuracy + speed win!',
+        taskTip: '⚔️ Same seed · Speed wins',
         cloudDuelRoomCode: room.roomCode,
         cloudDuelSeed: room.seed,
       });
@@ -1902,11 +1913,11 @@ export default function App() {
       mode: 'QUICK',
       title: 'Spatial Explorer Lab',
       questions,
-      beatLabels: ['Cube Builder', 'Remember the Objects', 'Shadow Detective', 'Construction Mission', 'Memory Journey'],
+      beatLabels: ['Cube Builder', 'Remember Objects', 'Shadow Match', 'Build Mission', 'Memory Path'],
       taskId: 'lab_3d_objects',
       worldId: currentChapter.spec.id,
       worldTitle: 'Spatial Explorer Lab',
-      taskTip: 'Drag with your finger to inspect objects from every angle.',
+      taskTip: '🔄 Drag to rotate',
     });
   };
 
@@ -1924,11 +1935,11 @@ export default function App() {
     setActiveSession({
       mode: 'ASSESSMENT',
       isAssessmentMode: true,
-      title: '12-Domain Cognitive Assessment',
+      title: '12-Domain Assessment',
       questions,
       beatLabels,
-      worldTitle: 'Standardized Evaluation',
-      taskTip: 'Consistent psychometric pacing across all 12 cognitive parameters.',
+      worldTitle: 'Standard Check',
+      taskTip: '⏱ 12 skill domains',
     });
   };
 
@@ -1944,6 +1955,11 @@ export default function App() {
 
   const launchDailyWorkout = () => {
     const seed = createFreshSessionSeed();
+    const activeDays = Math.max(
+      appState.streak.completedDateKeys?.length ?? 0,
+      appState.streak.currentStreak,
+      appState.streak.gamesPlayed > 0 ? 1 : 0
+    );
     const { questions, beatLabels } = buildDailyWorkoutQuestions({
       seed,
       ageMode: effAge,
@@ -1951,15 +1967,16 @@ export default function App() {
       areaProgress: appState.areaProgress,
       weakestArea: weakestAreaSpec.id,
       worldId: currentChapter.spec.id,
+      activeDays,
     });
     setActiveSession({
       mode: 'DAILY',
-      title: "Today's 3-Min Workout",
+      title: '3-Min Workout',
       questions,
       beatLabels,
       worldId: currentChapter.spec.id,
-      worldTitle: `${weakestAreaSpec.title} + Mixed Boost`,
-      taskTip: `Personalized 6-game workout focused on ${weakestAreaSpec.title}, speed, and spatial agility.`,
+      worldTitle: `${weakestAreaSpec.title} Boost`,
+      taskTip: `⚡ 6 quick games`,
     });
   };
 
@@ -2274,12 +2291,12 @@ export default function App() {
       });
       setActiveSession({
         mode: 'STARTER',
-        title: '60s Starter Round',
+        title: 'Quick Start',
         questions,
         beatLabels,
         worldId: currentChapter.spec.id,
         worldTitle: currentChapter.spec.title,
-        taskTip: 'Three quick puzzles to unlock your first glowing stage!',
+        taskTip: '3 quick puzzles to begin.',
       });
     }
   };
@@ -2325,12 +2342,77 @@ export default function App() {
     );
   }
 
-  const navItems: { id: AppTabId; label: string; icon: React.ReactNode }[] = [
-    { id: 'home', label: copy.navHome, icon: <Home className="w-4 h-4" /> },
-    { id: 'practice', label: 'Practice', icon: <Compass className="w-4 h-4" /> },
-    { id: 'growth', label: copy.navGrowth, icon: <Activity className="w-4 h-4" /> },
-    { id: 'friends', label: copy.navFriends, icon: <Users className="w-4 h-4" /> },
-    { id: 'me', label: copy.navMe, icon: <User className="w-4 h-4" /> },
+  const navItems: { id: AppTabId; label: string; iconSrc: string; icon: React.ReactNode }[] = [
+    {
+      id: 'home',
+      label: appState.profile.language === 'en' ? 'Play' : copy.navHome,
+      iconSrc: nav3dPlayImg,
+      icon: (
+        <img
+          src={nav3dPlayImg}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="w-6 h-6 object-contain shrink-0"
+        />
+      ),
+    },
+    {
+      id: 'practice',
+      label: 'Practice',
+      iconSrc: nav3dPracticeImg,
+      icon: (
+        <img
+          src={nav3dPracticeImg}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="w-6 h-6 object-contain shrink-0"
+        />
+      ),
+    },
+    {
+      id: 'growth',
+      label: appState.profile.language === 'en' ? 'Score' : copy.navGrowth,
+      iconSrc: nav3dScoreImg,
+      icon: (
+        <img
+          src={nav3dScoreImg}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="w-6 h-6 object-contain shrink-0"
+        />
+      ),
+    },
+    {
+      id: 'friends',
+      label: copy.navFriends,
+      iconSrc: nav3dFriendsImg,
+      icon: (
+        <img
+          src={nav3dFriendsImg}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="w-6 h-6 object-contain shrink-0"
+        />
+      ),
+    },
+    {
+      id: 'me',
+      label: copy.navMe,
+      iconSrc: nav3dProfileImg,
+      icon: (
+        <img
+          src={nav3dProfileImg}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="w-6 h-6 object-contain shrink-0"
+        />
+      ),
+    },
   ];
 
   const level = Math.floor(appState.streak.xp / 60) + 1;
@@ -2640,27 +2722,27 @@ export default function App() {
         </div>
       )}
 
-      {/* Clean 3-Zone Editorial Top Header with universal status-bar safe-area padding */}
-      <header className="sticky top-0 z-30 kq-safe-top border-b border-[var(--kq-border)] bg-[var(--kq-surface)]/95 backdrop-blur-sm">
-        <div className="max-w-[var(--phi-shell-max)] mx-auto px-3 sm:px-[var(--phi-space-lg)] h-[52px] md:h-14 flex items-center justify-between gap-2 sm:gap-[var(--phi-space-md)]">
+      {/* Clean 3-Zone Editorial Top Header — whisper-light frosted glass */}
+      <header className="sticky top-0 z-30 kq-safe-top border-b border-[var(--kq-border)]/45 bg-[var(--kq-bg)]/82 backdrop-blur-xl transition-colors">
+        <div className="max-w-[var(--phi-shell-max)] mx-auto px-3 sm:px-6 h-[54px] md:h-[58px] flex items-center justify-between gap-2 sm:gap-6">
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               onClick={() => setDrawerOpen(true)}
-              className="min-h-[42px] min-w-[42px] md:min-h-[40px] md:min-w-[40px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)] cursor-pointer shrink-0"
+              className="min-h-[42px] min-w-[42px] md:min-h-[40px] md:min-w-[40px] rounded-full flex items-center justify-center text-[var(--kq-muted)] hover:text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)]/80 transition-colors cursor-pointer shrink-0"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
             <button
               onClick={() => setActiveTab('home')}
-              className="group flex items-center gap-2.5 text-base sm:text-lg font-display font-bold tracking-tight text-[var(--kq-text)] whitespace-nowrap cursor-pointer shrink-0"
+              className="group flex items-center gap-2 text-base sm:text-[18px] font-display font-bold tracking-tight text-[var(--kq-text)] whitespace-nowrap cursor-pointer shrink-0"
             >
-              <KnowIQBrandMark size={30} className="group-hover:scale-105" />
+              <KnowIQBrandMark size={28} className="group-hover:scale-105 transition-transform" />
               <span>KnowIQ</span>
             </button>
           </div>
 
-          <nav className="relative hidden lg:flex items-center gap-7" aria-label="Primary navigation">
+          <nav className="relative hidden lg:flex items-center gap-8" aria-label="Primary navigation">
             {navItems.map((item) => {
               const active = activeTab === item.id;
               return (
@@ -2671,7 +2753,7 @@ export default function App() {
                   }}
                   onClick={() => setActiveTab(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative text-sm font-semibold whitespace-nowrap shrink-0 h-14 flex items-center transition-colors duration-200 active:scale-[0.96] cursor-pointer ${
+                  className={`relative text-[13.5px] font-semibold whitespace-nowrap shrink-0 h-[58px] flex items-center transition-colors duration-200 active:scale-[0.96] cursor-pointer ${
                     active
                       ? 'text-[var(--kq-text)]'
                       : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
@@ -2683,7 +2765,7 @@ export default function App() {
                   {!desktopIndicator.ready && active && (
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-t-full bg-[var(--kq-accent)]"
+                      className="absolute bottom-0 inset-x-0 h-[2px] rounded-t-full bg-[var(--kq-accent)]"
                     />
                   )}
                 </button>
@@ -2691,7 +2773,7 @@ export default function App() {
             })}
             <span
               aria-hidden="true"
-              className="kq-tab-glide pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-t-full bg-[var(--kq-accent)]"
+              className="kq-tab-glide pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-t-full bg-[var(--kq-accent)]"
               style={{
                 opacity: desktopIndicator.ready ? 1 : 0,
                 width: `${desktopIndicator.width}px`,
@@ -2700,18 +2782,18 @@ export default function App() {
             />
           </nav>
 
-          <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
-            <div className="flex items-center gap-2.5 sm:gap-3 text-xs sm:text-sm font-semibold tabular-nums">
+          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+            <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-[13px] font-semibold tabular-nums">
               <span className="flex items-center gap-1 text-[var(--kq-text)]" title="Streak">
                 <StreakFlame
                   days={appState.streak.currentStreak}
-                  size={17}
+                  size={16}
                   lit={appState.streak.todayTasksCompleted > 0 || appState.streak.currentStreak > 0}
                 />
                 {appState.streak.currentStreak}d
               </span>
               <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400" aria-label={unlimitedHeartsActive ? 'Unlimited hearts' : `${appState.resources.heartsRemaining} of 5 hearts`}>
-                <Heart className="w-4 h-4 fill-current shrink-0" aria-hidden="true" />
+                <Heart className="w-[15px] h-[15px] fill-current shrink-0" aria-hidden="true" />
                 <span>{unlimitedHeartsActive ? '∞' : appState.resources.heartsRemaining}</span>
               </span>
               <span className="hidden sm:flex items-center gap-1 text-teal-700 dark:text-teal-300" title="Skill Score">
@@ -2722,12 +2804,12 @@ export default function App() {
 
             <button
               onClick={() => setActiveTab('me')}
-              className="min-h-[42px] min-w-[42px] md:min-h-[40px] md:min-w-[40px] rounded-full flex items-center justify-center hover:opacity-90 transition-opacity cursor-pointer shrink-0 ring-1 ring-[var(--kq-border)] overflow-hidden"
+              className="w-10 h-10 rounded-full flex items-center justify-center hover:opacity-90 active:scale-[0.95] transition-all cursor-pointer shrink-0 p-0 border-0 outline-none bg-transparent"
               aria-label="Open profile"
             >
               <AvatarPortrait
                 recipe={appState.profile.avatarRecipe}
-                size={34}
+                size={40}
                 roundedSquare={false}
                 xp={appState.streak.xp}
               />
@@ -2855,7 +2937,7 @@ export default function App() {
                   count: 5,
                   worldId: currentChapter.spec.id,
                   worldTitle: currentChapter.spec.title,
-                  taskTip: 'Daily Blitz: Answer fast & accurately for extra Speed XP!',
+                  taskTip: '⚡ Fast = Bonus XP',
                 })
               }
               onStartDailySpecial={launchDailySpecial}
@@ -2926,7 +3008,7 @@ export default function App() {
                     count: 5,
                     worldId: currentChapter.spec.id,
                     worldTitle: currentChapter.spec.title,
-                    taskTip: 'Answer fast & accurately for extra Speed XP!',
+                    taskTip: '⚡ Fast = Bonus XP',
                   })
                 }
                 onDrillArea={(area, title) =>
@@ -2936,7 +3018,7 @@ export default function App() {
                     count: 5,
                     focusArea: area,
                     worldTitle: currentChapter.spec.title,
-                    taskTip: `Targeted 5-puzzle adaptive drill for ${title}.`,
+                    taskTip: `🎯 5-puzzle ${title}`,
                   })
                 }
               />
@@ -2978,7 +3060,7 @@ export default function App() {
                     count: 5,
                     focusArea: area,
                     worldTitle: currentChapter.spec.title,
-                    taskTip: `Targeted 5-puzzle adaptive drill for ${title}.`,
+                    taskTip: `🎯 5-puzzle ${title}`,
                   })
                 }
               />
@@ -3134,19 +3216,19 @@ export default function App() {
       {/* Mobile Bottom 5-Tab Bar with safe-area bottom inset, gliding indicator & spring icon pop */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 kq-safe-bottom bg-[var(--kq-surface)]/96 backdrop-blur-sm border-t border-[var(--kq-border)] overflow-hidden"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 kq-safe-bottom bg-[var(--kq-bg)]/88 backdrop-blur-xl border-t border-[var(--kq-border)]/55 overflow-hidden"
       >
         <div className="relative h-[56px] grid grid-cols-5 items-center">
-        {/* Gliding active capsule + top bar sliding smoothly across all 5 slots */}
+        {/* Soft luminous light highlight halo gliding smoothly behind the active 3D icon */}
         <div
           aria-hidden="true"
-          className="kq-tab-glide pointer-events-none absolute inset-y-0 left-0 w-1/5 flex flex-col items-center justify-center"
+          className="kq-tab-glide pointer-events-none absolute inset-y-0 left-0 w-1/5 flex items-center justify-center"
           style={{
             transform: `translate3d(${activeTabIndex * 100}%, 0, 0)`,
           }}
         >
-          <span className="absolute top-0 inset-x-3 h-[2.5px] rounded-b-full bg-[var(--kq-accent)]" />
-          <span className="w-[82%] h-[42px] rounded-xl bg-[var(--kq-accent-soft)]/75" />
+          <span className="w-[54px] h-[44px] rounded-full bg-[radial-gradient(circle,rgba(139,115,255,0.28)_0%,rgba(196,181,253,0.16)_46%,transparent_76%)] dark:bg-[radial-gradient(circle,rgba(196,181,253,0.32)_0%,rgba(139,115,255,0.14)_50%,transparent_78%)]" />
+          <span className="absolute top-0 inset-x-6 h-[2px] rounded-b-full bg-violet-400/80 dark:bg-violet-300/75" />
         </div>
 
         {navItems.map((item) => {
@@ -3156,21 +3238,25 @@ export default function App() {
               key={item.id}
               onClick={() => setActiveTab(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`relative z-10 h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold leading-tight transition-all duration-200 active:scale-[0.94] cursor-pointer ${
-                active ? 'text-[var(--kq-accent-ink)]' : 'text-[var(--kq-muted)]'
-              }`}
+              aria-label={item.label}
+              title={item.label}
+              className="relative z-10 h-full flex items-center justify-center transition-transform duration-200 active:scale-[0.88] cursor-pointer"
             >
               <span
                 key={`mico-${item.id}-${active ? 'on' : 'off'}`}
-                className={active ? 'kq-tab-icon-pop inline-flex' : 'inline-flex'}
+                className={`relative w-[38px] h-[38px] flex items-center justify-center select-none transition-all duration-200 ${
+                  active
+                    ? 'kq-tab-icon-pop scale-[1.16] -translate-y-[2px] opacity-100 brightness-[1.06] drop-shadow-[0_6px_12px_rgba(91,60,245,0.32)]'
+                    : 'opacity-70 scale-[0.92] saturate-[0.85] hover:opacity-95 hover:scale-[1.02]'
+                }`}
               >
-                {item.icon}
-              </span>
-              <span
-                key={`mlbl-${item.id}-${active ? 'on' : 'off'}`}
-                className={`truncate max-w-full px-1 ${active ? 'kq-tab-label-settle' : ''}`}
-              >
-                {item.label}
+                <img
+                  src={item.iconSrc}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain pointer-events-none"
+                />
               </span>
             </button>
           );
