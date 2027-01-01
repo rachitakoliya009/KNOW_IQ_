@@ -116,7 +116,7 @@ export const PracticeScreen: React.FC<{
                         ? 'bg-teal-500'
                         : res === 'hinted'
                           ? 'bg-amber-400'
-                          : 'bg-[var(--kq-surface-tint)] border border-[var(--kq-border)]'
+                          : 'bg-[var(--kq-surface-tint)]'
                     }`}
                     title={`Q${idx + 1}: ${res}`}
                   />
@@ -182,9 +182,9 @@ export const PracticeScreen: React.FC<{
         </article>
       </section>
 
-      {/* Core Practice Modes */}
-      <section className="kq-card overflow-hidden divide-y divide-[var(--kq-border)]">
-        <div className="px-5 py-3">
+      {/* Core Practice Modes — single calm surface with faint hairlines */}
+      <section className="kq-card overflow-hidden divide-y divide-[var(--kq-border)]/50">
+        <div className="px-5 pt-4 pb-2.5">
           <h2 className="text-sm font-bold text-[var(--kq-text)]">{ui.morePracticeTitle}</h2>
         </div>
 
@@ -232,7 +232,7 @@ export const PracticeScreen: React.FC<{
           className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--kq-surface-tint)]/60 transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-10 rounded-xl overflow-hidden bg-[var(--kq-surface-tint)] border border-[var(--kq-border)] shrink-0">
+            <div className="w-12 h-10 rounded-xl overflow-hidden bg-[var(--kq-surface-tint)] shrink-0">
               <img
                 src={practiceSpatialLabImg}
                 alt={ui.spatialLabTitle}
@@ -292,7 +292,7 @@ export const PracticeScreen: React.FC<{
                 key={area.id}
                 type="button"
                 onClick={() => onDrillArea(area.id, area.title)}
-                className="kq-card p-3.5 text-left flex items-center gap-2.5 hover:border-[var(--kq-accent)]/45 transition-colors cursor-pointer min-h-[56px]"
+                className="rounded-2xl bg-[var(--kq-surface)]/90 p-3.5 text-left flex items-center gap-2.5 hover:bg-[var(--kq-surface-tint)]/75 transition-colors cursor-pointer min-h-[56px] shadow-[0_3px_12px_rgba(22,24,34,0.035)] dark:shadow-none"
               >
                 <span className="text-xl leading-none shrink-0 select-none" aria-hidden="true">
                   {emojiMap[area.id]}

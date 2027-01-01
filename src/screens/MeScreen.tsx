@@ -281,7 +281,7 @@ export const MeScreen: React.FC<{
       )}
 
       {/* Profile Hero Card */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 space-y-4">
+      <section className="kq-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <button
@@ -325,7 +325,7 @@ export const MeScreen: React.FC<{
           <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
             <button
               onClick={openProfileEditor}
-              className="min-h-[40px] px-3 rounded-xl border border-[var(--kq-border)] hover:border-[#6D3DF5] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1.5"
+              className="min-h-[40px] px-3.5 rounded-xl bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Pencil className="w-3.5 h-3.5" /> Profile
             </button>
@@ -337,7 +337,7 @@ export const MeScreen: React.FC<{
                 setAvatarStudioCategory(cur?.genderHint ?? 'Male');
                 setShowAvatarStudio(true);
               }}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b font-bold text-xs flex items-center gap-1.5"
+              className="min-h-[40px] px-3.5 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white active:scale-[0.98] font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
             >
               <UserPen className="w-3.5 h-3.5" /> {copy.editAvatar}
             </button>
@@ -368,7 +368,7 @@ export const MeScreen: React.FC<{
         })()}
 
         {editingProfile && (
-          <div className="kq-panel-fade pt-4 border-t border-[var(--kq-border)] space-y-3">
+          <div className="kq-panel-fade pt-4 border-t border-[var(--kq-border)]/45 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-[var(--kq-muted)] mb-1">
@@ -379,7 +379,7 @@ export const MeScreen: React.FC<{
                   maxLength={24}
                   value={draftName}
                   onChange={(e) => setDraftName(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] text-sm font-semibold text-[var(--kq-text)]"
+                  className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/55 text-sm font-semibold text-[var(--kq-text)] focus:outline-none focus:ring-2 focus:ring-[#6D3DF5]/35"
                 />
               </div>
               <div>
@@ -392,7 +392,7 @@ export const MeScreen: React.FC<{
                   max={99}
                   value={draftAge}
                   onChange={(e) => setDraftAge(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] text-sm font-semibold text-[var(--kq-text)] tabular-nums"
+                  className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/55 text-sm font-semibold text-[var(--kq-text)] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#6D3DF5]/35"
                 />
               </div>
             </div>
@@ -408,7 +408,7 @@ export const MeScreen: React.FC<{
                   placeholder="you@example.com"
                   value={draftEmail}
                   onChange={(e) => setDraftEmail(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] text-sm font-semibold text-[var(--kq-text)]"
+                  className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/55 text-sm font-semibold text-[var(--kq-text)] focus:outline-none focus:ring-2 focus:ring-[#6D3DF5]/35"
                 />
               </div>
               <div>
@@ -422,7 +422,7 @@ export const MeScreen: React.FC<{
                   placeholder="+91 98765 43210"
                   value={draftPhone}
                   onChange={(e) => setDraftPhone(e.target.value)}
-                  className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] text-sm font-semibold text-[var(--kq-text)] tabular-nums"
+                  className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/55 text-sm font-semibold text-[var(--kq-text)] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#6D3DF5]/35"
                 />
               </div>
             </div>
@@ -437,13 +437,13 @@ export const MeScreen: React.FC<{
             <div className="flex items-center gap-2">
               <button
                 onClick={handleSaveProfile}
-                className="min-h-[40px] px-4 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-xs font-bold"
+                className="min-h-[40px] px-4 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white active:scale-[0.98] text-xs font-bold shadow-sm transition-all"
               >
                 Save Changes
               </button>
               <button
                 onClick={() => setEditingProfile(false)}
-                className="min-h-[40px] px-4 rounded-xl border border-[var(--kq-border)] text-xs font-bold text-[var(--kq-muted)]"
+                className="min-h-[40px] px-4 rounded-xl bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-muted)] transition-colors"
               >
                 {copy.cancelLabel}
               </button>
@@ -452,10 +452,10 @@ export const MeScreen: React.FC<{
         )}
       </section>
 
-      {/* 4 Visual Quick Stats (Streak, XP, Hearts, Hints) */}
-      <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3.5 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] flex items-center gap-3 shadow-xs">
-          <Stat3DIcon kind="streak" size={44} />
+      {/* Unified Quick Stats Strip (Streak, XP, Hearts, Hints) — single card, zero box clutter */}
+      <section className="kq-card grid grid-cols-2 sm:grid-cols-4 overflow-hidden">
+        <div className="p-4 flex items-center gap-3 border-r border-b sm:border-b-0 border-[var(--kq-border)]/45">
+          <Stat3DIcon kind="streak" size={40} />
           <div className="min-w-0">
             <p className="text-base font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight">
               {streak.currentStreak}d
@@ -466,8 +466,8 @@ export const MeScreen: React.FC<{
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] flex items-center gap-3 shadow-xs">
-          <Stat3DIcon kind="xp" size={44} />
+        <div className="p-4 flex items-center gap-3 border-b sm:border-b-0 sm:border-r border-[var(--kq-border)]/45">
+          <Stat3DIcon kind="xp" size={40} />
           <div className="min-w-0">
             <p className="text-base font-display font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums leading-tight truncate">
               {streak.xp.toLocaleString()}
@@ -478,8 +478,8 @@ export const MeScreen: React.FC<{
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] flex items-center gap-3 shadow-xs">
-          <Stat3DIcon kind="hearts" size={44} />
+        <div className="p-4 flex items-center gap-3 border-r border-[var(--kq-border)]/45">
+          <Stat3DIcon kind="hearts" size={40} />
           <div className="min-w-0">
             <p className="text-base font-display font-bold text-rose-500 tabular-nums leading-tight">
               {unlimitedHeartsActive ? '∞' : resources.heartsRemaining}
@@ -490,8 +490,8 @@ export const MeScreen: React.FC<{
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] flex items-center gap-3 shadow-xs">
-          <Stat3DIcon kind="hints" size={44} />
+        <div className="p-4 flex items-center gap-3">
+          <Stat3DIcon kind="hints" size={40} />
           <div className="min-w-0">
             <p className="text-base font-display font-bold text-[#FFB020] tabular-nums leading-tight">
               {unlimitedHintsActive ? '∞' : resources.hintsRemaining}
@@ -504,7 +504,7 @@ export const MeScreen: React.FC<{
       </section>
 
       {/* World Trophies Shelf */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 space-y-3.5">
+      <section className="kq-card p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-[var(--kq-text)]">
@@ -522,7 +522,7 @@ export const MeScreen: React.FC<{
           </span>
         </div>
 
-        <div className="flex items-stretch gap-3 overflow-x-auto pb-1.5 snap-x">
+        <div className="flex items-stretch gap-3 overflow-x-auto pb-1.5 snap-x kq-no-scrollbar">
           {WORLD_ARTIFACTS.map((artifact) => {
             const unlocked = artifact.worldNumber <= safeUnlockedWorlds;
             return (
@@ -531,10 +531,10 @@ export const MeScreen: React.FC<{
                 type="button"
                 disabled={!unlocked}
                 onClick={() => setActiveArtifact(artifact)}
-                className={`snap-start shrink-0 w-[104px] p-3 rounded-2xl border flex flex-col items-center text-center gap-1.5 ${
+                className={`snap-start shrink-0 w-[104px] p-3 rounded-2xl flex flex-col items-center text-center gap-1.5 transition-colors ${
                   unlocked
-                    ? 'kq-card-interactive bg-[var(--kq-bg)] border-[var(--kq-border)] hover:border-[var(--kq-accent)] cursor-pointer'
-                    : 'bg-[var(--kq-bg)]/50 border-[var(--kq-border)] opacity-55 cursor-not-allowed'
+                    ? 'kq-card-interactive bg-[var(--kq-surface-tint)]/55 hover:bg-[var(--kq-surface-tint)] cursor-pointer'
+                    : 'bg-[var(--kq-surface-tint)]/25 opacity-50 cursor-not-allowed'
                 }`}
               >
                 <World3DMedallion
@@ -558,7 +558,7 @@ export const MeScreen: React.FC<{
       </section>
 
       {/* Cloud Sync & Offline App Card */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 space-y-3.5">
+      <section className="kq-card p-5 space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5 min-w-0">
             {cloudUserEmail ? (
@@ -595,7 +595,7 @@ export const MeScreen: React.FC<{
                   setAuthBusy(false);
                 }
               }}
-              className="min-h-[40px] px-3.5 rounded-xl border border-[var(--kq-border)] hover:border-rose-400 text-xs font-bold text-[var(--kq-text)] flex items-center justify-center gap-1.5 shrink-0"
+              className="min-h-[40px] px-3.5 rounded-xl bg-[var(--kq-surface-tint)]/75 hover:bg-rose-500/12 hover:text-rose-600 dark:hover:text-rose-300 text-xs font-bold text-[var(--kq-text)] flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" /> Sign Out
             </button>
@@ -611,9 +611,9 @@ export const MeScreen: React.FC<{
                   setAuthBusy(false);
                 }
               }}
-              className="min-h-[40px] px-4 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50"
+              className="min-h-[40px] px-4 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white active:scale-[0.98] text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 transition-all shadow-sm cursor-pointer"
             >
-              <LogIn className="w-3.5 h-3.5 text-violet-300" />
+              <LogIn className="w-3.5 h-3.5 text-violet-200" />
               {authBusy ? 'Signing in...' : 'Sign in with Google'}
             </button>
           )}
@@ -621,7 +621,7 @@ export const MeScreen: React.FC<{
       </section>
 
       {/* Comfort & Accessibility Controls */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 space-y-4">
+      <section className="kq-card p-5 space-y-5">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300" />
           <h2 className="text-sm font-bold text-[var(--kq-text)]">Comfort</h2>
@@ -633,20 +633,20 @@ export const MeScreen: React.FC<{
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => onToggleTheme('LIGHT')}
-              className={`min-h-[42px] px-3 rounded-xl border-2 font-bold text-xs flex items-center justify-center gap-2 transition-colors ${
+              className={`min-h-[42px] px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 themeMode === 'LIGHT'
-                  ? 'border-[#6D3DF5] bg-[#6D3DF5]/10 text-[var(--kq-text)]'
-                  : 'border-[var(--kq-border)] text-[var(--kq-muted)]'
+                  ? 'bg-[#6D3DF5]/14 text-[#6D3DF5] dark:text-violet-300'
+                  : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
               }`}
             >
               <Sun className="w-4 h-4" /> {copy.whiteMode}
             </button>
             <button
               onClick={() => onToggleTheme('DARK')}
-              className={`min-h-[42px] px-3 rounded-xl border-2 font-bold text-xs flex items-center justify-center gap-2 transition-colors ${
+              className={`min-h-[42px] px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                 themeMode === 'DARK'
-                  ? 'border-[#6D3DF5] bg-[#6D3DF5]/15 text-[var(--kq-text)]'
-                  : 'border-[var(--kq-border)] text-[var(--kq-muted)]'
+                  ? 'bg-[#6D3DF5]/16 text-[#6D3DF5] dark:text-violet-300'
+                  : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
               }`}
             >
               <Moon className="w-4 h-4" /> {copy.darkMode}
@@ -674,10 +674,10 @@ export const MeScreen: React.FC<{
               <button
                 key={opt.id}
                 onClick={() => onUpdateProfile({ textScale: opt.id })}
-                className={`min-h-[48px] rounded-xl border-2 text-xs font-bold flex flex-col items-center justify-center leading-tight transition-colors cursor-pointer ${
+                className={`min-h-[48px] rounded-xl text-xs font-bold flex flex-col items-center justify-center leading-tight transition-colors cursor-pointer ${
                   textScale === opt.id
-                    ? 'border-[#6D3DF5] bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300'
-                    : 'border-[var(--kq-border)] bg-[var(--kq-bg)] text-[var(--kq-muted)]'
+                    ? 'bg-[#6D3DF5]/14 text-[#6D3DF5] dark:text-violet-300'
+                    : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
                 }`}
               >
                 <span className={`font-display font-bold ${opt.sampleClass}`} aria-hidden="true">
@@ -689,9 +689,9 @@ export const MeScreen: React.FC<{
           </div>
         </div>
 
-        {/* Read Aloud, Sound, Calm Motion, Stronger Lines */}
-        <div className="space-y-2.5 pt-1">
-          <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-3">
+        {/* Read Aloud, Sound, Calm Motion, Stronger Lines — open hairline rows */}
+        <div className="divide-y divide-[var(--kq-border)]/45 border-t border-[var(--kq-border)]/45">
+          <div className="py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <Volume2 className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
               <p className="text-xs font-bold text-[var(--kq-text)] truncate">Read Aloud</p>
@@ -699,17 +699,17 @@ export const MeScreen: React.FC<{
             <button
               onClick={() => onUpdateProfile({ voiceGuideEnabled: !voiceGuideEnabled })}
               aria-pressed={voiceGuideEnabled}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
+              className={`min-h-[36px] px-4 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
                 voiceGuideEnabled
                   ? 'bg-[#6D3DF5] text-white'
-                  : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)]'
+                  : 'bg-[var(--kq-surface-tint)]/75 text-[var(--kq-muted)]'
               }`}
             >
               {voiceGuideEnabled ? copy.onLabel : copy.offLabel}
             </button>
           </div>
 
-          <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-3">
+          <div className="py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               {soundEnabled ? (
                 <Volume2 className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
@@ -721,17 +721,17 @@ export const MeScreen: React.FC<{
             <button
               onClick={() => onUpdateProfile({ soundEnabled: !soundEnabled })}
               aria-pressed={soundEnabled}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
+              className={`min-h-[36px] px-4 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
                 soundEnabled
                   ? 'bg-[#6D3DF5] text-white'
-                  : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)]'
+                  : 'bg-[var(--kq-surface-tint)]/75 text-[var(--kq-muted)]'
               }`}
             >
               {soundEnabled ? copy.onLabel : copy.offLabel}
             </button>
           </div>
 
-          <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-3">
+          <div className="py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <Sparkles className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
               <p className="text-xs font-bold text-[var(--kq-text)] truncate">Calm Motion</p>
@@ -739,17 +739,17 @@ export const MeScreen: React.FC<{
             <button
               onClick={() => onUpdateProfile({ reducedMotion: !reducedMotion })}
               aria-pressed={reducedMotion}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
+              className={`min-h-[36px] px-4 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
                 reducedMotion
                   ? 'bg-[#6D3DF5] text-white'
-                  : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)]'
+                  : 'bg-[var(--kq-surface-tint)]/75 text-[var(--kq-muted)]'
               }`}
             >
               {reducedMotion ? copy.onLabel : copy.offLabel}
             </button>
           </div>
 
-          <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-3">
+          <div className="pt-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <Contrast className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
               <p className="text-xs font-bold text-[var(--kq-text)] truncate">Contrast</p>
@@ -757,10 +757,10 @@ export const MeScreen: React.FC<{
             <button
               onClick={() => onUpdateProfile({ highContrast: !highContrast })}
               aria-pressed={highContrast}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
+              className={`min-h-[36px] px-4 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
                 highContrast
                   ? 'bg-[#6D3DF5] text-white'
-                  : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)]'
+                  : 'bg-[var(--kq-surface-tint)]/75 text-[var(--kq-muted)]'
               }`}
             >
               {highContrast ? copy.onLabel : copy.offLabel}
@@ -770,7 +770,7 @@ export const MeScreen: React.FC<{
       </section>
 
       {/* Learning & Language Preferences */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 space-y-4">
+      <section className="kq-card p-5 space-y-4">
         <div>
           <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--kq-muted)] mb-2">
             <Globe2 className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" /> {copy.languageLabel}
@@ -778,7 +778,7 @@ export const MeScreen: React.FC<{
           <select
             value={profile.language}
             onChange={(e) => onUpdateProfile({ language: e.target.value as AppLanguage })}
-            className="w-full min-h-[42px] px-3.5 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] text-sm font-bold text-[var(--kq-text)]"
+            className="w-full min-h-[42px] px-3.5 rounded-xl bg-[var(--kq-surface-tint)]/55 text-sm font-bold text-[var(--kq-text)] focus:outline-none focus:ring-2 focus:ring-[#6D3DF5]/35"
           >
             {VIDEO_LANGUAGES.map((l) => (
               <option key={l.code} value={l.code}>
@@ -798,10 +798,10 @@ export const MeScreen: React.FC<{
               })
             }
             aria-pressed={profile.showSecondaryEnglish ?? true}
-            className={`min-h-[38px] px-4 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-colors ${
+            className={`min-h-[36px] px-4 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-colors ${
               profile.showSecondaryEnglish ?? true
                 ? 'bg-[#6D3DF5] text-white'
-                : 'bg-[var(--kq-bg)] border border-[var(--kq-border)] text-[var(--kq-muted)]'
+                : 'bg-[var(--kq-surface-tint)]/75 text-[var(--kq-muted)]'
             }`}
           >
             {profile.showSecondaryEnglish ?? true ? copy.onLabel : copy.offLabel}
@@ -819,10 +819,10 @@ export const MeScreen: React.FC<{
               <button
                 key={goal.mins}
                 onClick={() => onUpdateProfile({ dailyGoalMinutes: goal.mins })}
-                className={`min-h-[40px] rounded-xl border-2 text-xs font-bold transition-colors ${
+                className={`min-h-[40px] rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                   profile.dailyGoalMinutes === goal.mins
-                    ? 'border-[#6D3DF5] bg-[#6D3DF5]/15 text-[#6D3DF5] dark:text-violet-300'
-                    : 'border-[var(--kq-border)] bg-[var(--kq-bg)] text-[var(--kq-muted)]'
+                    ? 'bg-[#6D3DF5]/14 text-[#6D3DF5] dark:text-violet-300'
+                    : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
                 }`}
               >
                 {goal.label}
@@ -831,7 +831,7 @@ export const MeScreen: React.FC<{
           </div>
         </div>
 
-        <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-3">
+        <div className="pt-3 border-t border-[var(--kq-border)]/45 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <Bell className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
@@ -849,10 +849,10 @@ export const MeScreen: React.FC<{
                 }
               }}
               aria-pressed={profile.streakRemindersEnabled}
-              className={`min-h-[36px] px-3.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${
+              className={`min-h-[36px] px-4 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
                 profile.streakRemindersEnabled
                   ? 'bg-[#6D3DF5] text-white'
-                  : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)]'
+                  : 'bg-[var(--kq-surface-tint)]/75 text-[var(--kq-muted)]'
               }`}
             >
               {profile.streakRemindersEnabled ? copy.onLabel : copy.offLabel}
@@ -860,7 +860,7 @@ export const MeScreen: React.FC<{
           </div>
 
           {profile.streakRemindersEnabled && (
-            <div className="space-y-2.5 pt-1 border-t border-[var(--kq-border)]/70">
+            <div className="space-y-2.5 pt-2">
               <div>
                 <p className="text-[11px] font-semibold text-[var(--kq-muted)] mb-1.5">Reminder Time</p>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -875,10 +875,10 @@ export const MeScreen: React.FC<{
                           setReminderNotice(`Saved for ${opt.label}`);
                         }}
                         aria-pressed={selected}
-                        className={`min-h-[34px] rounded-xl border text-[11px] font-bold transition-colors ${
+                        className={`min-h-[34px] rounded-xl text-[11px] font-bold transition-colors cursor-pointer ${
                           selected
-                            ? 'border-[#6D3DF5] bg-[#6D3DF5]/15 text-[#6D3DF5] dark:text-violet-300'
-                            : 'border-[var(--kq-border)] bg-[var(--kq-surface)] text-[var(--kq-muted)]'
+                            ? 'bg-[#6D3DF5]/15 text-[#6D3DF5] dark:text-violet-300'
+                            : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
                         }`}
                       >
                         {opt.label}
@@ -899,7 +899,7 @@ export const MeScreen: React.FC<{
                         res === 'granted' ? '🔔 Alerts on' : '🔕 Alerts blocked'
                       );
                     }}
-                    className="min-h-[34px] px-3 rounded-xl border border-[#6D3DF5]/35 bg-[#6D3DF5]/10 text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300"
+                    className="min-h-[34px] px-3 rounded-xl bg-[#6D3DF5]/12 text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300 cursor-pointer"
                   >
                     Allow Alerts
                   </button>
@@ -919,7 +919,7 @@ export const MeScreen: React.FC<{
                       setReminderNotice('🔔 Reminders active');
                     }
                   }}
-                  className="min-h-[34px] px-3 rounded-xl border border-[var(--kq-border)] bg-[var(--kq-surface)] text-[11px] font-bold text-[var(--kq-text)]"
+                  className="min-h-[34px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-[11px] font-bold text-[var(--kq-text)] cursor-pointer transition-colors"
                 >
                   Test Reminder
                 </button>
@@ -934,8 +934,8 @@ export const MeScreen: React.FC<{
         </div>
 
         {/* Home-Screen Progress Widget */}
-        <div className="space-y-2.5">
-          <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-3">
+        <div className="pt-3 border-t border-[var(--kq-border)]/45 space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <Smartphone className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
               <div className="min-w-0">
@@ -948,7 +948,7 @@ export const MeScreen: React.FC<{
             <button
               type="button"
               onClick={() => setShowWidgetGuide((v) => !v)}
-              className={`min-h-[36px] px-3.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${
+              className={`min-h-[36px] px-3.5 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
                 streak.widgetPinned
                   ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   : 'bg-[#6D3DF5] text-white'
@@ -982,7 +982,7 @@ export const MeScreen: React.FC<{
       </section>
 
       {/* Safety, Parent Controls & Account */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 space-y-4">
+      <section className="kq-card p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <ShieldCheck
@@ -1010,7 +1010,7 @@ export const MeScreen: React.FC<{
         {!isChildSafe && (() => {
           const adCfg = getAdConfig();
           return (
-            <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-2.5">
+            <div className="pt-3 border-t border-[var(--kq-border)]/45 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-[var(--kq-text)]">Boosts</p>
@@ -1023,7 +1023,7 @@ export const MeScreen: React.FC<{
                   <button
                     type="button"
                     onClick={() => setShowAdPreview((v) => !v)}
-                    className="min-h-[30px] px-2.5 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] text-[11px] font-bold text-[var(--kq-accent-ink)] flex items-center gap-1 shrink-0 cursor-pointer"
+                    className="min-h-[32px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-[11px] font-bold text-[var(--kq-accent-ink)] flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>{showAdPreview ? 'Hide' : 'Preview Ads'}</span>
@@ -1032,7 +1032,7 @@ export const MeScreen: React.FC<{
               </div>
 
               {showAdPreview && (
-                <div className="kq-panel-fade pt-2.5 border-t border-[var(--kq-border)] space-y-2.5">
+                <div className="kq-panel-fade pt-2.5 border-t border-[var(--kq-border)]/45 space-y-2.5">
                   <div className="grid grid-cols-2 gap-2">
                     {onPreviewRewardedAd && (
                       <button
@@ -1048,7 +1048,7 @@ export const MeScreen: React.FC<{
                       <button
                         type="button"
                         onClick={onPreviewInterstitialAd}
-                        className="min-h-[38px] px-2.5 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="min-h-[38px] px-2.5 rounded-xl bg-[var(--kq-surface-tint)]/75 text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <PlayCircle className="w-3.5 h-3.5 shrink-0" />
                         <span>3s Interstitial</span>
@@ -1066,7 +1066,7 @@ export const MeScreen: React.FC<{
 
         {/* Invite code is strictly hidden for Under-13 learners */}
         {!isChildSafe && (
-          <div className="p-3 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-2.5">
+          <div className="pt-3 border-t border-[var(--kq-border)]/45 flex items-center justify-between gap-2.5">
             <button
               type="button"
               onClick={() => {
@@ -1115,7 +1115,7 @@ export const MeScreen: React.FC<{
           type="button"
           onClick={() => setShowAdvancedPrivacy((v) => !v)}
           aria-expanded={showAdvancedPrivacy}
-          className="w-full min-h-[42px] px-3.5 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[var(--kq-accent)]/50 text-xs font-bold text-[var(--kq-text)] flex items-center justify-between transition-colors cursor-pointer"
+          className="w-full min-h-[42px] px-3.5 rounded-xl bg-[var(--kq-surface-tint)]/55 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center justify-between transition-colors cursor-pointer"
         >
           <span>Backup &amp; Privacy</span>
           <span className="text-[var(--kq-muted)]">{showAdvancedPrivacy ? 'Hide' : 'Manage'}</span>
@@ -1123,7 +1123,7 @@ export const MeScreen: React.FC<{
 
         {showAdvancedPrivacy && (
         <div className="kq-panel-fade space-y-3">
-        <div className="pt-3 border-t border-[var(--kq-border)] space-y-2.5">
+        <div className="pt-3 border-t border-[var(--kq-border)]/45 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             {onExportBackup && (
               <button
@@ -1131,7 +1131,7 @@ export const MeScreen: React.FC<{
                   onExportBackup();
                   setBackupNotice({ ok: true, text: '✅ Backup saved' });
                 }}
-                className="min-h-[40px] px-3.5 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1.5"
+                className="min-h-[40px] px-3.5 rounded-xl bg-[var(--kq-surface-tint)]/65 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" /> Export JSON
               </button>
@@ -1168,7 +1168,7 @@ export const MeScreen: React.FC<{
                 />
                 <button
                   onClick={() => importInputRef.current?.click()}
-                  className="min-h-[40px] px-3.5 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1.5"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[var(--kq-surface-tint)]/65 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" /> Restore Backup
                 </button>
@@ -1190,33 +1190,33 @@ export const MeScreen: React.FC<{
 
         {/* Methodology, Privacy & Terms */}
         {onOpenInfoPage && (
-          <div className="pt-3 border-t border-[var(--kq-border)] flex flex-wrap items-center gap-2">
+          <div className="pt-3 border-t border-[var(--kq-border)]/45 flex flex-wrap items-center gap-2">
             <button
               onClick={() => onOpenInfoPage('science')}
-              className="min-h-[36px] px-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1.5"
+              className="min-h-[36px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/65 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" /> Science &amp; Methodology
             </button>
             <button
               onClick={() => onOpenInfoPage('privacy')}
-              className="min-h-[36px] px-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-xs font-bold text-[var(--kq-text)]"
+              className="min-h-[36px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/65 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] transition-colors cursor-pointer"
             >
               Privacy &amp; Child Safety
             </button>
             <button
               onClick={() => onOpenInfoPage('terms')}
-              className="min-h-[36px] px-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] hover:border-[#6D3DF5] text-xs font-bold text-[var(--kq-text)]"
+              className="min-h-[36px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/65 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] transition-colors cursor-pointer"
             >
               Terms &amp; Disclaimer
             </button>
           </div>
         )}
 
-        <div className="pt-3 border-t border-[var(--kq-border)] flex flex-wrap items-center justify-between gap-2">
+        <div className="pt-3 border-t border-[var(--kq-border)]/45 flex flex-wrap items-center justify-between gap-2">
           {!confirmReset ? (
             <button
               onClick={handleRequestReset}
-              className="min-h-[40px] px-4 rounded-xl border border-red-400/50 text-red-600 dark:text-red-400 text-xs font-bold flex items-center gap-2"
+              className="min-h-[40px] px-4 rounded-xl bg-rose-500/10 hover:bg-rose-500/18 text-red-600 dark:text-red-400 text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" /> {copy.resetProgress}
             </button>
@@ -1227,13 +1227,13 @@ export const MeScreen: React.FC<{
                   onResetAll();
                   setConfirmReset(false);
                 }}
-                className="min-h-[40px] px-4 rounded-xl bg-red-600 text-white text-xs font-bold"
+                className="min-h-[40px] px-4 rounded-xl bg-red-600 text-white text-xs font-bold cursor-pointer"
               >
                 {copy.confirmReset}
               </button>
               <button
                 onClick={() => setConfirmReset(false)}
-                className="min-h-[40px] px-4 rounded-xl border border-[var(--kq-border)] text-xs font-bold text-[var(--kq-text)]"
+                className="min-h-[40px] px-4 rounded-xl bg-[var(--kq-surface-tint)]/75 text-xs font-bold text-[var(--kq-text)] cursor-pointer"
               >
                 {copy.cancelLabel}
               </button>

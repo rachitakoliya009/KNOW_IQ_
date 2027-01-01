@@ -333,13 +333,13 @@ export const GrowthScreen: React.FC<{
       )}
 
       {/* Skill overview */}
-      <section className="kq-growth-overview rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-6 space-y-5">
+      <section className="kq-card kq-growth-overview p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
             <button type="button" onClick={() => setHeroFocus((cur) => cur === 'index' ? null : 'index')}
               aria-pressed={heroFocus === 'index'} aria-label={`Skill Index ${practiceIndex} — calibration details`}
               className="relative w-[80px] h-[80px] shrink-0 rounded-2xl flex items-center justify-center cursor-pointer">
-              <div className="w-[62px] h-[62px] rounded-xl overflow-hidden bg-[var(--kq-surface-tint)] border border-[var(--kq-border)]">
+              <div className="w-[62px] h-[62px] rounded-2xl overflow-hidden bg-[var(--kq-surface-tint)]">
                 <img
                   src={growthMindCrystalImg}
                   alt=""
@@ -377,7 +377,7 @@ export const GrowthScreen: React.FC<{
         </div>
 
         {/* Journey activity */}
-        <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[var(--kq-border)]">
+        <div className="grid grid-cols-3 gap-2 pt-4 border-t border-[var(--kq-border)]/50">
           <button
             type="button"
             onClick={() => setHeroFocus((cur) => (cur === 'streak' ? null : 'streak'))}
@@ -435,7 +435,7 @@ export const GrowthScreen: React.FC<{
           <div
             role="status"
             aria-live="polite"
-            className="kq-panel-fade px-3.5 py-2.5 rounded-xl bg-[var(--kq-surface-tint)]/80 border border-[var(--kq-border)] flex items-center justify-between gap-2 text-xs text-[var(--kq-text)]"
+            className="kq-panel-fade px-3.5 py-2.5 rounded-xl bg-[var(--kq-surface-tint)]/75 flex items-center justify-between gap-2 text-xs text-[var(--kq-text)]"
           >
             <span className="leading-snug">
               {heroFocus === 'index' &&
@@ -500,8 +500,8 @@ export const GrowthScreen: React.FC<{
         </button>
       </section>
 
-      {/* Single Focused Next Step — Stacks cleanly on mobile */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Single Focused Next Step — borderless calm tonal bar */}
+      <section className="kq-card p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
           <Sparkles className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0 mt-0.5 sm:mt-0" />
           <p className="text-sm font-semibold text-[var(--kq-text)] leading-snug">
@@ -525,8 +525,8 @@ export const GrowthScreen: React.FC<{
       </section>
 
       {/* Minimal Skills Breakdown — Clean Mobile Header + Underline Tabs */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--kq-border)]">
+      <section className="kq-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--kq-border)]/50">
           <h2 className="text-sm font-bold text-[var(--kq-text)] sm:pb-2.5">
             {copy.skillScores}
           </h2>
@@ -647,7 +647,7 @@ export const GrowthScreen: React.FC<{
       </section>
 
       {/* Clean Strengths vs Focus Split */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+      <section className="kq-card p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div className="space-y-2.5">
           <h3 className="text-xs font-bold text-[var(--kq-muted)] flex items-center gap-1.5">
             <Trophy className="w-3.5 h-3.5 text-amber-500" /> Strongest
@@ -674,7 +674,7 @@ export const GrowthScreen: React.FC<{
           </div>
         </div>
 
-        <div className="space-y-2.5 sm:border-l sm:border-[var(--kq-border)] sm:pl-5">
+        <div className="space-y-2.5 sm:border-l sm:border-[var(--kq-border)]/50 sm:pl-5">
           <h3 className="text-xs font-bold text-[var(--kq-muted)] flex items-center gap-1.5">
             <Target className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" /> Focus Next
           </h3>
@@ -701,7 +701,7 @@ export const GrowthScreen: React.FC<{
       </section>
 
       {/* Calm 7-Day XP Bars + Window Summary */}
-      <section className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4 sm:p-5 space-y-4">
+      <section className="kq-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[var(--kq-text)] flex items-center gap-1.5">
             <Zap className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300" /> Activity
@@ -724,7 +724,7 @@ export const GrowthScreen: React.FC<{
           </div>
         </div>
 
-        <div key={windowTab} className="kq-panel-fade grid grid-cols-3 gap-2 text-center py-2 border-y border-[var(--kq-border)]">
+        <div key={windowTab} className="kq-panel-fade grid grid-cols-3 gap-2 text-center py-2.5 border-y border-[var(--kq-border)]/50">
           <div>
             <p className="text-base font-bold text-[var(--kq-text)] tabular-nums">{windowStats.totalTasks}</p>
             <p className="text-[11px] text-[var(--kq-muted)]">Tasks</p>

@@ -2742,45 +2742,7 @@ export default function App() {
             </button>
           </div>
 
-          <nav className="relative hidden lg:flex items-center gap-8" aria-label="Primary navigation">
-            {navItems.map((item) => {
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  ref={(el) => {
-                    desktopNavBtnRefs.current[item.id] = el;
-                  }}
-                  onClick={() => setActiveTab(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`relative text-[13.5px] font-semibold whitespace-nowrap shrink-0 h-[58px] flex items-center transition-colors duration-200 active:scale-[0.96] cursor-pointer ${
-                    active
-                      ? 'text-[var(--kq-text)]'
-                      : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
-                  }`}
-                >
-                  <span key={`dtlbl-${item.id}-${active ? 'on' : 'off'}`} className={active ? 'kq-tab-label-settle' : ''}>
-                    {item.label}
-                  </span>
-                  {!desktopIndicator.ready && active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-0 inset-x-0 h-[2px] rounded-t-full bg-[var(--kq-accent)]"
-                    />
-                  )}
-                </button>
-              );
-            })}
-            <span
-              aria-hidden="true"
-              className="kq-tab-glide pointer-events-none absolute bottom-0 left-0 h-[2px] rounded-t-full bg-[var(--kq-accent)]"
-              style={{
-                opacity: desktopIndicator.ready ? 1 : 0,
-                width: `${desktopIndicator.width}px`,
-                transform: `translate3d(${desktopIndicator.left}px, 0, 0)`,
-              }}
-            />
-          </nav>
+          {/* Navigation lives uniformly inside the floating 3D icon dock across all devices */}
 
           <div className="flex items-center gap-3 sm:gap-4 shrink-0">
             <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-[13px] font-semibold tabular-nums">
@@ -2836,7 +2798,7 @@ export default function App() {
         </Suspense>
       )}
 
-      <main id="main-content" className="relative z-10 max-w-[var(--phi-shell-max)] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+      <main id="main-content" className="relative z-10 max-w-[var(--phi-shell-max)] mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 pb-28 md:pb-32">
         {trophyToast && (
           <div
             role="status"
@@ -3214,53 +3176,54 @@ export default function App() {
       </main>
 
       {/* Mobile Bottom 5-Tab Bar with safe-area bottom inset, gliding indicator & spring icon pop */}
+      {/* Universal Real-3D Visual Dock — edge-to-edge on phones, floating glass dock on tablet & desktop */}
       <nav
-        aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 kq-safe-bottom bg-[var(--kq-bg)]/88 backdrop-blur-xl border-t border-[var(--kq-border)]/55 overflow-hidden"
+        aria-label="Primary navigation"
+        className="fixed bottom-0 left-0 right-0 z-40 kq-safe-bottom bg-[var(--kq-bg)]/88 backdrop-blur-xl border-t border-[var(--kq-border)]/45 md:bottom-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[440px] md:max-w-[calc(100vw-32px)] md:rounded-[28px] md:border md:border-[var(--kq-border)]/50 md:bg-[var(--kq-surface)]/84 md:shadow-[0_16px_42px_-12px_rgba(24,16,49,0.22)] dark:md:bg-[#161722]/86 dark:md:border-white/10 dark:md:shadow-[0_18px_46px_-10px_rgba(0,0,0,0.65)] overflow-hidden transition-all"
       >
-        <div className="relative h-[56px] grid grid-cols-5 items-center">
-        {/* Soft luminous light highlight halo gliding smoothly behind the active 3D icon */}
-        <div
-          aria-hidden="true"
-          className="kq-tab-glide pointer-events-none absolute inset-y-0 left-0 w-1/5 flex items-center justify-center"
-          style={{
-            transform: `translate3d(${activeTabIndex * 100}%, 0, 0)`,
-          }}
-        >
-          <span className="w-[54px] h-[44px] rounded-full bg-[radial-gradient(circle,rgba(139,115,255,0.28)_0%,rgba(196,181,253,0.16)_46%,transparent_76%)] dark:bg-[radial-gradient(circle,rgba(196,181,253,0.32)_0%,rgba(139,115,255,0.14)_50%,transparent_78%)]" />
-          <span className="absolute top-0 inset-x-6 h-[2px] rounded-b-full bg-violet-400/80 dark:bg-violet-300/75" />
-        </div>
+        <div className="relative h-[58px] md:h-[64px] grid grid-cols-5 items-center">
+          {/* Soft luminous light highlight halo gliding smoothly behind the active 3D icon */}
+          <div
+            aria-hidden="true"
+            className="kq-tab-glide pointer-events-none absolute inset-y-0 left-0 w-1/5 flex items-center justify-center"
+            style={{
+              transform: `translate3d(${activeTabIndex * 100}%, 0, 0)`,
+            }}
+          >
+            <span className="w-[56px] h-[46px] md:w-[62px] md:h-[50px] rounded-full bg-[radial-gradient(circle,rgba(139,115,255,0.28)_0%,rgba(196,181,253,0.16)_46%,transparent_76%)] dark:bg-[radial-gradient(circle,rgba(196,181,253,0.34)_0%,rgba(139,115,255,0.14)_50%,transparent_78%)]" />
+            <span className="absolute top-0 inset-x-6 h-[2px] rounded-b-full bg-violet-400/80 dark:bg-violet-300/75 md:inset-x-7" />
+          </div>
 
-        {navItems.map((item) => {
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              aria-current={active ? 'page' : undefined}
-              aria-label={item.label}
-              title={item.label}
-              className="relative z-10 h-full flex items-center justify-center transition-transform duration-200 active:scale-[0.88] cursor-pointer"
-            >
-              <span
-                key={`mico-${item.id}-${active ? 'on' : 'off'}`}
-                className={`relative w-[38px] h-[38px] flex items-center justify-center select-none transition-all duration-200 ${
-                  active
-                    ? 'kq-tab-icon-pop scale-[1.16] -translate-y-[2px] opacity-100 brightness-[1.06] drop-shadow-[0_6px_12px_rgba(91,60,245,0.32)]'
-                    : 'opacity-70 scale-[0.92] saturate-[0.85] hover:opacity-95 hover:scale-[1.02]'
-                }`}
+          {navItems.map((item) => {
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                aria-current={active ? 'page' : undefined}
+                aria-label={item.label}
+                title={item.label}
+                className="relative z-10 h-full flex items-center justify-center transition-transform duration-200 active:scale-[0.88] cursor-pointer"
               >
-                <img
-                  src={item.iconSrc}
-                  alt=""
-                  aria-hidden="true"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain pointer-events-none"
-                />
-              </span>
-            </button>
-          );
-        })}
+                <span
+                  key={`mico-${item.id}-${active ? 'on' : 'off'}`}
+                  className={`relative w-[38px] h-[38px] md:w-[42px] md:h-[42px] flex items-center justify-center select-none transition-all duration-200 ${
+                    active
+                      ? 'kq-tab-icon-pop scale-[1.16] -translate-y-[2px] opacity-100 brightness-[1.06] drop-shadow-[0_6px_12px_rgba(91,60,245,0.32)]'
+                      : 'opacity-70 scale-[0.92] saturate-[0.85] hover:opacity-95 hover:scale-[1.04]'
+                  }`}
+                >
+                  <img
+                    src={item.iconSrc}
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain pointer-events-none"
+                  />
+                </span>
+              </button>
+            );
+          })}
         </div>
       </nav>
 
