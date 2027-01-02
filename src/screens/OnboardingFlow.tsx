@@ -3,11 +3,20 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
+  Brain,
   ChevronRight,
+  Clock,
+  Flame,
   Globe2,
+  Layers,
+  Puzzle,
   ShieldCheck,
+  Smile,
   Sparkles,
+  Target,
   Ticket,
+  User,
+  Zap,
 } from 'lucide-react';
 import {
   AppLanguage,
@@ -284,7 +293,9 @@ export const OnboardingFlow: React.FC<{
                   className="kq-card kq-card-interactive w-full min-h-[76px] px-5 py-4 hover:border-[#6D3DF5]/45 flex items-center justify-between gap-4 text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-4 min-w-0">
-                    <span className="w-11 h-11 rounded-2xl bg-teal-500/12 flex items-center justify-center text-2xl shrink-0" aria-hidden="true">🧒</span>
+                    <span className="w-11 h-11 rounded-2xl bg-teal-500/12 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0" aria-hidden="true">
+                      <Smile className="w-5 h-5" strokeWidth={2.2} />
+                    </span>
                     <div className="min-w-0">
                       <p className="text-base font-bold text-[var(--kq-text)]">Under 13</p>
                       <p className="text-xs font-medium text-[var(--kq-muted)] flex items-center gap-1 mt-0.5">
@@ -302,10 +313,12 @@ export const OnboardingFlow: React.FC<{
                     setAge(22);
                     setStep('QUICK_PICK');
                   }}
-                  className="kq-card kq-card-interactive w-full min-h-[76px] px-5 py-4 hover:border-[#6D3DF5]/45 flex items-center justify-between gap-4 text-left cursor-pointer"
+                  className="kq-card kq-card-interactive w-full min-h-[76px] px-5 py-4 hover:border-[#5B3CF5]/45 flex items-center justify-between gap-4 text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-4 min-w-0">
-                    <span className="w-11 h-11 rounded-2xl bg-[#6D3DF5]/12 flex items-center justify-center text-2xl shrink-0" aria-hidden="true">🧑</span>
+                    <span className="w-11 h-11 rounded-2xl bg-[#5B3CF5]/12 text-[#5B3CF5] dark:text-violet-300 flex items-center justify-center shrink-0" aria-hidden="true">
+                      <User className="w-5 h-5" strokeWidth={2.2} />
+                    </span>
                     <div className="min-w-0">
                       <p className="text-base font-bold text-[var(--kq-text)]">13 or older</p>
                       <p className="text-xs font-medium text-[var(--kq-muted)] mt-0.5">Full app</p>
@@ -327,10 +340,10 @@ export const OnboardingFlow: React.FC<{
               {quickVariant === 'goal' ? (
                 <div className="grid grid-cols-2 gap-3.5">
                   {[
-                    { emoji: '🧠', label: 'Focus', mins: 5, bg: 'bg-[#6D3DF5]/12' },
-                    { emoji: '⚡', label: 'Speed', mins: 3, bg: 'bg-amber-500/12' },
-                    { emoji: '🧩', label: 'Logic', mins: 5, bg: 'bg-teal-500/12' },
-                    { emoji: '💭', label: 'Memory', mins: 5, bg: 'bg-sky-500/12' },
+                    { Icon: Brain, label: 'Focus', mins: 5, bg: 'bg-[#5B3CF5]/12 text-[#5B3CF5] dark:text-violet-300' },
+                    { Icon: Zap, label: 'Speed', mins: 3, bg: 'bg-amber-500/12 text-amber-600 dark:text-amber-400' },
+                    { Icon: Puzzle, label: 'Logic', mins: 5, bg: 'bg-teal-500/12 text-teal-600 dark:text-teal-400' },
+                    { Icon: Layers, label: 'Memory', mins: 5, bg: 'bg-sky-500/12 text-sky-600 dark:text-sky-400' },
                   ].map((opt) => (
                     <button
                       key={opt.label}
@@ -342,9 +355,11 @@ export const OnboardingFlow: React.FC<{
                         setTeaserCorrect(false);
                         setStep('WARM_UP');
                       }}
-                      className="kq-card kq-card-interactive min-h-[104px] p-4 hover:border-[#6D3DF5]/45 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer"
+                      className="kq-card kq-card-interactive min-h-[104px] p-4 hover:border-[#5B3CF5]/45 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer"
                     >
-                      <span className={`w-12 h-12 rounded-2xl ${opt.bg} flex items-center justify-center text-2xl`} aria-hidden="true">{opt.emoji}</span>
+                      <span className={`w-12 h-12 rounded-2xl ${opt.bg} flex items-center justify-center`} aria-hidden="true">
+                        <opt.Icon className="w-6 h-6" strokeWidth={2.1} />
+                      </span>
                       <span className="text-sm font-bold text-[var(--kq-text)]">{opt.label}</span>
                     </button>
                   ))}
@@ -352,9 +367,9 @@ export const OnboardingFlow: React.FC<{
               ) : (
                 <div className="space-y-3">
                   {[
-                    { emoji: '⏱️', label: '2 min', note: 'Light', mins: 2, bg: 'bg-teal-500/12' },
-                    { emoji: '🔥', label: '5 min', note: 'Balanced', mins: 5, bg: 'bg-amber-500/12' },
-                    { emoji: '🎯', label: '10 min', note: 'Deep', mins: 10, bg: 'bg-[#6D3DF5]/12' },
+                    { Icon: Clock, label: '2 min', note: 'Light', mins: 2, bg: 'bg-teal-500/12 text-teal-600 dark:text-teal-400' },
+                    { Icon: Flame, label: '5 min', note: 'Balanced', mins: 5, bg: 'bg-amber-500/12 text-amber-600 dark:text-amber-400' },
+                    { Icon: Target, label: '10 min', note: 'Deep', mins: 10, bg: 'bg-[#5B3CF5]/12 text-[#5B3CF5] dark:text-violet-300' },
                   ].map((opt) => (
                     <button
                       key={opt.mins}
@@ -366,10 +381,12 @@ export const OnboardingFlow: React.FC<{
                         setTeaserCorrect(false);
                         setStep('WARM_UP');
                       }}
-                      className="kq-card kq-card-interactive w-full min-h-[72px] px-5 py-3.5 hover:border-[#6D3DF5]/45 flex items-center justify-between gap-4 text-left cursor-pointer"
+                      className="kq-card kq-card-interactive w-full min-h-[72px] px-5 py-3.5 hover:border-[#5B3CF5]/45 flex items-center justify-between gap-4 text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-4 min-w-0">
-                        <span className={`w-11 h-11 rounded-2xl ${opt.bg} flex items-center justify-center text-2xl shrink-0`} aria-hidden="true">{opt.emoji}</span>
+                        <span className={`w-11 h-11 rounded-2xl ${opt.bg} flex items-center justify-center shrink-0`} aria-hidden="true">
+                          <opt.Icon className="w-5 h-5" strokeWidth={2.2} />
+                        </span>
                         <div>
                           <p className="text-base font-bold text-[var(--kq-text)]">{opt.label}</p>
                           <p className="text-xs font-medium text-[var(--kq-muted)]">{opt.note}</p>

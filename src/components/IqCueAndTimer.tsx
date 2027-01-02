@@ -13,19 +13,19 @@ function getCueMeta(type: QuestionType): CueMeta {
     case 'MEMORY_GRID':
       return {
         label: 'Watch & tap',
-        accent: '#6D3DF5',
-        bg: 'rgba(109, 61, 245, 0.12)',
+        accent: '#5B3CF5',
+        bg: 'rgba(91, 60, 245, 0.11)',
         icon: (
           <svg viewBox="0 0 28 28" className="w-5 h-5" fill="none">
-            <rect x="3" y="3" width="6" height="6" rx="1.5" fill="#6D3DF5" className="animate-pulse" />
-            <rect x="11" y="3" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.25" />
-            <rect x="19" y="3" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.25" />
-            <rect x="3" y="11" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.25" />
-            <rect x="11" y="11" width="6" height="6" rx="1.5" fill="#8B5CF6" className="animate-pulse" />
-            <rect x="19" y="11" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.25" />
-            <rect x="3" y="19" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.25" />
-            <rect x="11" y="19" width="6" height="6" rx="1.5" fill="currentColor" opacity="0.25" />
-            <rect x="19" y="19" width="6" height="6" rx="1.5" fill="#6D3DF5" className="animate-pulse" />
+            <rect x="3" y="3" width="6" height="6" rx="1.8" fill="#5B3CF5" />
+            <rect x="11" y="3" width="6" height="6" rx="1.8" fill="currentColor" opacity="0.22" />
+            <rect x="19" y="3" width="6" height="6" rx="1.8" fill="currentColor" opacity="0.22" />
+            <rect x="3" y="11" width="6" height="6" rx="1.8" fill="currentColor" opacity="0.22" />
+            <rect x="11" y="11" width="6" height="6" rx="1.8" fill="#7F63FF" />
+            <rect x="19" y="11" width="6" height="6" rx="1.8" fill="currentColor" opacity="0.22" />
+            <rect x="3" y="19" width="6" height="6" rx="1.8" fill="currentColor" opacity="0.22" />
+            <rect x="11" y="19" width="6" height="6" rx="1.8" fill="currentColor" opacity="0.22" />
+            <rect x="19" y="19" width="6" height="6" rx="1.8" fill="#5B3CF5" />
           </svg>
         ),
       };
@@ -61,11 +61,11 @@ function getCueMeta(type: QuestionType): CueMeta {
       return {
         label: 'Find pattern',
         accent: '#D97706',
-        bg: 'rgba(217, 119, 6, 0.12)',
+        bg: 'rgba(217, 119, 6, 0.11)',
         icon: (
           <svg viewBox="0 0 28 28" className="w-5 h-5" fill="none">
-            <rect x="8" y="2.5" width="12" height="23" rx="2.5" fill="#FFFBEB" stroke="#D97706" strokeWidth="2" />
-            <line x1="9" y1="14" x2="19" y2="14" stroke="#D97706" strokeWidth="1.5" />
+            <rect x="8" y="2.5" width="12" height="23" rx="3" fill="var(--kq-surface)" stroke="#D97706" strokeWidth="2" />
+            <line x1="9.5" y1="14" x2="18.5" y2="14" stroke="#D97706" strokeWidth="1.6" strokeLinecap="round" opacity="0.6" />
             <circle cx="14" cy="8.2" r="2" fill="#D97706" />
             <circle cx="11.5" cy="18.5" r="1.6" fill="#D97706" />
             <circle cx="16.5" cy="21" r="1.6" fill="#D97706" />
@@ -160,27 +160,29 @@ function getCueMeta(type: QuestionType): CueMeta {
       return {
         label: 'Unfold holes',
         accent: '#B45309',
-        bg: 'rgba(180, 83, 9, 0.12)',
+        bg: 'rgba(180, 83, 9, 0.11)',
         icon: (
           <svg viewBox="0 0 28 28" className="w-5 h-5" fill="none">
-            <rect x="4" y="4" width="20" height="20" rx="3" fill="#FFFDF7" stroke="#B45309" strokeWidth="2" />
-            <line x1="14" y1="4" x2="14" y2="24" stroke="#B45309" strokeWidth="1.4" strokeDasharray="2 2" />
-            <circle cx="9" cy="10" r="2.2" fill="#B45309" />
-            <circle cx="19" cy="10" r="2.2" fill="#B45309" opacity="0.45" />
+            <rect x="4" y="4" width="20" height="20" rx="3.5" fill="var(--kq-surface)" stroke="#D97706" strokeWidth="2" />
+            <line x1="14" y1="4.5" x2="14" y2="23.5" stroke="#D97706" strokeWidth="1.4" strokeDasharray="2 2" opacity="0.7" />
+            <circle cx="9" cy="10.5" r="2.2" fill="#D97706" />
+            <circle cx="19" cy="10.5" r="2.2" fill="#D97706" opacity="0.4" />
           </svg>
         ),
       };
     case 'GEAR_TRAIN':
       return {
         label: 'Gear spin',
-        accent: '#A16207',
-        bg: 'rgba(161, 98, 7, 0.14)',
+        accent: '#D97706',
+        bg: 'rgba(217, 119, 6, 0.11)',
         icon: (
           <svg viewBox="0 0 28 28" className="w-5 h-5" fill="none">
-            <circle cx="10.5" cy="14" r="5.5" stroke="#B45309" strokeWidth="2.4" strokeDasharray="3 1.5" />
-            <circle cx="10.5" cy="14" r="2" fill="#B45309" />
-            <circle cx="20" cy="14" r="4" stroke="#0F766E" strokeWidth="2.2" strokeDasharray="2.5 1.5" />
-            <circle cx="20" cy="14" r="1.4" fill="#0F766E" />
+            <path d="M10.5 6.5v2M10.5 19.5v2M3 14h2M16 14h2M5.2 8.7l1.4 1.4M14.4 17.9l1.4 1.4M15.8 8.7l-1.4 1.4M6.6 17.9l-1.4 1.4" stroke="#D97706" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="10.5" cy="14" r="4.8" fill="var(--kq-surface)" stroke="#D97706" strokeWidth="2" />
+            <circle cx="10.5" cy="14" r="1.8" fill="#D97706" />
+            <path d="M20.5 8.8v1.6M20.5 17.6v1.6M16.5 14h1.6M24.5 14h1.6" stroke="#0D9488" strokeWidth="1.8" strokeLinecap="round" />
+            <circle cx="20.5" cy="14" r="3.4" fill="var(--kq-surface)" stroke="#0D9488" strokeWidth="1.9" />
+            <circle cx="20.5" cy="14" r="1.2" fill="#0D9488" />
           </svg>
         ),
       };
@@ -321,7 +323,7 @@ function getCueMeta(type: QuestionType): CueMeta {
 }
 
 /**
- * 1-second animated icon cue so every puzzle type communicates instantly with almost no text.
+ * Calm, compositor-only icon cue that settles gently so every puzzle type communicates instantly with zero visual bounce.
  */
 export const QuestionMotionCue: React.FC<{
   questionId: string;
@@ -337,29 +339,37 @@ export const QuestionMotionCue: React.FC<{
       return;
     }
     setAnimating(true);
-    const t = window.setTimeout(() => setAnimating(false), 1000);
+    const t = window.setTimeout(() => setAnimating(false), 620);
     return () => window.clearTimeout(t);
   }, [questionId, reducedMotion]);
 
   return (
     <div
       aria-hidden="true"
-      className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-xl border transition-all duration-300 select-none ${
-        animating ? 'scale-105 shadow-sm' : 'scale-100'
-      }`}
+      className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl border transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] select-none"
       style={{
         background: meta.bg,
-        borderColor: animating ? meta.accent : 'transparent',
+        borderColor: animating ? `${meta.accent}55` : `${meta.accent}22`,
         color: meta.accent,
+        transform: animating ? 'scale(1.02)' : 'scale(1)',
       }}
     >
-      <span className={animating ? 'animate-bounce' : ''}>{meta.icon}</span>
+      <span
+        className="transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] inline-flex"
+        style={{ transform: animating ? 'translateY(-1px) scale(1.06)' : 'translateY(0) scale(1)' }}
+      >
+        {meta.icon}
+      </span>
       <span className="text-[11px] font-bold tracking-tight whitespace-nowrap">{meta.label}</span>
     </div>
   );
 };
 
-export function getSoftTimerTargetMs(type: QuestionType, difficultyLevel: number): number {
+export function getSoftTimerTargetMs(
+  type: QuestionType,
+  difficultyLevel: number,
+  ageMode?: string
+): number {
   const base =
     type === 'CHIMP_TEST' ||
     type === 'DIGIT_SPAN' ||
@@ -381,12 +391,18 @@ export function getSoftTimerTargetMs(type: QuestionType, difficultyLevel: number
             type === 'TRAIL_MAKING'
           ? 18000
           : 22000;
-  return base + Math.max(0, difficultyLevel - 2) * 3500;
+  const ageMultiplier =
+    ageMode === 'explorer' || ageMode === 'tiny' || ageMode === 'little'
+      ? 1.8
+      : ageMode === 'comfort'
+        ? 1.6
+        : 1.0;
+  return Math.round((base + Math.max(0, difficultyLevel - 2) * 3500) * ageMultiplier);
 }
 
 /**
- * Calm, non-punishing soft timer bar inspired by modern IQ assessments.
- * Answering before the bar empties earns a subtle +Focus XP bonus; hitting 0 never locks the user.
+ * Calm, non-punishing optional bonus pace ribbon (Teal -> Violet -> Soft Slate, never red).
+ * Animated exclusively on the GPU via transform: scaleX() to avoid layout jitter and panic cues.
  */
 export const SoftFocusTimerBar: React.FC<{
   questionId: string;
@@ -408,31 +424,45 @@ export const SoftFocusTimerBar: React.FC<{
       const next = Math.min(targetMs, Date.now() - start);
       setElapsedMs(next);
       onTickFocus?.(next < targetMs);
-    }, 200);
+    }, 160);
     return () => window.clearInterval(id);
   }, [paused, targetMs, questionId]);
 
-  const pctLeft = Math.max(0, Math.min(100, ((targetMs - elapsedMs) / targetMs) * 100));
-  const barColor =
-    pctLeft > 50
-      ? 'linear-gradient(90deg, #0D9488 0%, #6D3DF5 100%)'
-      : pctLeft > 20
-        ? 'linear-gradient(90deg, #6D3DF5 0%, #D97706 100%)'
-        : 'linear-gradient(90deg, #D97706 0%, #E11D48 100%)';
+  const fracLeft = Math.max(0, Math.min(1, (targetMs - elapsedMs) / Math.max(1, targetMs)));
+  const inBonusWindow = fracLeft > 0;
+  const barBackground =
+    fracLeft > 0.35
+      ? 'linear-gradient(90deg, #0D9488 0%, #5B3CF5 100%)'
+      : 'linear-gradient(90deg, #7F63FF 0%, #94A3B8 100%)';
 
   return (
-    <div
-      className="h-1.5 w-full rounded-full bg-[var(--kq-surface-tint)] overflow-hidden"
-      role="progressbar"
-      aria-label="Focus bonus timer"
-      aria-valuenow={Math.round(pctLeft)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-    >
+    <div className="flex items-center gap-2.5">
       <div
-        className="h-full rounded-full transition-[width] duration-200 ease-linear"
-        style={{ width: `${pctLeft}%`, background: barColor }}
-      />
+        className="h-1.5 flex-1 rounded-full bg-[var(--kq-bg)] border border-[var(--kq-border)]/65 shadow-[inset_0_1px_2px_rgba(20,21,26,0.05)] overflow-hidden"
+        role="progressbar"
+        aria-label="Optional focus bonus pace"
+        aria-valuenow={Math.round(fracLeft * 100)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className="h-full w-full rounded-full origin-left transition-transform duration-150 ease-linear"
+          style={{
+            transform: `scaleX(${fracLeft})`,
+            background: barBackground,
+            opacity: inBonusWindow ? 1 : 0.25,
+          }}
+        />
+      </div>
+      <span
+        className="text-[10px] font-bold tracking-tight tabular-nums whitespace-nowrap transition-opacity duration-300"
+        style={{
+          color: inBonusWindow ? 'var(--kq-teal-ink)' : 'var(--kq-muted)',
+          opacity: inBonusWindow ? 0.92 : 0.45,
+        }}
+      >
+        {inBonusWindow ? '+Bonus' : 'Calm'}
+      </span>
     </div>
   );
 };

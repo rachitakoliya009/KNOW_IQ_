@@ -1504,28 +1504,7 @@ export const SessionScreen: React.FC<{
             })}
           </div>
 
-          {question && !summary && (
-            <button
-              type="button"
-              onClick={handleToggleListenQuestion}
-              aria-pressed={isSpeakingQuestion}
-              aria-label={isSpeakingQuestion ? 'Stop reading question' : 'Read question aloud'}
-              title={isSpeakingQuestion ? 'Stop' : 'Read question'}
-              className={`min-h-[38px] min-w-[38px] rounded-full border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
-                isSpeakingQuestion
-                  ? 'bg-[var(--kq-accent)] border-[var(--kq-accent)] text-white shadow-[0_4px_12px_-2px_rgba(91,60,245,0.4)]'
-                  : 'border-transparent hover:border-[var(--kq-border)]/80 text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]/80 hover:text-[var(--kq-text)]'
-              }`}
-            >
-              {isSpeakingQuestion ? (
-                <Square className="w-3.5 h-3.5 fill-current shrink-0" aria-hidden="true" />
-              ) : (
-                <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              )}
-            </button>
-          )}
-
-          {((!isAssessmentMode && !feedback) || onToggleSound) && (
+          {((question && !summary) || (!isAssessmentMode && !feedback) || onToggleSound) && (
             <div className="relative shrink-0">
               <button
                 type="button"
@@ -1534,7 +1513,7 @@ export const SessionScreen: React.FC<{
                 aria-label="Session controls"
                 title="Controls"
                 className={`min-h-[38px] min-w-[38px] rounded-full border flex items-center justify-center transition-all cursor-pointer ${
-                  showHeaderControls
+                  showHeaderControls || isSpeakingQuestion
                     ? 'bg-[var(--kq-accent-soft)] border-[var(--kq-accent)]/30 text-[var(--kq-accent-ink)]'
                     : 'border-transparent hover:border-[var(--kq-border)]/80 text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]/80 hover:text-[var(--kq-text)]'
                 }`}
@@ -1542,7 +1521,31 @@ export const SessionScreen: React.FC<{
                 <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
               </button>
               {showHeaderControls && (
-                <div className="kq-panel-fade absolute right-0 top-11 z-40 w-44 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] shadow-[0_12px_32px_-8px_rgba(20,21,26,0.18)] p-2 space-y-1">
+                <div className="kq-panel-fade absolute right-0 top-11 z-40 w-48 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] shadow-[0_12px_32px_-8px_rgba(20,21,26,0.18)] p-2 space-y-1">
+                  {question && !summary && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleToggleListenQuestion();
+                        setShowHeaderControls(false);
+                      }}
+                      aria-pressed={isSpeakingQuestion}
+                      aria-label={isSpeakingQuestion ? 'Stop reading question' : 'Read question aloud'}
+                      className="w-full min-h-[40px] px-3 rounded-xl hover:bg-[var(--kq-surface-tint)] flex items-center justify-between text-xs font-semibold text-[var(--kq-text)] cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        {isSpeakingQuestion ? (
+                          <Square className="w-3.5 h-3.5 fill-current text-[var(--kq-accent)] shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Volume2 className="w-4 h-4 text-[var(--kq-muted)] shrink-0" aria-hidden="true" />
+                        )}
+                        <span>{isSpeakingQuestion ? 'Stop' : 'Read aloud'}</span>
+                      </span>
+                      <span className="text-[var(--kq-accent-ink)]">
+                        {isSpeakingQuestion ? 'On' : 'Play'}
+                      </span>
+                    </button>
+                  )}
                   {!isAssessmentMode && !feedback && (
                     <button
                       type="button"
@@ -1766,7 +1769,11 @@ export const SessionScreen: React.FC<{
             {isTimerEnabled && !isAssessmentMode && (
               <SoftFocusTimerBar
                 questionId={question.id}
-                targetMs={getSoftTimerTargetMs(question.type, question.difficultyLevel)}
+                targetMs={getSoftTimerTargetMs(
+                  question.type,
+                  question.difficultyLevel,
+                  isChildSafe ? 'explorer' : ageMode
+                )}
                 paused={Boolean(feedback) || showExitConfirm}
                 onTickFocus={(inWin) => {
                   inFocusWindowRef.current = inWin;

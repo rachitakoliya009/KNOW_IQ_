@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Check, Lightbulb, Sparkles, Star } from 'lucide-react';
 import { KNOWIQ_LOGO_SRC } from './KnowIQBrandMark';
 
@@ -90,6 +90,9 @@ export const QuoMascot: React.FC<{
   accessoryId?: string;
   className?: string;
 }> = ({ expression = 'WELCOME', size = 80, animate = true, accessoryId, className = '' }) => {
+  const uid = useId().replace(/:/g, '');
+  const crownGradId = `quo_crown_${uid}`;
+  const capGradId = `quo_cap_${uid}`;
   const [imgFailed, setImgFailed] = useState(false);
 
   const effectiveAccId = (accessoryId || globalEquippedQuoAccessory) as QuoAccessoryId;
@@ -113,47 +116,71 @@ export const QuoMascot: React.FC<{
       style={{ width: size, height: size }}
       aria-label={`Quo ${expression.toLowerCase()}`}
     >
-      {/* Equipped Top Accessory Overlay */}
+      {/* Equipped Top Accessory Overlay — sculpted crest accents without harsh comic outlines */}
       {effectiveAccId === 'royal_crown' && size >= 44 && (
         <svg
           viewBox="0 0 40 20"
-          className="absolute left-1/2 -translate-x-1/2 z-10 pointer-events-none drop-shadow-sm"
-          style={{ top: -Math.round(size * 0.22), width: Math.round(size * 0.56), height: Math.round(size * 0.28) }}
+          className="absolute left-1/2 -translate-x-1/2 z-10 pointer-events-none drop-shadow-[0_4px_8px_rgba(217,119,6,0.38)]"
+          style={{ top: -Math.round(size * 0.2), width: Math.round(size * 0.52), height: Math.round(size * 0.26) }}
           aria-hidden="true"
         >
+          <defs>
+            <linearGradient id={crownGradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FDE68A" />
+              <stop offset="48%" stopColor="#F59E0B" />
+              <stop offset="100%" stopColor="#B45309" />
+            </linearGradient>
+          </defs>
           <path
-            d="M4 17 L7 5 L15 11 L20 2 L25 11 L33 5 L36 17 Z"
-            fill="#F59E0B"
-            stroke="#111315"
-            strokeWidth="2"
+            d="M5 17 L8 6 L15 11.5 L20 2.5 L25 11.5 L32 6 L35 17 Q20 19 5 17 Z"
+            fill={`url(#${crownGradId})`}
+            stroke="rgba(255,255,255,0.65)"
+            strokeWidth="0.9"
             strokeLinejoin="round"
           />
-          <circle cx="20" cy="11" r="2.2" fill="#FFFFFF" />
+          <circle cx="20" cy="11.5" r="2" fill="#FFFFFF" opacity="0.92" />
         </svg>
       )}
       {effectiveAccId === 'explorer_hat' && size >= 44 && (
         <svg
           viewBox="0 0 48 20"
-          className="absolute left-1/2 -translate-x-1/2 z-10 pointer-events-none drop-shadow-sm"
-          style={{ top: -Math.round(size * 0.18), width: Math.round(size * 0.68), height: Math.round(size * 0.26) }}
+          className="absolute left-1/2 -translate-x-1/2 z-10 pointer-events-none drop-shadow-[0_4px_8px_rgba(91,60,245,0.32)]"
+          style={{ top: -Math.round(size * 0.16), width: Math.round(size * 0.64), height: Math.round(size * 0.25) }}
           aria-hidden="true"
         >
-          <ellipse cx="24" cy="15" rx="22" ry="4" fill="#5223C9" stroke="#111318" strokeWidth="1.8" />
-          <path d="M12 14 C13 4, 35 4, 36 14 Z" fill="#6D3DF5" stroke="#111318" strokeWidth="1.8" />
-          <rect x="13" y="11" width="22" height="3" rx="1.5" fill="#FFFFFF" />
+          <defs>
+            <linearGradient id={capGradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#8B72FF" />
+              <stop offset="55%" stopColor="#5B3CF5" />
+              <stop offset="100%" stopColor="#3F21BA" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="24" cy="15" rx="21" ry="3.8" fill="#3F21BA" stroke="rgba(255,255,255,0.4)" strokeWidth="0.8" />
+          <path d="M12.5 14 C13.5 4.5, 34.5 4.5, 35.5 14 Z" fill={`url(#${capGradId})`} stroke="rgba(255,255,255,0.45)" strokeWidth="0.8" />
+          <rect x="13.5" y="11.2" width="21" height="2.4" rx="1.2" fill="rgba(255,255,255,0.88)" />
         </svg>
       )}
       {effectiveAccId === 'aurora_aura' && size >= 44 && (
         <div
-          className="absolute -inset-1.5 rounded-full border-2 border-dashed border-[#6D3DF5]/55 pointer-events-none"
+          className="absolute -inset-1.5 rounded-full border border-[#7F63FF]/55 shadow-[0_0_16px_rgba(91,60,245,0.35)] pointer-events-none"
           style={{ borderRadius: radius + 6 }}
           aria-hidden="true"
         />
       )}
 
       <div
-        className={`relative w-full h-full overflow-hidden bg-[#6D3DF5] border-2 ${accSpec.ringClass}`}
-        style={{ borderRadius: radius }}
+        className={`relative w-full h-full overflow-hidden bg-[#5B3CF5] border-2 ${accSpec.ringClass}`}
+        style={{
+          borderRadius: radius,
+          boxShadow:
+            expression === 'CORRECT'
+              ? 'inset 0 1px 0 rgba(255,255,255,0.45), 0 8px 20px -8px rgba(13,148,136,0.45)'
+              : expression === 'CELEBRATE' || expression === 'PROUD'
+                ? 'inset 0 1px 0 rgba(255,255,255,0.45), 0 8px 20px -8px rgba(217,119,6,0.42)'
+                : expression === 'HINT' || expression === 'ENCOURAGE'
+                  ? 'inset 0 1px 0 rgba(255,255,255,0.4), 0 8px 18px -8px rgba(91,60,245,0.38)'
+                  : 'inset 0 1px 0 rgba(255,255,255,0.38), 0 6px 16px -8px rgba(20,21,26,0.28)',
+        }}
       >
         {!imgFailed ? (
           <img
@@ -166,7 +193,7 @@ export const QuoMascot: React.FC<{
             }`}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-[#6D3DF5] text-2xl font-display font-bold text-white">
+          <div className="w-full h-full flex items-center justify-center bg-[#5B3CF5] text-2xl font-display font-bold text-white">
             Q
           </div>
         )}
@@ -174,7 +201,7 @@ export const QuoMascot: React.FC<{
         {/* Cyber Visor band across upper portrait */}
         {effectiveAccId === 'cyber_visor' && (
           <div
-            className="absolute inset-x-1 top-[28%] h-[18%] rounded-full bg-gradient-to-r from-sky-400/80 via-violet-400/75 to-indigo-500/80 border border-white/60 pointer-events-none"
+            className="absolute inset-x-1 top-[28%] h-[18%] rounded-full bg-gradient-to-r from-sky-400/75 via-violet-400/70 to-indigo-500/75 border border-white/55 backdrop-blur-[1px] pointer-events-none"
             aria-hidden="true"
           />
         )}

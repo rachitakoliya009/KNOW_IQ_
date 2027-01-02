@@ -113,10 +113,10 @@ export const TrophyVaultSection: React.FC<{
                         }
                       : undefined
                   }
-                  className={`group p-3.5 rounded-2xl text-left space-y-2.5 transition-all ${
+                  className={`group p-3 rounded-2xl text-left space-y-2 transition-all ${
                     unlocked
-                      ? 'bg-[var(--kq-surface-tint)]/50 hover:bg-[var(--kq-surface-tint)]/80 active:scale-[0.98] cursor-pointer'
-                      : 'bg-[var(--kq-surface-tint)]/25 opacity-50 cursor-not-allowed'
+                      ? 'hover:bg-[var(--kq-surface-tint)]/45 active:scale-[0.98] cursor-pointer'
+                      : 'opacity-45 cursor-not-allowed'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -186,34 +186,33 @@ export const TrophyVaultSection: React.FC<{
                 return (
                   <div
                     key={t.id}
-                    className={`p-3.5 rounded-2xl space-y-2.5 transition-colors ${
-                      t.unlocked
-                        ? 'bg-[var(--kq-surface-tint)]/55'
-                        : 'bg-[var(--kq-surface-tint)]/30 opacity-85'
+                    className={`py-2.5 space-y-2 transition-opacity ${
+                      t.unlocked ? '' : 'opacity-80'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                          t.unlocked
-                            ? t.tier === 'mythic'
-                              ? 'bg-[#6D3DF5] text-white'
+                      <span
+                        className={`shrink-0 ${
+                          !t.unlocked
+                            ? 'text-[var(--kq-muted)]'
+                            : t.tier === 'mythic'
+                              ? 'text-[#5B3CF5] dark:text-violet-300'
                               : t.tier === 'gold'
-                                ? 'bg-amber-500/20 text-[#D97706] dark:text-[#FFB020]'
-                                : 'bg-teal-500/15 text-teal-600 dark:text-teal-400'
-                            : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)]'
+                                ? 'text-[#D97706] dark:text-[#FFB020]'
+                                : 'text-teal-600 dark:text-teal-400'
                         }`}
+                        aria-hidden="true"
                       >
                         {!t.unlocked ? (
-                          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                          <Lock className="w-4 h-4" />
                         ) : t.tier === 'mythic' ? (
-                          <Crown className="w-4 h-4" aria-hidden="true" />
+                          <Crown className="w-4 h-4" />
                         ) : t.tier === 'gold' ? (
-                          <Trophy className="w-4 h-4" aria-hidden="true" />
+                          <Trophy className="w-4 h-4" />
                         ) : (
-                          <Award className="w-4 h-4" aria-hidden="true" />
+                          <Award className="w-4 h-4" />
                         )}
-                      </div>
+                      </span>
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
@@ -236,7 +235,7 @@ export const TrophyVaultSection: React.FC<{
                     {!t.unlocked && (
                       <div className="h-1.5 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[#7C4DFF] to-[#14B8A6] transition-all duration-300"
+                          className="h-full rounded-full bg-gradient-to-r from-[#5B3CF5] to-[#0D9488] transition-all duration-300"
                           style={{ width: `${pct}%` }}
                         />
                       </div>

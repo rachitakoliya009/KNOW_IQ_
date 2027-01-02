@@ -5,9 +5,11 @@ import {
   Brain,
   Calculator,
   CalendarCheck2,
+  Flame,
   Layers,
   MessageSquare,
   Play,
+  Puzzle,
   Share2,
   Sparkles,
   Target,
@@ -166,6 +168,10 @@ export const GrowthScreen: React.FC<{
         areaProgress
       ),
     [streak, gameProgress, areaProgress]
+  );
+  const unlockedTrophiesCount = useMemo(
+    () => trophies.filter((t) => t.unlocked).length,
+    [trophies]
   );
 
   // Build 28-day (4x7) consistency heatmap
@@ -373,8 +379,8 @@ export const GrowthScreen: React.FC<{
                 <defs>
                   <linearGradient id="growth-ring" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stopColor="#8B5CF6" />
-                    <stop offset="55%" stopColor="#6D3DF5" />
-                    <stop offset="100%" stopColor="#14B8A6" />
+                    <stop offset="55%" stopColor="#5B3CF5" />
+                    <stop offset="100%" stopColor="#0D9488" />
                   </linearGradient>
                 </defs>
                 {Array.from({ length: 7 }, (_, i) => {
@@ -419,7 +425,7 @@ export const GrowthScreen: React.FC<{
                 className={`absolute -bottom-0.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums leading-none shadow-sm ${
                   iqTelemetry.isCalibrated
                     ? 'bg-teal-500 text-white'
-                    : 'bg-[var(--kq-surface)] text-[#6D3DF5] dark:text-violet-300'
+                    : 'bg-[var(--kq-surface)] text-[#5B3CF5] dark:text-violet-300'
                 }`}
               >
                 {iqTelemetry.isCalibrated ? '✓' : `${Math.min(7, iqTelemetry.calibrationDay)}/7`}
@@ -435,11 +441,11 @@ export const GrowthScreen: React.FC<{
                 <span aria-hidden="true" className="text-[var(--kq-muted)]/40 text-xs">
                   ·
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#6D3DF5] dark:text-violet-300">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-[#5B3CF5] dark:text-violet-300">
                   <span
                     aria-hidden="true"
                     className={`w-1.5 h-1.5 rounded-full ${
-                      iqTelemetry.isCalibrated ? 'bg-teal-500' : 'bg-[#6D3DF5] animate-pulse'
+                      iqTelemetry.isCalibrated ? 'bg-teal-500' : 'bg-[#5B3CF5]'
                     }`}
                   />
                   {iqTelemetry.isCalibrated ? 'Calibrated' : 'Calibrating'}
@@ -447,21 +453,30 @@ export const GrowthScreen: React.FC<{
               </div>
 
               <div className="flex items-baseline gap-2.5">
-                <h1 className="text-[46px] sm:text-[54px] font-display font-bold tabular-nums leading-[0.95] tracking-[-0.04em] bg-gradient-to-br from-[var(--kq-text)] via-[var(--kq-text)] to-[#6D3DF5] dark:from-white dark:via-violet-100 dark:to-teal-300 bg-clip-text text-transparent">
+                <h1 className="text-[46px] sm:text-[54px] font-display font-bold tabular-nums leading-[0.95] tracking-[-0.04em] bg-gradient-to-br from-[var(--kq-text)] via-[var(--kq-text)] to-[#5B3CF5] dark:from-white dark:via-violet-100 dark:to-teal-300 bg-clip-text text-transparent">
                   {practiceIndex}
                 </h1>
                 <span className="text-xs sm:text-[13px] font-semibold text-[var(--kq-muted)] truncate">
                   {iqTelemetry.masteryBand}
                 </span>
               </div>
+
+              {isChildSafe && (
+                <p className="text-[11.5px] font-semibold text-teal-600 dark:text-teal-400 inline-flex items-center gap-1.5">
+                  <Trophy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {unlockedTrophiesCount}/{trophies.length} relics · {iqTelemetry.calibrationSummary}
+                  </span>
+                </p>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={onOpenMonthlyCheck}
-              className="flex-1 sm:flex-none min-h-[46px] px-5 rounded-2xl bg-gradient-to-r from-[#6D3DF5] via-[#7C4DFF] to-[#14B8A6] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shadow-[0_10px_24px_-10px_rgba(109,61,245,0.72)] hover:brightness-105 active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+              className="kq-btn-primary flex-1 sm:flex-none min-h-[46px] px-5 rounded-2xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
             >
               <CalendarCheck2 className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{copy.monthlyCheck}</span>
@@ -469,7 +484,7 @@ export const GrowthScreen: React.FC<{
             <button
               type="button"
               onClick={() => setShowShareModal(true)}
-              className="w-[46px] h-[46px] rounded-2xl bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-[var(--kq-text)] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              className="kq-btn-secondary w-[46px] h-[46px] rounded-2xl text-[var(--kq-text)] flex items-center justify-center shrink-0 cursor-pointer"
               aria-label={copy.shareBtn}
             >
               <Share2 className="w-4 h-4" />
@@ -490,7 +505,7 @@ export const GrowthScreen: React.FC<{
             }`}
           >
             <p className="text-[22px] sm:text-2xl font-display font-bold text-amber-600 dark:text-amber-400 tabular-nums leading-none flex items-center justify-center gap-1.5">
-              <span aria-hidden="true" className="text-[17px]">🔥</span>
+              <Flame className="w-[18px] h-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>{streak.currentStreak}d</span>
             </p>
             <p className="text-[11px] font-semibold tracking-wide text-[var(--kq-muted)] mt-1.5">Streak</p>
@@ -502,12 +517,12 @@ export const GrowthScreen: React.FC<{
             aria-pressed={heroFocus === 'played'}
             className={`px-2 py-2.5 rounded-2xl transition-all active:scale-[0.97] cursor-pointer ${
               heroFocus === 'played'
-                ? 'bg-[#6D3DF5]/12'
-                : 'hover:bg-[#6D3DF5]/7'
+                ? 'bg-[#5B3CF5]/12'
+                : 'hover:bg-[#5B3CF5]/7'
             }`}
           >
-            <p className="text-[22px] sm:text-2xl font-display font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums leading-none flex items-center justify-center gap-1.5">
-              <span aria-hidden="true" className="text-[17px]">🎯</span>
+            <p className="text-[22px] sm:text-2xl font-display font-bold text-[#5B3CF5] dark:text-violet-300 tabular-nums leading-none flex items-center justify-center gap-1.5">
+              <Target className="w-[18px] h-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>{streak.gamesPlayed.toLocaleString()}</span>
             </p>
             <p className="text-[11px] font-semibold tracking-wide text-[var(--kq-muted)] mt-1.5">Rounds</p>
@@ -524,7 +539,7 @@ export const GrowthScreen: React.FC<{
             }`}
           >
             <p className="text-[22px] sm:text-2xl font-display font-bold text-teal-600 dark:text-teal-400 tabular-nums leading-none flex items-center justify-center gap-1.5">
-              <span aria-hidden="true" className="text-[17px]">🧠</span>
+              <Brain className="w-[18px] h-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>{fieldsTried}/{COGNITIVE_AREAS.length}</span>
             </p>
             <p className="text-[11px] font-semibold tracking-wide text-[var(--kq-muted)] mt-1.5">Skills tried</p>
@@ -536,19 +551,45 @@ export const GrowthScreen: React.FC<{
           <div
             role="status"
             aria-live="polite"
-            className="kq-panel-fade px-3.5 py-2.5 rounded-2xl bg-[var(--kq-surface-tint)]/60 flex items-center justify-between gap-2 text-xs text-[var(--kq-text)]"
+            className="kq-panel-fade pt-3 border-t border-[var(--kq-border)]/35 flex items-center justify-between gap-2 text-xs text-[var(--kq-text)]"
           >
-            <span className="leading-snug font-medium">
+            <span className="leading-snug font-medium inline-flex items-center gap-1.5">
               {heroFocus === 'index' &&
-                (iqTelemetry.isCalibrated
-                  ? '🏆 Calibrated'
-                  : `🧠 ${Math.max(1, 7 - iqTelemetry.calibrationDay)}d left`)}
-              {heroFocus === 'streak' &&
-                `🔥 Best: ${Math.max(streak.longestStreak, streak.currentStreak)}d`}
-              {heroFocus === 'played' && `🎯 ${streak.gamesPlayed}`}
-              {heroFocus === 'skills' && `🧩 ${fieldsTried}/${COGNITIVE_AREAS.length}`}
-              {heroFocus === 'rank' &&
-                `✨ Lv.${mindRank.tier} · ${streak.xp.toLocaleString()} XP`}
+                (iqTelemetry.isCalibrated ? (
+                  <>
+                    <Trophy className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                    <span>Calibrated</span>
+                  </>
+                ) : (
+                  <>
+                    <Brain className="w-3.5 h-3.5 text-[#5B3CF5] dark:text-violet-300 shrink-0" />
+                    <span>{Math.max(1, 7 - iqTelemetry.calibrationDay)}d left</span>
+                  </>
+                ))}
+              {heroFocus === 'streak' && (
+                <>
+                  <Flame className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span>Best: {Math.max(streak.longestStreak, streak.currentStreak)}d</span>
+                </>
+              )}
+              {heroFocus === 'played' && (
+                <>
+                  <Target className="w-3.5 h-3.5 text-[#5B3CF5] dark:text-violet-300 shrink-0" />
+                  <span>{streak.gamesPlayed}</span>
+                </>
+              )}
+              {heroFocus === 'skills' && (
+                <>
+                  <Puzzle className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                  <span>{fieldsTried}/{COGNITIVE_AREAS.length}</span>
+                </>
+              )}
+              {heroFocus === 'rank' && (
+                <>
+                  <Sparkles className="w-3.5 h-3.5 text-[#5B3CF5] dark:text-violet-300 shrink-0" />
+                  <span>Lv.{mindRank.tier} · {streak.xp.toLocaleString()} XP</span>
+                </>
+              )}
             </span>
             {heroFocus === 'skills' && onDrillArea && readyForPractice[0] && (
               <button
@@ -607,9 +648,7 @@ export const GrowthScreen: React.FC<{
         }}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <span className="w-8 h-8 rounded-full bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300 flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
-          </span>
+          <Sparkles className="w-4 h-4 text-[#5B3CF5] dark:text-violet-300 shrink-0" aria-hidden="true" />
           <p className="text-sm sm:text-[15px] font-bold text-[var(--kq-text)] leading-tight truncate">
             {coachInsight.headline}
           </p>
@@ -623,7 +662,7 @@ export const GrowthScreen: React.FC<{
               onDrillArea?.(coachInsight.targetArea, coachInsight.targetAreaTitle);
             }
           }}
-          className="min-h-[40px] px-4 sm:px-5 rounded-full bg-gradient-to-r from-[#6D3DF5] to-[#7C4DFF] hover:brightness-105 text-white text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap shadow-[0_8px_18px_-8px_rgba(109,61,245,0.65)] active:scale-[0.97] transition-all cursor-pointer"
+          className="kq-btn-primary min-h-[40px] px-4 sm:px-5 rounded-full text-xs sm:text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer"
         >
           <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
           <span>{coachInsight.ctaLabel}</span>
@@ -678,12 +717,13 @@ export const GrowthScreen: React.FC<{
                   }
                   className="w-full py-3 first:pt-1 last:pb-1 flex items-center gap-3 text-left hover:opacity-85 transition-opacity cursor-pointer"
                 >
-                  <div
-                    className="w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0"
-                    style={{ backgroundColor: pillar.accentHex }}
+                  <span
+                    className="flex items-center justify-center shrink-0"
+                    style={{ color: pillar.accentHex }}
+                    aria-hidden="true"
                   >
                     {pillar.icon}
-                  </div>
+                  </span>
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-[var(--kq-text)] truncate">
@@ -761,13 +801,13 @@ export const GrowthScreen: React.FC<{
         </div>
       </section>
 
-      {/* Clean Strengths vs Focus Split */}
+      {/* Clean Strengths vs Focus Split — open hairline lists, zero nested boxes */}
       <section className="kq-card p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <h3 className="text-[11px] font-bold tracking-wide text-[var(--kq-muted)] flex items-center gap-1.5">
             <Trophy className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" /> Strongest
           </h3>
-          <div className="space-y-1.5">
+          <div className="divide-y divide-[var(--kq-border)]/35">
             {topThree.map((area, idx) => {
               const score = ratingToSkillScore(areaProgress[area.id]?.rating ?? 840);
               return (
@@ -775,10 +815,10 @@ export const GrowthScreen: React.FC<{
                   key={area.id}
                   type="button"
                   onClick={() => onDrillArea?.(area.id, area.title)}
-                  className="w-full px-3 py-2.5 rounded-2xl bg-amber-500/[0.06] hover:bg-amber-500/[0.12] flex items-center justify-between gap-2 text-left active:scale-[0.98] transition-all cursor-pointer"
+                  className="w-full py-2.5 flex items-center justify-between gap-2 text-left hover:opacity-80 active:scale-[0.99] transition-all cursor-pointer"
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-5 h-5 rounded-full bg-amber-500/18 text-amber-700 dark:text-amber-300 text-[11px] font-bold tabular-nums flex items-center justify-center shrink-0">
+                    <span className="w-4 text-center text-xs font-bold text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
                       {idx + 1}
                     </span>
                     <span className="text-[13px] font-semibold text-[var(--kq-text)] truncate">
@@ -794,24 +834,24 @@ export const GrowthScreen: React.FC<{
           </div>
         </div>
 
-        <div className="space-y-2.5 sm:border-l sm:border-[var(--kq-border)]/35 sm:pl-6">
+        <div className="space-y-2 sm:border-l sm:border-[var(--kq-border)]/35 sm:pl-6">
           <h3 className="text-[11px] font-bold tracking-wide text-[var(--kq-muted)] flex items-center gap-1.5">
-            <Target className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" aria-hidden="true" /> Focus Next
+            <Target className="w-3.5 h-3.5 text-[#5B3CF5] dark:text-violet-300" aria-hidden="true" /> Focus Next
           </h3>
-          <div className="space-y-1.5">
+          <div className="divide-y divide-[var(--kq-border)]/35">
             {readyForPractice.map((area) => {
               return (
                 <button
                   key={area.id}
                   type="button"
                   onClick={() => onDrillArea?.(area.id, area.title)}
-                  className="w-full px-3 py-2.5 rounded-2xl bg-[#6D3DF5]/[0.06] hover:bg-[#6D3DF5]/[0.12] flex items-center justify-between gap-2 text-left active:scale-[0.98] transition-all cursor-pointer"
+                  className="w-full py-2.5 flex items-center justify-between gap-2 text-left hover:opacity-80 active:scale-[0.99] transition-all cursor-pointer"
                 >
                   <span className="text-[13px] font-semibold text-[var(--kq-text)] truncate">
                     {area.shortTitle}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#6D3DF5]/14 text-[#6D3DF5] dark:text-violet-300 text-[11px] font-bold shrink-0">
-                    Drill
+                  <span className="text-xs font-bold text-[#5B3CF5] dark:text-violet-300 shrink-0">
+                    Drill →
                   </span>
                 </button>
               );
@@ -846,7 +886,7 @@ export const GrowthScreen: React.FC<{
 
         <div
           key={windowTab}
-          className="kq-panel-fade grid grid-cols-3 gap-2 text-center py-3 px-2 rounded-2xl bg-[var(--kq-surface-tint)]/42"
+          className="kq-panel-fade grid grid-cols-3 gap-2 text-center py-1"
         >
           <div>
             <p className="text-lg font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight">

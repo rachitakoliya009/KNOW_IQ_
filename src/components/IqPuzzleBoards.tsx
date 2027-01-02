@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Delete, Eye, RotateCcw, X } from 'lucide-react';
 import { QuestionItem } from '../types/knowiq';
 
@@ -89,31 +89,31 @@ export const DominoTileSvg: React.FC<{
   size?: 'sm' | 'md' | 'lg';
   mystery?: boolean;
 }> = ({ top, bottom, size = 'md', mystery = false }) => {
+  const uid = useId().replace(/:/g, '');
   const w = size === 'sm' ? 40 : size === 'lg' ? 56 : 48;
   const h = w * 1.92;
   const half = h / 2;
-  const gradId = `domino_${size}_${mystery ? 'q' : 'n'}`;
+  const gradId = `domino_${uid}`;
 
   if (mystery) {
     return (
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="drop-shadow-sm">
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="drop-shadow-xs">
         <rect
           x="1.5"
           y="1.5"
           width={w - 3}
           height={h - 3}
           rx={9}
-          fill="rgba(109, 61, 245, 0.1)"
-          stroke="#6D3DF5"
-          strokeWidth="2.2"
+          fill="rgba(91, 60, 245, 0.08)"
+          stroke="#5B3CF5"
+          strokeWidth="2"
           strokeDasharray="4 3"
-          className="animate-pulse"
         />
         <text
           x={w / 2}
           y={h / 2 + 7}
           textAnchor="middle"
-          fill="#6D3DF5"
+          fill="#5B3CF5"
           fontSize="22"
           fontWeight="800"
         >
@@ -174,7 +174,8 @@ const AlgebraShapeSvg: React.FC<{ symbol: string; colorHex: string; size?: numbe
   colorHex,
   size = 34,
 }) => {
-  const gId = `alg_${symbol}_${colorHex.replace('#', '')}`;
+  const uid = useId().replace(/:/g, '');
+  const gId = `alg_${uid}`;
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" className="drop-shadow-sm shrink-0">
       <defs>
@@ -393,7 +394,7 @@ export const NumberMatrixBoard: React.FC<{
                   isMissing
                     ? disabled
                       ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-[#6D3DF5]/12 border-[#6D3DF5] border-dashed text-[#6D3DF5] dark:text-violet-300 animate-pulse'
+                      : 'bg-[#5B3CF5]/10 border-[#5B3CF5] border-dashed text-[#5B3CF5] dark:text-violet-300'
                     : 'bg-[var(--kq-surface)] border-[var(--kq-border)] text-[var(--kq-text)] shadow-sm'
                 }`}
               >
@@ -417,7 +418,7 @@ export const NumberMatrixBoard: React.FC<{
                       isMissing
                         ? disabled
                           ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-[#6D3DF5]/14 border-[#6D3DF5] border-dashed text-[#6D3DF5] dark:text-violet-300 animate-pulse'
+                          : 'bg-[#5B3CF5]/12 border-[#5B3CF5] border-dashed text-[#5B3CF5] dark:text-violet-300'
                         : 'bg-[var(--kq-surface)] border-[var(--kq-border)] text-[var(--kq-text)]'
                     }`}
                   >
@@ -439,7 +440,7 @@ export const NumberMatrixBoard: React.FC<{
             className={`w-12 h-12 rounded-xl border-2 flex items-center justify-center text-2xl font-black ${
               disabled
                 ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300'
-                : 'bg-[#6D3DF5]/14 border-[#6D3DF5] border-dashed text-[#6D3DF5] dark:text-violet-300 animate-pulse'
+                : 'bg-[#5B3CF5]/12 border-[#5B3CF5] border-dashed text-[#5B3CF5] dark:text-violet-300'
             }`}
           >
             {disabled ? equationParts.missingOp : '?'}
@@ -547,7 +548,7 @@ export const SymbolAlgebraBoard: React.FC<{
                     isFinal
                       ? disabled
                         ? 'bg-emerald-500/18 text-emerald-700 dark:text-emerald-300 border border-emerald-500'
-                        : 'bg-[#6D3DF5] text-white animate-pulse'
+                        : 'bg-[#5B3CF5] text-white shadow-xs'
                       : 'bg-[var(--kq-surface-tint)] text-[var(--kq-text)]'
                   }`}
                 >
@@ -820,7 +821,7 @@ export const DigitSpanBoard: React.FC<{
           <>
             <span
               key={`${playNonce}_${activeIdx}`}
-              className="font-display text-5xl font-black text-[#2563EB] dark:text-sky-300 tabular-nums animate-pulse"
+              className="font-display text-5xl font-black text-[#2563EB] dark:text-sky-300 tabular-nums transition-opacity duration-200"
             >
               {digits[activeIdx]}
             </span>

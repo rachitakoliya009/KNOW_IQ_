@@ -45,19 +45,19 @@ const SKILL_ICON_META: Record<
   CognitiveAreaId,
   { Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; tint: string }
 > = {
-  verbal: { Icon: MessageSquare, tint: 'bg-amber-500/12 text-amber-600 dark:text-amber-300' },
-  fluid: { Icon: Hexagon, tint: 'bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300' },
-  working_memory: { Icon: Brain, tint: 'bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300' },
-  processing_speed: { Icon: Zap, tint: 'bg-teal-500/12 text-teal-600 dark:text-teal-300' },
-  visual_spatial: { Icon: Compass, tint: 'bg-teal-500/12 text-teal-600 dark:text-teal-300' },
-  quantitative: { Icon: Hash, tint: 'bg-sky-500/12 text-sky-600 dark:text-sky-300' },
-  crystallized: { Icon: Globe, tint: 'bg-sky-500/12 text-sky-600 dark:text-sky-300' },
-  short_term: { Icon: Eye, tint: 'bg-teal-500/12 text-teal-600 dark:text-teal-300' },
-  long_term: { Icon: Link2, tint: 'bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300' },
-  logic: { Icon: Puzzle, tint: 'bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300' },
-  creativity: { Icon: Sparkles, tint: 'bg-amber-500/12 text-amber-600 dark:text-amber-300' },
-  family_relations: { Icon: HeartHandshake, tint: 'bg-rose-500/12 text-rose-600 dark:text-rose-300' },
-  social_iq: { Icon: Users, tint: 'bg-rose-500/12 text-rose-600 dark:text-rose-300' },
+  verbal: { Icon: MessageSquare, tint: 'text-amber-600 dark:text-amber-400' },
+  fluid: { Icon: Hexagon, tint: 'text-[#5B3CF5] dark:text-violet-300' },
+  working_memory: { Icon: Brain, tint: 'text-[#5B3CF5] dark:text-violet-300' },
+  processing_speed: { Icon: Zap, tint: 'text-teal-600 dark:text-teal-400' },
+  visual_spatial: { Icon: Compass, tint: 'text-teal-600 dark:text-teal-400' },
+  quantitative: { Icon: Hash, tint: 'text-sky-600 dark:text-sky-400' },
+  crystallized: { Icon: Globe, tint: 'text-sky-600 dark:text-sky-400' },
+  short_term: { Icon: Eye, tint: 'text-teal-600 dark:text-teal-400' },
+  long_term: { Icon: Link2, tint: 'text-[#5B3CF5] dark:text-violet-300' },
+  logic: { Icon: Puzzle, tint: 'text-[#5B3CF5] dark:text-violet-300' },
+  creativity: { Icon: Sparkles, tint: 'text-amber-600 dark:text-amber-400' },
+  family_relations: { Icon: HeartHandshake, tint: 'text-rose-600 dark:text-rose-400' },
+  social_iq: { Icon: Users, tint: 'text-rose-600 dark:text-rose-400' },
 };
 
 const SIGNATURE_DRILL_IDS: CognitiveAreaId[] = [
@@ -185,7 +185,7 @@ export const PracticeScreen: React.FC<{
               <button
                 type="button"
                 onClick={onStartDailySpecial}
-                className="w-full min-h-[46px] px-4 rounded-2xl bg-gradient-to-r from-[#6D3DF5] to-[#7C4DFF] hover:brightness-105 text-white text-sm font-bold inline-flex items-center justify-center gap-2 shadow-[0_10px_22px_-10px_rgba(109,61,245,0.72)] active:scale-[0.98] transition-all cursor-pointer"
+                className="kq-btn-primary w-full min-h-[46px] px-4 rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                 <span>{ui.playDailyPuzzleBtn}</span>
@@ -205,16 +205,16 @@ export const PracticeScreen: React.FC<{
         >
           <div className="space-y-4">
             <div
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+              className={
                 twistDoneToday
-                  ? 'bg-teal-500/14 text-teal-600 dark:text-teal-300'
-                  : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
-              }`}
+                  ? 'text-teal-600 dark:text-teal-400'
+                  : 'text-amber-600 dark:text-amber-400'
+              }
             >
               {twistDoneToday ? (
-                <Check className="w-6 h-6 stroke-[2.2]" aria-hidden="true" />
+                <Check className="w-7 h-7 stroke-[2.4]" aria-hidden="true" />
               ) : (
-                <Lightbulb className="w-6 h-6" strokeWidth={1.9} aria-hidden="true" />
+                <Lightbulb className="w-7 h-7" strokeWidth={1.9} aria-hidden="true" />
               )}
             </div>
             <div className="min-w-0 space-y-0.5">
@@ -236,7 +236,7 @@ export const PracticeScreen: React.FC<{
           <button
             type="button"
             onClick={onStartDailyMindOpener}
-            className="w-full min-h-[46px] px-4 rounded-2xl bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-[var(--kq-text)] text-sm font-bold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-all cursor-pointer"
+            className="kq-btn-secondary w-full min-h-[46px] px-4 rounded-2xl text-[var(--kq-text)] text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current" aria-hidden="true" />
             <span>{twistDoneToday ? ui.replayTwist : ui.solveTwist}</span>
@@ -258,16 +258,14 @@ export const PracticeScreen: React.FC<{
           onClick={onStartMistakeReview}
           className="group w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--kq-surface-tint)]/45 transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-300 flex items-center justify-center shrink-0">
-              <Target className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
-            </div>
+          <div className="flex items-center gap-3 min-w-0">
+            <Target className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" strokeWidth={2} aria-hidden="true" />
             <p className="text-sm font-semibold text-[var(--kq-text)] truncate">
               {copy.mistakeTuneUp}
             </p>
             {dueReviewCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold tabular-nums shrink-0">
-                {dueReviewCount}
+              <span className="text-xs font-bold text-amber-600 dark:text-amber-400 tabular-nums shrink-0">
+                · {dueReviewCount}
               </span>
             )}
           </div>
@@ -280,13 +278,11 @@ export const PracticeScreen: React.FC<{
           onClick={onStartDailyChallenge}
           className="group w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--kq-surface-tint)]/45 transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-teal-500/12 text-teal-600 dark:text-teal-300 flex items-center justify-center shrink-0">
-              <Zap className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
-            </div>
+          <div className="flex items-center gap-3 min-w-0">
+            <Zap className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0" strokeWidth={2} aria-hidden="true" />
             <p className="text-sm font-semibold text-[var(--kq-text)] truncate">Speed Blitz</p>
             <span className="text-[11px] font-semibold text-[var(--kq-muted)] tabular-nums shrink-0">
-              5 Qs
+              · 5 Qs
             </span>
           </div>
           <ChevronRight className="w-4 h-4 text-[var(--kq-muted)] group-hover:translate-x-0.5 transition-transform shrink-0" aria-hidden="true" />
@@ -298,8 +294,8 @@ export const PracticeScreen: React.FC<{
           onClick={onStart3DMindLab}
           className="group w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--kq-surface-tint)]/45 transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl overflow-hidden bg-[var(--kq-surface-tint)] shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg overflow-hidden bg-[var(--kq-surface-tint)] shrink-0">
               <img
                 src={practiceSpatialLabImg}
                 alt={ui.spatialLabTitle}
@@ -320,10 +316,8 @@ export const PracticeScreen: React.FC<{
           onClick={onStartAssessment}
           className="group w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--kq-surface-tint)]/45 transition-colors cursor-pointer"
         >
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300 flex items-center justify-center shrink-0">
-              <BarChart3 className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
-            </div>
+          <div className="flex items-center gap-3 min-w-0">
+            <BarChart3 className="w-5 h-5 text-[#5B3CF5] dark:text-violet-300 shrink-0" strokeWidth={2} aria-hidden="true" />
             <p className="text-sm font-semibold text-[var(--kq-text)] truncate">
               {ui.assessmentTitle}
             </p>
@@ -334,21 +328,21 @@ export const PracticeScreen: React.FC<{
 
       <NativeFeedAdCard placement="practice_feed" isChildSafe={isChildSafe} />
 
-      {/* Focused Skill Drills — 6 signature visual drills first, expandable to all 13 */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between px-1">
+      {/* Focused Skill Drills — single calm card, open grid, zero nested boxes */}
+      <section className="kq-card overflow-hidden">
+        <div className="flex items-center justify-between px-5 pt-4 pb-2">
           <h2 className="text-xs font-bold tracking-wide text-[var(--kq-muted)]">
             Drills
           </h2>
           <button
             type="button"
             onClick={() => setShowAllDrills((v) => !v)}
-            className="text-xs font-semibold text-[#6D3DF5] dark:text-violet-300 hover:opacity-80 transition-opacity cursor-pointer"
+            className="text-xs font-semibold text-[#5B3CF5] dark:text-violet-300 hover:opacity-80 transition-opacity cursor-pointer"
           >
             {showAllDrills ? 'Top 6' : `All ${COGNITIVE_AREAS.length}`}
           </button>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 divide-y divide-[var(--kq-border)]/25">
           {visibleAreas.map((area) => {
             const { Icon, tint } = SKILL_ICON_META[area.id];
             return (
@@ -356,14 +350,13 @@ export const PracticeScreen: React.FC<{
                 key={area.id}
                 type="button"
                 onClick={() => onDrillArea(area.id, area.title)}
-                className="group rounded-2xl bg-[var(--kq-surface)] p-3.5 text-left flex items-center gap-3 hover:bg-[var(--kq-surface-tint)]/75 active:scale-[0.97] transition-all cursor-pointer min-h-[60px]"
+                className="group px-5 py-3.5 text-left flex items-center gap-2.5 hover:bg-[var(--kq-surface-tint)]/45 active:scale-[0.98] transition-all cursor-pointer min-h-[54px]"
               >
-                <span
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105 ${tint}`}
+                <Icon
+                  className={`w-[18px] h-[18px] shrink-0 transition-transform duration-150 group-hover:scale-110 ${tint}`}
+                  strokeWidth={2}
                   aria-hidden="true"
-                >
-                  <Icon className="w-4 h-4" strokeWidth={1.9} />
-                </span>
+                />
                 <span className="text-[13px] font-semibold text-[var(--kq-text)] leading-tight truncate">
                   {area.shortTitle}
                 </span>

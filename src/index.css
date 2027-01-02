@@ -19,13 +19,6 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
-  font-family: 'Baloo 2';
-  src: url('/assets/knowiq/baloo_2.ttf') format('truetype');
-  font-weight: 400 800;
-  font-display: swap;
-}
-
-@font-face {
   font-family: 'Nunito';
   src: url('/assets/knowiq/nunito.ttf') format('truetype');
   font-weight: 400 800;
@@ -374,6 +367,21 @@ h1 {
 p {
   text-wrap: pretty;
   overflow-wrap: break-word;
+}
+
+@keyframes kq-aha-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.kq-aha-pop {
+  animation: kq-aha-pop 280ms var(--kq-ease-out) both;
 }
 
 h1,

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useId, useState } from 'react';
 import { Check, Eye, RotateCcw, RotateCw, Volume2, X } from 'lucide-react';
 import { AppLanguage, MatrixCell, QuestionItem } from '../types/knowiq';
 import { speakText } from '../utils/speech';
@@ -40,47 +40,132 @@ const Object3DPuzzleStage = lazy(() =>
   import('./Object3DPuzzleStage').then((m) => ({ default: m.Object3DPuzzleStage }))
 );
 
-const CELL_COLORS = ['#6D3DF5', '#12B886', '#FF9F1C'];
+const CELL_COLORS = ['#5B3CF5', '#0D9488', '#D97706'];
+const CELL_COLORS_LIGHT = ['#856DFC', '#2DD4BF', '#FBBF24'];
+const CELL_COLORS_DEEP = ['#4325C8', '#0F766E', '#B45309'];
 const PAIR_BADGE_COLORS = [
-  'bg-[#6D3DF5] text-white',
+  'bg-[#5B3CF5] text-white',
   'bg-emerald-600 text-white',
   'bg-amber-500 text-[#111318]',
   'bg-sky-600 text-white',
 ];
 
 export const MatrixCellSvg: React.FC<{ cell: MatrixCell; size?: number }> = ({ cell, size = 56 }) => {
-  const color = CELL_COLORS[cell.colorIndex % CELL_COLORS.length];
-  const patternId = `stripe_${cell.colorIndex}_${cell.shape}_${cell.count}`;
+  const uid = useId().replace(/:/g, '');
+  const idx = cell.colorIndex % CELL_COLORS.length;
+  const color = CELL_COLORS[idx];
+  const colorLight = CELL_COLORS_LIGHT[idx];
+  const colorDeep = CELL_COLORS_DEEP[idx];
+  const patternId = `mx_str_${uid}`;
+  const gradId = `mx_grd_${uid}`;
 
   const renderShape = (cx: number, cy: number, r: number, key: number) => {
     const fillAttr =
-      cell.fill === 'solid' ? color : cell.fill === 'striped' ? `url(#${patternId})` : 'none';
-    const strokeAttr = color;
+      cell.fill === 'solid'
+        ? `url(#${gradId})`
+        : cell.fill === 'striped'
+          ? `url(#${patternId})`
+          : 'none';
+    const strokeAttr = cell.fill === 'solid' ? colorDeep : color;
+    const strokeWidth = cell.fill === 'solid' ? 1.4 : 2.4;
 
     if (cell.shape === 'circle') {
-      return <circle key={key} cx={cx} cy={cy} r={r} fill={fillAttr} stroke={strokeAttr} strokeWidth="2.5" />;
+      return (
+        <g key={key}>
+          {cell.fill !== 'outline' && (
+            <circle cx={cx} cy={cy + 1.1} r={r} fill="rgba(15,23,42,0.12)" />
+          )}
+          <circle
+            cx={cx}
+            cy={cy}
+            r={r}
+            fill={fillAttr}
+            stroke={strokeAttr}
+            strokeWidth={strokeWidth}
+          />
+          {cell.fill === 'solid' && (
+            <ellipse
+              cx={cx - r * 0.22}
+              cy={cy - r * 0.34}
+              rx={r * 0.34}
+              ry={r * 0.16}
+              fill="rgba(255,255,255,0.34)"
+            />
+          )}
+        </g>
+      );
     }
     if (cell.shape === 'square') {
       return (
-        <rect
-          key={key}
-          x={cx - r}
-          y={cy - r}
-          width={r * 2}
-          height={r * 2}
-          rx={2}
-          fill={fillAttr}
-          stroke={strokeAttr}
-          strokeWidth="2.5"
-        />
+        <g key={key}>
+          {cell.fill !== 'outline' && (
+            <rect
+              x={cx - r}
+              y={cy - r + 1.2}
+              width={r * 2}
+              height={r * 2}
+              rx={3.5}
+              fill="rgba(15,23,42,0.12)"
+            />
+          )}
+          <rect
+            x={cx - r}
+            y={cy - r}
+            width={r * 2}
+            height={r * 2}
+            rx={3.5}
+            fill={fillAttr}
+            stroke={strokeAttr}
+            strokeWidth={strokeWidth}
+          />
+          {cell.fill === 'solid' && (
+            <line
+              x1={cx - r + 3.5}
+              y1={cy - r + 2.2}
+              x2={cx + r - 3.5}
+              y2={cy - r + 2.2}
+              stroke="rgba(255,255,255,0.4)"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+            />
+          )}
+        </g>
       );
     }
     if (cell.shape === 'triangle') {
       const pts = `${cx},${cy - r} ${cx + r},${cy + r} ${cx - r},${cy + r}`;
-      return <polygon key={key} points={pts} fill={fillAttr} stroke={strokeAttr} strokeWidth="2.5" />;
+      const shadowPts = `${cx},${cy - r + 1.2} ${cx + r},${cy + r + 1.2} ${cx - r},${cy + r + 1.2}`;
+      return (
+        <g key={key}>
+          {cell.fill !== 'outline' && (
+            <polygon points={shadowPts} fill="rgba(15,23,42,0.12)" strokeLinejoin="round" />
+          )}
+          <polygon
+            points={pts}
+            fill={fillAttr}
+            stroke={strokeAttr}
+            strokeWidth={strokeWidth}
+            strokeLinejoin="round"
+          />
+        </g>
+      );
     }
     const pts = `${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`;
-    return <polygon key={key} points={pts} fill={fillAttr} stroke={strokeAttr} strokeWidth="2.5" />;
+    const shadowPts = `${cx},${cy - r + 1.2} ${cx + r},${cy + 1.2} ${cx},${cy + r + 1.2} ${cx - r},${cy + 1.2}`;
+    return (
+      <g key={key}>
+        {cell.fill !== 'outline' && (
+          <polygon points={shadowPts} fill="rgba(15,23,42,0.12)" strokeLinejoin="round" />
+        )}
+        <polygon
+          points={pts}
+          fill={fillAttr}
+          stroke={strokeAttr}
+          strokeWidth={strokeWidth}
+          strokeLinejoin="round"
+        />
+      </g>
+    );
   };
 
   const positions =
@@ -101,8 +186,14 @@ export const MatrixCellSvg: React.FC<{ cell: MatrixCell; size?: number }> = ({ c
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className="mx-auto">
       <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={colorLight} />
+          <stop offset="55%" stopColor={color} />
+          <stop offset="100%" stopColor={colorDeep} />
+        </linearGradient>
         <pattern id={patternId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="6" stroke={color} strokeWidth="3" />
+          <rect width="6" height="6" fill={color} fillOpacity="0.08" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke={color} strokeWidth="2.8" />
         </pattern>
       </defs>
       <g transform={`rotate(${cell.rotationDeg} 32 32)`}>
@@ -116,28 +207,68 @@ export const PolyominoSvg: React.FC<{
   cells: [number, number][];
   size?: number;
   highlightColor?: string;
-}> = ({ cells, size = 64, highlightColor = '#6D3DF5' }) => {
+}> = ({ cells, size = 64, highlightColor = '#5B3CF5' }) => {
+  const uid = useId().replace(/:/g, '');
+  const gradId = `poly_g_${uid}`;
   const maxX = Math.max(2, ...cells.map((c) => c[0]));
   const maxY = Math.max(2, ...cells.map((c) => c[1]));
   const dim = Math.max(maxX, maxY) + 1;
   const pad = 6;
   const cellSize = (64 - pad * 2) / dim;
+  const blockW = cellSize - 3;
 
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" className="mx-auto">
-      {cells.map(([x, y], idx) => (
-        <rect
-          key={idx}
-          x={pad + x * cellSize + 1.5}
-          y={pad + y * cellSize + 1.5}
-          width={cellSize - 3}
-          height={cellSize - 3}
-          rx={3}
-          fill={highlightColor}
-          stroke="#111318"
-          strokeWidth="1.5"
-        />
-      ))}
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.28" />
+          <stop offset="48%" stopColor={highlightColor} stopOpacity="0" />
+          <stop offset="100%" stopColor="#0F172A" stopOpacity="0.22" />
+        </linearGradient>
+      </defs>
+      {cells.map(([x, y], idx) => {
+        const bx = pad + x * cellSize + 1.5;
+        const by = pad + y * cellSize + 1.5;
+        return (
+          <g key={idx}>
+            <rect
+              x={bx}
+              y={by + 1.6}
+              width={blockW}
+              height={blockW}
+              rx={3.8}
+              fill="rgba(15,23,42,0.18)"
+            />
+            <rect
+              x={bx}
+              y={by}
+              width={blockW}
+              height={blockW}
+              rx={3.8}
+              fill={highlightColor}
+            />
+            <rect
+              x={bx}
+              y={by}
+              width={blockW}
+              height={blockW}
+              rx={3.8}
+              fill={`url(#${gradId})`}
+              stroke="rgba(255,255,255,0.28)"
+              strokeWidth="0.9"
+            />
+            <line
+              x1={bx + 3}
+              y1={by + 1.8}
+              x2={bx + blockW - 3}
+              y2={by + 1.8}
+              stroke="rgba(255,255,255,0.46)"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+          </g>
+        );
+      })}
     </svg>
   );
 };
@@ -581,21 +712,31 @@ export const QuestionInteractiveArea: React.FC<{
   if (question.type === 'PATTERN_MATRIX' && payload?.kind === 'MatrixGrid' && question.optionVisualCells) {
     return (
       <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-2 max-w-[244px] mx-auto p-2.5 rounded-2xl bg-[var(--kq-surface-tint)] border border-[var(--kq-border)]">
-          {payload.cells.map((cell, idx) => (
-            <div
-              key={idx}
-              className="aspect-square rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] flex items-center justify-center"
-            >
-              {cell ? (
-                <MatrixCellSvg cell={cell} size={48} />
-              ) : disabled && question.optionVisualCells?.[question.correctIndex] ? (
-                <MatrixCellSvg cell={question.optionVisualCells[question.correctIndex]} size={48} />
-              ) : (
-                <span className="text-lg font-display font-bold text-[#6D3DF5] dark:text-violet-300">?</span>
-              )}
-            </div>
-          ))}
+        <div className="grid grid-cols-3 gap-2 max-w-[252px] mx-auto p-3 rounded-2xl bg-[var(--kq-bg)]/80 border border-[var(--kq-border)]/80 shadow-[inset_0_1px_2px_rgba(20,21,26,0.05)]">
+          {payload.cells.map((cell, idx) => {
+            const isMissingSlot = !cell;
+            const revealedCell = isMissingSlot && disabled ? question.optionVisualCells?.[question.correctIndex] : undefined;
+            return (
+              <div
+                key={idx}
+                className={`aspect-square rounded-xl border flex items-center justify-center transition-all duration-300 ${
+                  revealedCell
+                    ? 'kq-aha-pop bg-emerald-500/10 border-emerald-500/75 shadow-[0_0_20px_-6px_rgba(13,148,136,0.5)]'
+                    : isMissingSlot
+                      ? 'bg-[#5B3CF5]/[0.07] border-[#5B3CF5]/45 border-dashed'
+                      : 'bg-[var(--kq-surface)] border-[var(--kq-border)]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_6px_rgba(20,21,26,0.04)]'
+                }`}
+              >
+                {cell ? (
+                  <MatrixCellSvg cell={cell} size={48} />
+                ) : revealedCell ? (
+                  <MatrixCellSvg cell={revealedCell} size={48} />
+                ) : (
+                  <span className="text-lg font-display font-bold text-[#5B3CF5] dark:text-violet-300">?</span>
+                )}
+              </div>
+            );
+          })}
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
           {question.optionVisualCells.map((cell, idx) => {
@@ -609,12 +750,12 @@ export const QuestionInteractiveArea: React.FC<{
                 onClick={() => onChange({ ...answerState, selectedMcqIndex: idx })}
                 className={`min-h-[82px] p-2.5 rounded-2xl border-2 transition-all flex flex-col items-center justify-center gap-1 relative ${
                   isCorrect
-                    ? 'border-emerald-500 bg-emerald-500/10'
+                    ? 'border-emerald-500 bg-emerald-500/10 shadow-[0_6px_18px_-8px_rgba(13,148,136,0.45)]'
                     : isWrongSelected
                       ? 'border-amber-500 bg-amber-500/10'
                       : selected
-                        ? 'border-[#6D3DF5] bg-[#6D3DF5]/10 shadow-sm'
-                        : 'border-[var(--kq-border)] bg-[var(--kq-surface)] hover:border-[#6D3DF5]/60'
+                        ? 'border-[#5B3CF5] bg-[#5B3CF5]/10 shadow-[0_4px_14px_-6px_rgba(91,60,245,0.35)]'
+                        : 'border-[var(--kq-border)] bg-[var(--kq-surface)] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] hover:border-[#5B3CF5]/55'
                 }`}
               >
                 <span className="absolute top-1.5 left-2 text-[11px] font-bold text-[var(--kq-muted)]">

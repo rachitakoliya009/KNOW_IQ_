@@ -77,7 +77,7 @@ export const GrowingUpOverlay: React.FC<{
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] h-[360px] rounded-full bg-[#6D3DF5]/35 blur-3xl animate-pulse" />
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] h-[360px] rounded-full bg-[#5B3CF5]/30 blur-3xl" />
         <div className="absolute bottom-1/4 left-1/2 -translate-x-1/2 w-[260px] h-[260px] rounded-full bg-teal-400/20 blur-3xl" />
       </div>
 

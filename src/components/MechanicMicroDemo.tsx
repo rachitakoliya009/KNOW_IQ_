@@ -94,15 +94,39 @@ export const MechanicMicroDemo: React.FC<{
             </svg>
           )}
 
-          {(mechanicKey === 'path_trace' || mechanicKey === 'logic_grid' || mechanicKey === 'memory_flash') && (
+          {mechanicKey === 'path_trace' && (
+            <svg viewBox="0 0 56 36" className="w-12 h-8" aria-hidden="true">
+              <circle cx="11" cy="26" r="3.2" fill="#0D9488" />
+              <path
+                d="M14 26 H28 V10 H41"
+                fill="none"
+                stroke="var(--kq-accent)"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeDasharray="4 2.5"
+                className={reducedMotion ? '' : 'kq-demo-slide'}
+              />
+              <path d="M39 7 L45 10 L39 13 Z" fill="var(--kq-accent)" className={animClass} />
+            </svg>
+          )}
+
+          {mechanicKey === 'logic_grid' && (
+            <svg viewBox="0 0 56 36" className="w-12 h-8" aria-hidden="true">
+              <rect x="13" y="4" width="13" height="12" rx="2.5" fill="var(--kq-surface-tint)" stroke="var(--kq-border)" strokeWidth="1.2" />
+              <rect x="30" y="4" width="13" height="12" rx="2.5" fill="rgba(91,60,245,0.14)" stroke="var(--kq-accent)" strokeWidth="1.4" />
+              <path d="M33.5 10 L35.8 12.2 L39.8 7.8" fill="none" stroke="var(--kq-accent)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={animClass} />
+              <rect x="13" y="20" width="13" height="12" rx="2.5" fill="var(--kq-surface-tint)" stroke="var(--kq-border)" strokeWidth="1.2" />
+              <path d="M17.5 24 L21.5 28 M21.5 24 L17.5 28" fill="none" stroke="var(--kq-muted)" strokeWidth="1.5" strokeLinecap="round" />
+              <rect x="30" y="20" width="13" height="12" rx="2.5" fill="var(--kq-surface-tint)" stroke="var(--kq-border)" strokeWidth="1.2" />
+            </svg>
+          )}
+
+          {mechanicKey === 'memory_flash' && (
             <svg viewBox="0 0 56 36" className="w-12 h-8" aria-hidden="true">
               {[0, 1, 2].map((col) =>
                 [0, 1].map((row) => {
-                  const active =
-                    (col === 0 && row === 0) ||
-                    (col === 1 && row === 0) ||
-                    (col === 1 && row === 1) ||
-                    (col === 2 && row === 1);
+                  const lit = (col === 0 && row === 0) || (col === 2 && row === 1);
                   return (
                     <rect
                       key={`${col}-${row}`}
@@ -110,10 +134,10 @@ export const MechanicMicroDemo: React.FC<{
                       y={6 + row * 13}
                       width="10"
                       height="10"
-                      rx="2.5"
-                      fill={active ? 'var(--kq-accent)' : 'var(--kq-border)'}
-                      opacity={active ? 0.85 : 0.45}
-                      className={active && !reducedMotion ? 'kq-demo-pulse' : ''}
+                      rx="2.6"
+                      fill={lit ? '#5B3CF5' : 'var(--kq-border)'}
+                      opacity={lit ? 0.95 : 0.4}
+                      className={lit && !reducedMotion ? 'kq-demo-pulse' : ''}
                     />
                   );
                 })
@@ -121,28 +145,61 @@ export const MechanicMicroDemo: React.FC<{
             </svg>
           )}
 
-          {(mechanicKey === 'group_sort' || mechanicKey === 'symbol_scan') && (
+          {mechanicKey === 'group_sort' && (
             <svg viewBox="0 0 56 36" className="w-12 h-8" aria-hidden="true">
-              <circle cx="14" cy="18" r="5" fill="var(--kq-accent)" className={animClass} />
-              <circle cx="28" cy="18" r="5" fill="var(--kq-border)" />
-              <circle cx="42" cy="18" r="5" fill="var(--kq-accent)" className={animClass} />
+              <rect x="7" y="6" width="42" height="24" rx="6" fill="rgba(91,60,245,0.08)" stroke="var(--kq-accent)" strokeWidth="1.2" strokeDasharray="3 2" />
+              <rect x="12" y="10" width="14" height="7" rx="2" fill="#5B3CF5" className={animClass} />
+              <rect x="30" y="10" width="14" height="7" rx="2" fill="#5B3CF5" opacity="0.8" />
+              <rect x="12" y="19" width="14" height="7" rx="2" fill="#5B3CF5" opacity="0.8" />
+              <rect x="30" y="19" width="14" height="7" rx="2" fill="#5B3CF5" className={animClass} />
             </svg>
           )}
 
-          {(mechanicKey === 'order_seq' || mechanicKey === 'sentence_build') && (
+          {mechanicKey === 'symbol_scan' && (
             <svg viewBox="0 0 56 36" className="w-12 h-8" aria-hidden="true">
-              <rect x="6" y="13" width="12" height="10" rx="3" fill="var(--kq-accent)" opacity="0.4" />
-              <rect x="22" y="13" width="12" height="10" rx="3" fill="var(--kq-accent)" opacity="0.7" />
-              <rect x="38" y="13" width="12" height="10" rx="3" fill="var(--kq-accent)" className={animClass} />
+              <circle cx="12" cy="18" r="4.2" fill="var(--kq-border)" opacity="0.85" />
+              <circle cx="44" cy="18" r="4.2" fill="var(--kq-border)" opacity="0.85" />
+              <circle cx="28" cy="18" r="9.5" fill="none" stroke="#0D9488" strokeWidth="1.8" className={animClass} />
+              <polygon points="28,12.5 33.5,18 28,23.5 22.5,18" fill="#0D9488" />
             </svg>
           )}
 
-          {(mechanicKey === 'rotate_pick' || mechanicKey === 'rule_switch') && (
+          {mechanicKey === 'order_seq' && (
             <svg viewBox="0 0 56 36" className="w-12 h-8" aria-hidden="true">
-              <g className={reducedMotion ? '' : 'kq-demo-spin'} style={{ transformOrigin: '28px 18px' }}>
-                <rect x="20" y="10" width="16" height="16" rx="4" fill="none" stroke="var(--kq-accent)" strokeWidth="2.5" />
-                <circle cx="28" cy="10" r="2.5" fill="var(--kq-accent)" />
+              <rect x="5" y="18" width="13" height="11" rx="3" fill="#0D9488" opacity="0.55" />
+              <rect x="21.5" y="12.5" width="13" height="16.5" rx="3" fill="#5B3CF5" opacity="0.78" />
+              <rect x="38" y="7" width="13" height="22" rx="3" fill="#5B3CF5" className={animClass} />
+              <text x="11.5" y="26" textAnchor="middle" fill="#fff" fontSize="6.5" fontWeight="800">1</text>
+              <text x="28" y="23.5" textAnchor="middle" fill="#fff" fontSize="6.5" fontWeight="800">2</text>
+              <text x="44.5" y="20.5" textAnchor="middle" fill="#fff" fontSize="6.5" fontWeight="800">3</text>
+            </svg>
+          )}
+
+          {mechanicKey === 'sentence_build' && (
+            <svg viewBox="0 0 56 36" className="w-12 h-8" aria-hidden="true">
+              <line x1="6" y1="26" x2="50" y2="26" stroke="var(--kq-border)" strokeWidth="2" strokeLinecap="round" />
+              <rect x="6" y="11" width="12" height="9" rx="2.5" fill="#5B3CF5" />
+              <rect x="21" y="11" width="15" height="9" rx="2.5" fill="#0D9488" />
+              <rect x="39" y="11" width="11" height="9" rx="2.5" fill="none" stroke="var(--kq-accent)" strokeWidth="1.5" strokeDasharray="2.5 2" className={animClass} />
+            </svg>
+          )}
+
+          {mechanicKey === 'rotate_pick' && (
+            <svg viewBox="0 0 56 36" className="w-12 h-8" aria-hidden="true">
+              <path d="M18 11 A12 12 0 0 1 38 11" fill="none" stroke="#0D9488" strokeWidth="1.8" strokeLinecap="round" />
+              <path d="M36 7 L40 12 L34.5 13" fill="none" stroke="#0D9488" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              <g className={reducedMotion ? '' : 'kq-demo-spin'} style={{ transformOrigin: '28px 20px' }}>
+                <path d="M23 14 H30 V20 H34 V26 H23 Z" fill="#5B3CF5" stroke="rgba(255,255,255,0.4)" strokeWidth="0.9" />
               </g>
+            </svg>
+          )}
+
+          {mechanicKey === 'rule_switch' && (
+            <svg viewBox="0 0 56 36" className="w-12 h-8" aria-hidden="true">
+              <rect x="8" y="10" width="40" height="16" rx="8" fill="rgba(91,60,245,0.12)" stroke="var(--kq-accent)" strokeWidth="1.4" />
+              <circle cx="17" cy="18" r="5" fill="#5B3CF5" className={animClass} />
+              <rect x="34" y="13.5" width="9" height="9" rx="2.2" fill="#D97706" opacity="0.7" />
+              <path d="M25.5 15 L29 18 L25.5 21" fill="none" stroke="var(--kq-accent)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
         </div>

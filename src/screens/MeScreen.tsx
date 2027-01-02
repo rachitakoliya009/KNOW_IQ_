@@ -447,9 +447,9 @@ export const MeScreen: React.FC<{
         )}
       </section>
 
-      {/* Unified Quick Stats Strip (Streak, XP, Hearts, Hints) — single card, zero box clutter */}
+      {/* Unified Quick Stats Strip (Streak, XP, Hearts, Hints) — open single card, zero cross-lines */}
       <section className="kq-card grid grid-cols-2 sm:grid-cols-4 overflow-hidden">
-        <div className="p-4 flex items-center gap-3 border-r border-b sm:border-b-0 border-[var(--kq-border)]/35">
+        <div className="p-4 flex items-center gap-3">
           <Stat3DIcon kind="streak" size={38} />
           <div className="min-w-0">
             <p className="text-base font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight">
@@ -461,10 +461,10 @@ export const MeScreen: React.FC<{
           </div>
         </div>
 
-        <div className="p-4 flex items-center gap-3 border-b sm:border-b-0 sm:border-r border-[var(--kq-border)]/35">
+        <div className="p-4 flex items-center gap-3">
           <Stat3DIcon kind="xp" size={38} />
           <div className="min-w-0">
-            <p className="text-base font-display font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums leading-tight truncate">
+            <p className="text-base font-display font-bold text-[#5B3CF5] dark:text-violet-300 tabular-nums leading-tight truncate">
               {streak.xp.toLocaleString()}
             </p>
             <p className="text-[11px] font-semibold text-[var(--kq-muted)] truncate">
@@ -473,7 +473,7 @@ export const MeScreen: React.FC<{
           </div>
         </div>
 
-        <div className="p-4 flex items-center gap-3 border-r border-[var(--kq-border)]/35">
+        <div className="p-4 flex items-center gap-3">
           <Stat3DIcon kind="hearts" size={38} />
           <div className="min-w-0">
             <p className="text-base font-display font-bold text-rose-500 tabular-nums leading-tight">
@@ -525,10 +525,10 @@ export const MeScreen: React.FC<{
                       }
                     : undefined
                 }
-                className={`snap-start shrink-0 w-[98px] p-3 rounded-2xl flex flex-col items-center text-center gap-1.5 transition-all ${
+                className={`snap-start shrink-0 w-[94px] p-2.5 rounded-2xl flex flex-col items-center text-center gap-1.5 transition-all ${
                   unlocked
-                    ? 'bg-[var(--kq-surface-tint)]/50 hover:bg-[var(--kq-surface-tint)]/80 active:scale-[0.96] cursor-pointer'
-                    : 'bg-[var(--kq-surface-tint)]/25 opacity-45 cursor-not-allowed'
+                    ? 'hover:bg-[var(--kq-surface-tint)]/45 active:scale-[0.96] cursor-pointer'
+                    : 'opacity-45 cursor-not-allowed'
                 }`}
               >
                 <World3DMedallion
@@ -556,13 +556,9 @@ export const MeScreen: React.FC<{
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             {cloudUserEmail ? (
-              <span className="w-9 h-9 rounded-xl bg-teal-500/12 text-teal-600 dark:text-teal-300 flex items-center justify-center shrink-0">
-                <Cloud className="w-4 h-4" aria-hidden="true" />
-              </span>
+              <Cloud className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0" aria-hidden="true" />
             ) : (
-              <span className="w-9 h-9 rounded-xl bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300 flex items-center justify-center shrink-0">
-                <CloudOff className="w-4 h-4" aria-hidden="true" />
-              </span>
+              <CloudOff className="w-5 h-5 text-[#5B3CF5] dark:text-violet-300 shrink-0" aria-hidden="true" />
             )}
             <div className="min-w-0">
               <h2 className="text-sm font-bold text-[var(--kq-text)] truncate flex items-center gap-1.5">
@@ -572,7 +568,7 @@ export const MeScreen: React.FC<{
                     aria-hidden="true"
                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                       cloudSyncStatus === 'syncing'
-                        ? 'bg-amber-400 animate-pulse'
+                        ? 'bg-amber-400'
                         : cloudSyncStatus === 'error'
                           ? 'bg-rose-400'
                           : 'bg-teal-400'
@@ -630,15 +626,15 @@ export const MeScreen: React.FC<{
           <h2 className="text-sm font-display font-bold text-[var(--kq-text)]">Comfort</h2>
         </div>
 
-        {/* Display Theme — icons + 1-word labels speak for themselves */}
-        <div className="grid grid-cols-2 gap-2">
+        {/* Display Theme — calm segmented rail */}
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--kq-surface-tint)]/65">
           <button
             onClick={() => onToggleTheme('LIGHT')}
             aria-pressed={themeMode === 'LIGHT'}
-            className={`min-h-[42px] px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] ${
+            className={`min-h-[38px] px-3 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
               themeMode === 'LIGHT'
-                ? 'bg-[#6D3DF5] text-white shadow-[0_6px_16px_-6px_rgba(109,61,245,0.6)]'
-                : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+                ? 'bg-[var(--kq-surface)] text-[#5B3CF5] dark:text-violet-300 shadow-xs'
+                : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
             }`}
           >
             <Sun className="w-4 h-4" aria-hidden="true" /> {copy.whiteMode}
@@ -646,18 +642,18 @@ export const MeScreen: React.FC<{
           <button
             onClick={() => onToggleTheme('DARK')}
             aria-pressed={themeMode === 'DARK'}
-            className={`min-h-[42px] px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] ${
+            className={`min-h-[38px] px-3 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
               themeMode === 'DARK'
-                ? 'bg-[#6D3DF5] text-white shadow-[0_6px_16px_-6px_rgba(109,61,245,0.6)]'
-                : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+                ? 'bg-[var(--kq-surface)] text-[#5B3CF5] dark:text-violet-300 shadow-xs'
+                : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
             }`}
           >
             <Moon className="w-4 h-4" aria-hidden="true" /> {copy.darkMode}
           </button>
         </div>
 
-        {/* Text Size */}
-        <div className="grid grid-cols-2 gap-2">
+        {/* Text Size — calm segmented rail */}
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--kq-surface-tint)]/65">
           {(
             [
               { id: 'standard', label: 'Normal', sampleClass: 'text-xs' },
@@ -668,10 +664,10 @@ export const MeScreen: React.FC<{
               key={opt.id}
               onClick={() => onUpdateProfile({ textScale: opt.id })}
               aria-pressed={textScale === opt.id}
-              className={`min-h-[42px] rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] ${
+              className={`min-h-[38px] rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                 textScale === opt.id
-                  ? 'bg-[#6D3DF5]/14 text-[#6D3DF5] dark:text-violet-300'
-                  : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+                  ? 'bg-[var(--kq-surface)] text-[#5B3CF5] dark:text-violet-300 shadow-xs'
+                  : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
               }`}
             >
               <span className={`font-display font-bold leading-none ${opt.sampleClass}`} aria-hidden="true">
@@ -794,7 +790,7 @@ export const MeScreen: React.FC<{
 
         <div>
           <p className="text-xs font-bold text-[var(--kq-muted)] mb-2">{copy.dailyPracticeGoal}</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--kq-surface-tint)]/65">
             {[
               { mins: 2, label: '2 min' },
               { mins: 5, label: '5 min' },
@@ -803,10 +799,10 @@ export const MeScreen: React.FC<{
               <button
                 key={goal.mins}
                 onClick={() => onUpdateProfile({ dailyGoalMinutes: goal.mins })}
-                className={`min-h-[40px] rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                className={`min-h-[36px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   profile.dailyGoalMinutes === goal.mins
-                    ? 'bg-[#6D3DF5]/14 text-[#6D3DF5] dark:text-violet-300'
-                    : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+                    ? 'bg-[var(--kq-surface)] text-[#5B3CF5] dark:text-violet-300 shadow-xs'
+                    : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
                 }`}
               >
                 {goal.label}
@@ -1067,9 +1063,7 @@ export const MeScreen: React.FC<{
               aria-label={`Share invite code ${profile.inviteCode}`}
               className="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-xl p-1 -m-1 hover:bg-[#6D3DF5]/8 transition-colors cursor-pointer"
             >
-              <span className="w-8 h-8 rounded-xl bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300 flex items-center justify-center shrink-0">
-                <Share2 className="w-4 h-4" />
-              </span>
+              <Share2 className="w-4 h-4 text-[#5B3CF5] dark:text-violet-300 shrink-0" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="text-xs font-bold text-[var(--kq-text)] truncate">
                   {copy.inviteCodeLabel}: {profile.inviteCode}
@@ -1094,15 +1088,15 @@ export const MeScreen: React.FC<{
           </div>
         )}
 
-        {/* Collapsible Data Backup, Policies & Reset */}
+        {/* Collapsible Data Backup, Policies & Reset — clean hairline row */}
         <button
           type="button"
           onClick={() => setShowAdvancedPrivacy((v) => !v)}
           aria-expanded={showAdvancedPrivacy}
-          className="w-full min-h-[42px] px-3.5 rounded-xl bg-[var(--kq-surface-tint)]/55 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center justify-between transition-colors cursor-pointer"
+          className="w-full pt-3 border-t border-[var(--kq-border)]/45 min-h-[40px] text-xs font-bold text-[var(--kq-text)] flex items-center justify-between hover:opacity-80 transition-opacity cursor-pointer"
         >
           <span>Backup &amp; Privacy</span>
-          <span className="text-[var(--kq-muted)]">{showAdvancedPrivacy ? 'Hide' : 'Manage'}</span>
+          <span className="text-[#5B3CF5] dark:text-violet-300">{showAdvancedPrivacy ? 'Hide' : 'Manage'}</span>
         </button>
 
         {showAdvancedPrivacy && (
@@ -1172,24 +1166,24 @@ export const MeScreen: React.FC<{
           )}
         </div>
 
-        {/* Methodology, Privacy & Terms */}
+        {/* Methodology, Privacy & Terms — clean unboxed text links */}
         {onOpenInfoPage && (
-          <div className="pt-3 border-t border-[var(--kq-border)]/45 flex flex-wrap items-center gap-2">
+          <div className="pt-3 border-t border-[var(--kq-border)]/45 flex flex-wrap items-center gap-x-4 gap-y-2">
             <button
               onClick={() => onOpenInfoPage('science')}
-              className="min-h-[36px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/65 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[#5B3CF5] dark:text-violet-300 hover:underline flex items-center gap-1.5 cursor-pointer"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" /> Science &amp; Methodology
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" /> Science &amp; Methodology
             </button>
             <button
               onClick={() => onOpenInfoPage('privacy')}
-              className="min-h-[36px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/65 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[var(--kq-muted)] hover:text-[var(--kq-text)] hover:underline cursor-pointer"
             >
               Privacy &amp; Child Safety
             </button>
             <button
               onClick={() => onOpenInfoPage('terms')}
-              className="min-h-[36px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/65 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] transition-colors cursor-pointer"
+              className="text-xs font-semibold text-[var(--kq-muted)] hover:text-[var(--kq-text)] hover:underline cursor-pointer"
             >
               Terms &amp; Disclaimer
             </button>

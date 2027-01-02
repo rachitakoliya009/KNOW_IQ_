@@ -45,20 +45,45 @@ export const BalanceScaleBoard: React.FC<{
 
   return (
     <div className="space-y-4">
-      {/* Animated SVG Scale */}
-      <div className="rounded-2xl bg-[var(--kq-surface-tint)] border border-[var(--kq-border)] p-3.5 sm:p-4 max-w-md mx-auto">
+      {/* Animated Sculpted Balance Scale */}
+      <div
+        className={`rounded-2xl border p-3.5 sm:p-4 max-w-md mx-auto transition-all duration-300 ${
+          disabled && isBalanced
+            ? 'bg-emerald-500/[0.06] border-emerald-500/40 shadow-[0_10px_28px_-10px_rgba(13,148,136,0.3)]'
+            : 'bg-[var(--kq-bg)]/80 border-[var(--kq-border)]/80 shadow-[inset_0_1px_2px_rgba(20,21,26,0.04)]'
+        }`}
+      >
         <svg viewBox="0 0 320 156" className="w-full h-auto max-h-[168px] mx-auto overflow-visible">
           {/* Base Pedestal */}
-          <rect x="116" y="138" width="88" height="10" rx="5" fill="#6D3DF5" opacity="0.25" />
-          <path d="M160 44 L144 138 L176 138 Z" fill="#6D3DF5" opacity="0.2" />
-          <circle cx="160" cy="44" r="7" fill="#6D3DF5" />
+          <rect
+            x="116"
+            y="138"
+            width="88"
+            height="10"
+            rx="5"
+            fill={disabled && isBalanced ? '#0D9488' : '#5B3CF5'}
+            opacity="0.22"
+          />
+          <path
+            d="M160 44 L144 138 L176 138 Z"
+            fill={disabled && isBalanced ? '#0D9488' : '#5B3CF5'}
+            opacity="0.18"
+          />
+          <circle
+            cx="160"
+            cy="44"
+            r="7.5"
+            fill={disabled && isBalanced ? '#0D9488' : '#5B3CF5'}
+            stroke="rgba(255,255,255,0.65)"
+            strokeWidth="1.5"
+          />
 
           {/* Tilting Beam Group */}
           <g
             style={{
               transform: `rotate(${beamAngle}deg)`,
               transformOrigin: '160px 44px',
-              transition: 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+              transition: 'transform 420ms cubic-bezier(0.16, 1, 0.3, 1)',
             }}
           >
             <line
@@ -66,51 +91,108 @@ export const BalanceScaleBoard: React.FC<{
               y1="44"
               x2="274"
               y2="44"
-              stroke={disabled && isBalanced ? '#10B981' : '#6D3DF5'}
+              stroke={disabled && isBalanced ? '#0D9488' : '#5B3CF5'}
               strokeWidth="6"
               strokeLinecap="round"
             />
-            <circle cx="46" cy="44" r="5" fill="#8B5CF6" stroke="#111318" strokeWidth="1.5" />
-            <circle cx="274" cy="44" r="5" fill="#8B5CF6" stroke="#111318" strokeWidth="1.5" />
+            <line
+              x1="54"
+              y1="42.5"
+              x2="266"
+              y2="42.5"
+              stroke="rgba(255,255,255,0.4)"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
+            <circle
+              cx="46"
+              cy="44"
+              r="5"
+              fill={disabled && isBalanced ? '#2DD4BF' : '#7F63FF'}
+              stroke="rgba(255,255,255,0.75)"
+              strokeWidth="1.4"
+            />
+            <circle
+              cx="274"
+              cy="44"
+              r="5"
+              fill={disabled && isBalanced ? '#2DD4BF' : '#7F63FF'}
+              stroke="rgba(255,255,255,0.75)"
+              strokeWidth="1.4"
+            />
 
-            {/* Left Pan Hangers & Box */}
-            <line x1="46" y1="44" x2="28" y2="96" stroke="#6D3DF5" strokeWidth="2" opacity="0.55" />
-            <line x1="46" y1="44" x2="64" y2="96" stroke="#6D3DF5" strokeWidth="2" opacity="0.55" />
+            {/* Left Pan Hangers & Ceramic Plate */}
+            <line
+              x1="46"
+              y1="44"
+              x2="28"
+              y2="96"
+              stroke={disabled && isBalanced ? '#0D9488' : '#5B3CF5'}
+              strokeWidth="1.8"
+              opacity="0.5"
+            />
+            <line
+              x1="46"
+              y1="44"
+              x2="64"
+              y2="96"
+              stroke={disabled && isBalanced ? '#0D9488' : '#5B3CF5'}
+              strokeWidth="1.8"
+              opacity="0.5"
+            />
             <rect
               x="12"
               y="96"
               width="68"
-              height="28"
+              height="30"
               rx="10"
-              fill="#111318"
-              stroke="#6D3DF5"
-              strokeWidth="2"
+              fill="var(--kq-surface)"
+              stroke={disabled && isBalanced ? '#0D9488' : '#5B3CF5'}
+              strokeWidth="1.8"
             />
             <text
               x="46"
-              y="114"
+              y="115.5"
               textAnchor="middle"
-              fill="#8B5CF6"
+              fill={disabled && isBalanced ? '#0D9488' : '#5B3CF5'}
               fontSize="11.5"
               fontWeight="800"
             >
               {leftExpression}
             </text>
 
-            {/* Right Pan Hangers & Box */}
-            <line x1="274" y1="44" x2="256" y2="96" stroke="#6D3DF5" strokeWidth="2" opacity="0.55" />
-            <line x1="274" y1="44" x2="292" y2="96" stroke="#6D3DF5" strokeWidth="2" opacity="0.55" />
+            {/* Right Pan Hangers & Ceramic Plate */}
+            <line
+              x1="274"
+              y1="44"
+              x2="256"
+              y2="96"
+              stroke={disabled && isBalanced ? '#0D9488' : '#5B3CF5'}
+              strokeWidth="1.8"
+              opacity="0.5"
+            />
+            <line
+              x1="274"
+              y1="44"
+              x2="292"
+              y2="96"
+              stroke={disabled && isBalanced ? '#0D9488' : '#5B3CF5'}
+              strokeWidth="1.8"
+              opacity="0.5"
+            />
             <rect
               x="240"
               y="96"
               width="68"
-              height="28"
+              height="30"
               rx="10"
-              fill={disabled ? (isBalanced ? '#10B981' : '#F59E0B') : '#6D3DF5'}
+              fill={disabled ? (isBalanced ? '#0D9488' : '#D97706') : '#5B3CF5'}
+              stroke="rgba(255,255,255,0.4)"
+              strokeWidth="1"
             />
             <text
               x="274"
-              y="114"
+              y="115.5"
               textAnchor="middle"
               fill="#FFFFFF"
               fontSize="12"
@@ -120,6 +202,13 @@ export const BalanceScaleBoard: React.FC<{
             </text>
           </g>
         </svg>
+
+        {disabled && isBalanced && (
+          <div className="kq-aha-pop flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 pt-1">
+            <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.8} />
+            <span>Balanced · {leftTargetWeight} = {rightTotal}</span>
+          </div>
+        )}
 
         {/* Right Pan Breakdown Pill */}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
