@@ -231,13 +231,19 @@ export const OnboardingFlow: React.FC<{
               className="w-full text-center space-y-6"
             >
               <div className="flex justify-center">
-                <div className="w-56 sm:w-64 aspect-square rounded-[28px] overflow-hidden border border-[var(--kq-border)] bg-[var(--kq-surface)] shadow-sm animate-kq-float">
-                  <img
-                    src={welcomeHeroImg}
-                    alt="KnowIQ"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover dark:brightness-90 dark:contrast-105"
+                <div className="relative">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-4 rounded-[40px] bg-gradient-to-tr from-[#6D3DF5]/18 via-transparent to-teal-400/18 blur-2xl"
                   />
+                  <div className="relative w-56 sm:w-64 aspect-square rounded-[32px] p-1.5 bg-[var(--kq-surface)] border border-[var(--kq-border)] shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_20px_48px_-14px_rgba(91,60,245,0.26)] animate-kq-float">
+                    <img
+                      src={welcomeHeroImg}
+                      alt="KnowIQ"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full rounded-[26px] object-cover dark:brightness-95 dark:contrast-105"
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -275,15 +281,15 @@ export const OnboardingFlow: React.FC<{
                     setAge(10);
                     setStep('QUICK_PICK');
                   }}
-                  className="w-full min-h-[72px] px-5 py-4 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] hover:border-[var(--kq-accent)] active:scale-[0.99] transition-all flex items-center justify-between gap-4 text-left cursor-pointer"
+                  className="kq-card kq-card-interactive w-full min-h-[76px] px-5 py-4 hover:border-[#6D3DF5]/45 flex items-center justify-between gap-4 text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-4 min-w-0">
-                    <span className="text-2xl shrink-0" aria-hidden="true">🧒</span>
+                    <span className="w-11 h-11 rounded-2xl bg-teal-500/12 flex items-center justify-center text-2xl shrink-0" aria-hidden="true">🧒</span>
                     <div className="min-w-0">
                       <p className="text-base font-bold text-[var(--kq-text)]">Under 13</p>
-                      <p className="text-xs text-[var(--kq-muted)] flex items-center gap-1 mt-0.5">
+                      <p className="text-xs font-medium text-[var(--kq-muted)] flex items-center gap-1 mt-0.5">
                         <ShieldCheck className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
-                        <span>Safe Mode · No ads</span>
+                        <span>Safe · Ad-free</span>
                       </p>
                     </div>
                   </div>
@@ -296,13 +302,13 @@ export const OnboardingFlow: React.FC<{
                     setAge(22);
                     setStep('QUICK_PICK');
                   }}
-                  className="w-full min-h-[72px] px-5 py-4 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] hover:border-[var(--kq-accent)] active:scale-[0.99] transition-all flex items-center justify-between gap-4 text-left cursor-pointer"
+                  className="kq-card kq-card-interactive w-full min-h-[76px] px-5 py-4 hover:border-[#6D3DF5]/45 flex items-center justify-between gap-4 text-left cursor-pointer"
                 >
                   <div className="flex items-center gap-4 min-w-0">
-                    <span className="text-2xl shrink-0" aria-hidden="true">🧑</span>
+                    <span className="w-11 h-11 rounded-2xl bg-[#6D3DF5]/12 flex items-center justify-center text-2xl shrink-0" aria-hidden="true">🧑</span>
                     <div className="min-w-0">
                       <p className="text-base font-bold text-[var(--kq-text)]">13 or older</p>
-                      <p className="text-xs text-[var(--kq-muted)] mt-0.5">Full app &amp; duels</p>
+                      <p className="text-xs font-medium text-[var(--kq-muted)] mt-0.5">Full app</p>
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5 text-[var(--kq-muted)] shrink-0" />
@@ -319,12 +325,12 @@ export const OnboardingFlow: React.FC<{
               </h2>
 
               {quickVariant === 'goal' ? (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3.5">
                   {[
-                    { emoji: '🧠', label: 'Focus', mins: 5 },
-                    { emoji: '⚡', label: 'Speed', mins: 3 },
-                    { emoji: '🧩', label: 'Logic', mins: 5 },
-                    { emoji: '💭', label: 'Memory', mins: 5 },
+                    { emoji: '🧠', label: 'Focus', mins: 5, bg: 'bg-[#6D3DF5]/12' },
+                    { emoji: '⚡', label: 'Speed', mins: 3, bg: 'bg-amber-500/12' },
+                    { emoji: '🧩', label: 'Logic', mins: 5, bg: 'bg-teal-500/12' },
+                    { emoji: '💭', label: 'Memory', mins: 5, bg: 'bg-sky-500/12' },
                   ].map((opt) => (
                     <button
                       key={opt.label}
@@ -336,9 +342,9 @@ export const OnboardingFlow: React.FC<{
                         setTeaserCorrect(false);
                         setStep('WARM_UP');
                       }}
-                      className="min-h-[88px] p-4 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] hover:border-[var(--kq-accent)] active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-2 text-center cursor-pointer"
+                      className="kq-card kq-card-interactive min-h-[104px] p-4 hover:border-[#6D3DF5]/45 flex flex-col items-center justify-center gap-2.5 text-center cursor-pointer"
                     >
-                      <span className="text-2xl" aria-hidden="true">{opt.emoji}</span>
+                      <span className={`w-12 h-12 rounded-2xl ${opt.bg} flex items-center justify-center text-2xl`} aria-hidden="true">{opt.emoji}</span>
                       <span className="text-sm font-bold text-[var(--kq-text)]">{opt.label}</span>
                     </button>
                   ))}
@@ -346,9 +352,9 @@ export const OnboardingFlow: React.FC<{
               ) : (
                 <div className="space-y-3">
                   {[
-                    { emoji: '⏱️', label: '2 min', note: 'Light daily habit', mins: 2 },
-                    { emoji: '🔥', label: '5 min', note: 'Best balance', mins: 5 },
-                    { emoji: '🎯', label: '10 min', note: 'Deep focus', mins: 10 },
+                    { emoji: '⏱️', label: '2 min', note: 'Light', mins: 2, bg: 'bg-teal-500/12' },
+                    { emoji: '🔥', label: '5 min', note: 'Balanced', mins: 5, bg: 'bg-amber-500/12' },
+                    { emoji: '🎯', label: '10 min', note: 'Deep', mins: 10, bg: 'bg-[#6D3DF5]/12' },
                   ].map((opt) => (
                     <button
                       key={opt.mins}
@@ -360,13 +366,13 @@ export const OnboardingFlow: React.FC<{
                         setTeaserCorrect(false);
                         setStep('WARM_UP');
                       }}
-                      className="w-full min-h-[68px] px-5 py-3.5 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] hover:border-[var(--kq-accent)] active:scale-[0.99] transition-all flex items-center justify-between gap-4 text-left cursor-pointer"
+                      className="kq-card kq-card-interactive w-full min-h-[72px] px-5 py-3.5 hover:border-[#6D3DF5]/45 flex items-center justify-between gap-4 text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-4 min-w-0">
-                        <span className="text-2xl shrink-0" aria-hidden="true">{opt.emoji}</span>
+                        <span className={`w-11 h-11 rounded-2xl ${opt.bg} flex items-center justify-center text-2xl shrink-0`} aria-hidden="true">{opt.emoji}</span>
                         <div>
                           <p className="text-base font-bold text-[var(--kq-text)]">{opt.label}</p>
-                          <p className="text-xs text-[var(--kq-muted)]">{opt.note}</p>
+                          <p className="text-xs font-medium text-[var(--kq-muted)]">{opt.note}</p>
                         </div>
                       </div>
                       <ChevronRight className="w-5 h-5 text-[var(--kq-muted)] shrink-0" />
@@ -380,7 +386,7 @@ export const OnboardingFlow: React.FC<{
                 onClick={() => finishOnboarding(age, goalMinutes, false)}
                 className="w-full min-h-[44px] text-xs font-semibold text-[var(--kq-muted)] hover:text-[var(--kq-text)] transition-colors cursor-pointer"
               >
-                Skip straight to Task 1 →
+                Skip to start →
               </button>
             </motion.div>
           )}
@@ -395,15 +401,15 @@ export const OnboardingFlow: React.FC<{
                 />
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[var(--kq-accent-ink)]">
-                    Warm-Up · 1 Puzzle
+                    Warm-Up
                   </p>
-                  <h2 className="text-base font-bold text-[var(--kq-text)] leading-snug">
-                    {teaserQuestion.stem}
+                  <h2 className="text-lg font-bold text-[var(--kq-text)] leading-snug">
+                    {language === 'en' ? 'Pick the missing tile.' : teaserQuestion.stem}
                   </h2>
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-4">
+              <div className="kq-card p-4 sm:p-5">
                 <QuestionInteractiveArea
                   question={teaserQuestion}
                   answerState={teaserAnswer}
@@ -424,8 +430,8 @@ export const OnboardingFlow: React.FC<{
                   }`}
                 >
                   {teaserCorrect
-                    ? '✓ Nice! +10 XP added.'
-                    : `${copy.wrongAnswerReassure} Ready for Task 1.`}
+                    ? '✓ Nice! +10 XP'
+                    : 'Good warm-up — let’s play!'}
                 </p>
               )}
             </motion.div>
@@ -440,7 +446,7 @@ export const OnboardingFlow: React.FC<{
             <button
               type="button"
               onClick={() => setStep('AGE_TAP')}
-              className="kq-btn-primary w-full min-h-[54px] px-6 text-base font-bold flex items-center justify-center gap-2 cursor-pointer"
+              className="kq-btn-primary w-full min-h-[54px] px-6 text-base flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{ui.getStartedFast}</span>
               <ArrowRight className="w-5 h-5 shrink-0" />
@@ -470,9 +476,9 @@ export const OnboardingFlow: React.FC<{
               setTeaserCorrect(ok);
               setTeaserChecked(true);
               if (ok) setTeaserFireworks(true);
-              playFeedbackSound(ok ? 'celebrate' : 'wrong', soundEnabled, ok ? 2 : 0);
+              playFeedbackSound(ok ? 'celebrate' : 'nudge', soundEnabled, ok ? 2 : 0);
             }}
-            className="kq-btn-primary w-full min-h-[54px] text-base font-bold disabled:opacity-40 cursor-pointer"
+            className="kq-btn-primary w-full min-h-[54px] text-base disabled:opacity-40 cursor-pointer"
           >
             {copy.checkAnswer}
           </button>
@@ -482,10 +488,10 @@ export const OnboardingFlow: React.FC<{
           <button
             type="button"
             onClick={() => finishOnboarding(age, goalMinutes, teaserCorrect)}
-            className="kq-btn-primary w-full min-h-[54px] text-base font-bold flex items-center justify-center gap-2 cursor-pointer"
+            className="kq-btn-primary w-full min-h-[54px] text-base flex items-center justify-center gap-2 cursor-pointer"
           >
             <Sparkles className="w-4 h-4 shrink-0" />
-            <span>Start Task 1</span>
+            <span>Start</span>
             <ArrowRight className="w-5 h-5 shrink-0" />
           </button>
         )}

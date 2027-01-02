@@ -316,7 +316,7 @@ export const SessionScreen: React.FC<{
       ? localTimedOverride
       : timedPracticeEnabled !== undefined
         ? timedPracticeEnabled
-        : !isCalmAgeDefault;
+        : false;
   const activeDemoKey = question ? resolveMechanicDemoKey(question) : null;
   const shouldShowDemo = Boolean(
     activeDemoKey &&
@@ -620,7 +620,7 @@ export const SessionScreen: React.FC<{
       if (question.type === 'MULTIPLE_CHOICE' || question.type === 'ROTATION_CHOICE') {
         setAnswer((prev) => ({ ...prev, selectedMcqIndex: null }));
       }
-      playFeedbackSound('wrong', soundEnabled, 0);
+      playFeedbackSound('nudge', soundEnabled, 0);
       return;
     }
 
@@ -1145,9 +1145,9 @@ export const SessionScreen: React.FC<{
             );
           })()}
 
-          <div className="rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] p-3.5 text-left space-y-3">
+          <div className="rounded-2xl bg-[var(--kq-bg)]/80 border border-[var(--kq-border)]/75 shadow-[inset_0_1px_2px_rgba(20,21,26,0.04)] p-4 text-left space-y-3">
             <div className="flex items-center justify-between text-xs font-bold text-[var(--kq-muted)]">
-              <span>{isAssessmentMode ? '📊 12-Skill Report' : '📊 Result'}</span>
+              <span>{isAssessmentMode ? '12-Skill Report' : 'Round Complete'}</span>
               <span className="tabular-nums text-[#6D3DF5] dark:text-violet-300">
                 {isAssessmentMode
                   ? '✓ Complete'
@@ -1156,29 +1156,29 @@ export const SessionScreen: React.FC<{
             </div>
 
             <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
-                <p className="text-xs leading-none mb-1" aria-hidden="true">🎯</p>
+              <div className="p-2.5 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_8px_rgba(20,21,26,0.04)]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--kq-muted)] mb-1">Acc</p>
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">{accPct}%</p>
               </div>
-              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
-                <p className="text-xs leading-none mb-1" aria-hidden="true">✓</p>
+              <div className="p-2.5 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_8px_rgba(20,21,26,0.04)]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--kq-muted)] mb-1">Score</p>
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">
                   {summary.correctCount}/{totalQ}
                 </p>
               </div>
-              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
-                <p className="text-xs leading-none mb-1" aria-hidden="true">⏱</p>
+              <div className="p-2.5 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_8px_rgba(20,21,26,0.04)]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--kq-muted)] mb-1">Time</p>
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">{timeLabel}</p>
               </div>
-              <div className="p-2 rounded-xl bg-[var(--kq-surface-tint)]">
-                <p className="text-xs leading-none mb-1" aria-hidden="true">🔥</p>
+              <div className="p-2.5 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_8px_rgba(20,21,26,0.04)]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--kq-muted)] mb-1">Best</p>
                 <p className="text-sm font-bold text-[var(--kq-text)] tabular-nums">
-                  {summary.bestCombo}x
+                  {summary.bestCombo}×
                 </p>
               </div>
             </div>
 
-            <div className="px-2.5 py-2 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] flex items-center gap-2 text-xs text-[var(--kq-text)]">
+            <div className="px-3 py-2 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)]/75 shadow-xs flex items-center gap-2 text-xs font-medium text-[var(--kq-text)]">
               <Sparkles className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
               <span className="truncate">{adaptiveHint}</span>
             </div>
@@ -1463,20 +1463,20 @@ export const SessionScreen: React.FC<{
         </div>
       )}
 
-      {/* Top Bar */}
-      <header className="border-b border-[var(--kq-border)] bg-[var(--kq-surface)] px-3 sm:px-[var(--phi-space-lg)] pb-2.5 kq-safe-top-pad">
-        <div className="max-w-[var(--phi-measure-focus)] mx-auto flex items-center gap-2 sm:gap-3">
+      {/* Zen Top Bar — crisp light glass with minimal chrome for full puzzle focus */}
+      <header className="bg-[var(--kq-surface)]/85 backdrop-blur-md border-b border-[var(--kq-border)]/65 shadow-[0_1px_12px_rgba(20,21,26,0.03)] px-3 sm:px-[var(--phi-space-lg)] pb-2.5 kq-safe-top-pad sticky top-0 z-30">
+        <div className="max-w-[var(--phi-measure-focus)] mx-auto flex items-center gap-2.5 sm:gap-3">
           <button
             onClick={requestExit}
-            className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]"
+            className="min-h-[40px] min-w-[40px] rounded-full border border-transparent hover:border-[var(--kq-border)]/80 flex items-center justify-center text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]/80 hover:text-[var(--kq-text)] transition-all cursor-pointer"
             aria-label="Exit session"
           >
             <X className="w-5 h-5" />
           </button>
 
-          {/* Segmented Live Beat Progress Strip */}
+          {/* Calm Recessed Progress Strip */}
           <div
-            className={`flex-1 flex items-center ${config.questions.length > 10 ? 'gap-0.5' : 'gap-1'}`}
+            className={`flex-1 flex items-center ${config.questions.length > 10 ? 'gap-0.5' : 'gap-1.5'} p-1 rounded-full bg-[var(--kq-bg)]/75 border border-[var(--kq-border)]/60 shadow-[inset_0_1px_2px_rgba(20,21,26,0.05)]`}
             role="progressbar"
             aria-valuenow={index + (feedback ? 1 : 0)}
             aria-valuemin={0}
@@ -1488,16 +1488,16 @@ export const SessionScreen: React.FC<{
               return (
                 <div
                   key={i}
-                  className={`h-2.5 flex-1 rounded-full transition-all duration-300 ${
+                  className={`h-2 flex-1 rounded-full transition-all duration-300 ${
                     outcome
                       ? outcome.correct
                         ? outcome.hintsUsed > 0
-                          ? 'bg-amber-400'
-                          : 'bg-emerald-500'
-                        : 'bg-rose-400'
+                          ? 'bg-gradient-to-b from-amber-300 to-amber-500 shadow-[0_1px_4px_rgba(245,158,11,0.35)]'
+                          : 'bg-gradient-to-b from-emerald-400 to-emerald-500 shadow-[0_1px_4px_rgba(16,185,129,0.35)]'
+                        : 'bg-gradient-to-b from-rose-300 to-rose-500'
                       : isCurrent
-                        ? 'bg-[#6D3DF5] dark:bg-violet-400 scale-y-110'
-                        : 'bg-[var(--kq-surface-tint)]'
+                        ? 'bg-gradient-to-r from-[#6D3DF5] to-[#8C68FF] shadow-[0_0_8px_rgba(109,61,245,0.48)]'
+                        : 'bg-[var(--kq-surface-tint)]/75'
                   }`}
                 />
               );
@@ -1511,10 +1511,10 @@ export const SessionScreen: React.FC<{
               aria-pressed={isSpeakingQuestion}
               aria-label={isSpeakingQuestion ? 'Stop reading question' : 'Read question aloud'}
               title={isSpeakingQuestion ? 'Stop' : 'Read question'}
-              className={`min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+              className={`min-h-[38px] min-w-[38px] rounded-full border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                 isSpeakingQuestion
-                  ? 'bg-[var(--kq-accent)] text-white'
-                  : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+                  ? 'bg-[var(--kq-accent)] border-[var(--kq-accent)] text-white shadow-[0_4px_12px_-2px_rgba(91,60,245,0.4)]'
+                  : 'border-transparent hover:border-[var(--kq-border)]/80 text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]/80 hover:text-[var(--kq-text)]'
               }`}
             >
               {isSpeakingQuestion ? (
@@ -1533,16 +1533,16 @@ export const SessionScreen: React.FC<{
                 aria-expanded={showHeaderControls}
                 aria-label="Session controls"
                 title="Controls"
-                className={`min-h-[38px] min-w-[38px] rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                className={`min-h-[38px] min-w-[38px] rounded-full border flex items-center justify-center transition-all cursor-pointer ${
                   showHeaderControls
-                    ? 'bg-[var(--kq-accent-soft)] text-[var(--kq-accent-ink)]'
-                    : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+                    ? 'bg-[var(--kq-accent-soft)] border-[var(--kq-accent)]/30 text-[var(--kq-accent-ink)]'
+                    : 'border-transparent hover:border-[var(--kq-border)]/80 text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]/80 hover:text-[var(--kq-text)]'
                 }`}
               >
                 <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
               </button>
               {showHeaderControls && (
-                <div className="kq-panel-fade absolute right-0 top-11 z-40 w-44 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] shadow-xl p-2 space-y-1">
+                <div className="kq-panel-fade absolute right-0 top-11 z-40 w-44 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] shadow-[0_12px_32px_-8px_rgba(20,21,26,0.18)] p-2 space-y-1">
                   {!isAssessmentMode && !feedback && (
                     <button
                       type="button"
@@ -1590,88 +1590,53 @@ export const SessionScreen: React.FC<{
             </div>
           )}
 
-          {doubleXpActive && (
-            <span className="px-2 py-1 rounded-lg bg-[#6D3DF5] text-white text-[11px] font-bold flex items-center gap-0.5 shrink-0">
-              <Zap className="w-3 h-3 fill-current" /> 2×
-            </span>
-          )}
-
-          {!isCompetition && (
-            <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-[var(--kq-surface-tint)] text-xs font-bold text-rose-500 tabular-nums shrink-0">
+          {!isCompetition && !unlimitedHeartsActive && resources.heartsRemaining <= 2 && (
+            <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-rose-500/10 text-xs font-bold text-rose-500 tabular-nums shrink-0">
               <Heart className="w-3.5 h-3.5 fill-rose-500" />
-              <span>{unlimitedHeartsActive ? '∞' : resources.heartsRemaining}</span>
+              <span>{resources.heartsRemaining}</span>
             </div>
           )}
 
-          <span className="text-xs font-bold text-[var(--kq-muted)] tabular-nums shrink-0">
+          <span className="text-xs font-bold text-[var(--kq-muted)] tabular-nums shrink-0 min-w-[2.2rem] text-right">
             {index + 1}/{config.questions.length}
           </span>
         </div>
       </header>
 
-      <main className="flex-1 max-w-[var(--phi-measure-focus)] w-full mx-auto px-3 sm:px-[var(--phi-space-lg)] py-[var(--phi-space-md)] sm:py-[var(--phi-space-lg)] space-y-[var(--phi-space-md)]">
-        {/* Compact Flow Gauge — only shows when streak/bonus is active to keep calm screens spotless */}
-        {(isOverdrive || isSpecialTask || combo > 0) && (
-          <div
-            className={`rounded-xl border px-3.5 py-2 flex items-center justify-between gap-2 text-xs transition-colors ${
-              isFeverMode
-                ? 'bg-[var(--kq-accent-soft)] border-[var(--kq-accent)]/40'
-                : 'bg-[var(--kq-surface)] border-[var(--kq-border)]'
-            }`}
-          >
-            <p className="font-semibold text-[var(--kq-text)] truncate flex items-center gap-1.5">
-              {isOverdrive ? (
-                <Flame className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
-              ) : (
-                <Gift className="w-3.5 h-3.5 text-[var(--kq-accent)] shrink-0" />
-              )}
-              <span className="truncate">
-                {isFeverMode
-                  ? `Fever 2× · ${combo} streak`
-                  : isOverdrive
-                    ? `Overdrive ${combo}×`
-                    : isSpecialTask
-                      ? 'Bonus Stage'
-                      : `Streak ${combo}`}
-              </span>
-            </p>
-            <div className="flex items-center gap-1 shrink-0" title="3 for Overdrive, 5 for Fever 2×">
-              {[1, 2, 3, 4, 5].map((step) => (
-                <span
-                  key={step}
-                  className={`h-1.5 w-3 rounded-full transition-colors duration-200 ${
-                    combo >= step ? 'bg-[var(--kq-accent)]' : 'bg-[var(--kq-surface-tint)]'
-                  }`}
-                />
-              ))}
-              <span className="text-[11px] font-bold text-[var(--kq-muted)] tabular-nums ml-1 whitespace-nowrap">
-                {isFeverMode ? '2×' : isOverdrive ? `${combo}×` : `${combo}/3`}
-              </span>
-            </div>
+      <main className="flex-1 max-w-[var(--phi-measure-focus)] w-full mx-auto px-3 sm:px-[var(--phi-space-lg)] py-[var(--phi-space-md)] sm:py-[var(--phi-space-lg)] space-y-3.5">
+        {/* Whisper Flow Pill — only appears on real 3+ streaks so calm rounds stay spotless */}
+        {isOverdrive && (
+          <div className="flex items-center justify-center">
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tabular-nums transition-colors ${
+                isFeverMode
+                  ? 'bg-[#6D3DF5]/15 text-[#6D3DF5] dark:text-violet-300'
+                  : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
+              }`}
+            >
+              <Flame className="w-3.5 h-3.5 fill-current" />
+              {isFeverMode ? `2× · ${combo} in a row` : `${combo} in a row`}
+            </span>
           </div>
         )}
 
-        {/* Live Ghost Race Pace Bar (when replaying a stage with a personal best time) */}
-        {ghostBestTimeMs && ghostBestTimeMs > 0 && !isCompetition && (
-          <div className="rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-[#6D3DF5] dark:text-violet-300 flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5" /> Ghost Race
-            </span>
+        {/* Quiet Ghost Pace Chip (only when timer is enabled & replaying a personal best) */}
+        {isTimerEnabled && ghostBestTimeMs && ghostBestTimeMs > 0 && !isCompetition && (
+          <div className="flex items-center justify-center">
             {(() => {
               const elapsedSec = Math.max(0, Math.round((nowMs - sessionStartRef.current) / 1000));
               const ghostSec = Math.max(1, Math.round(ghostBestTimeMs / 1000));
               const diff = ghostSec - elapsedSec;
               return (
                 <span
-                  className={`font-bold tabular-nums ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--kq-surface-tint)]/60 text-xs font-semibold tabular-nums ${
                     diff >= 0
                       ? 'text-emerald-600 dark:text-emerald-400'
                       : 'text-amber-600 dark:text-amber-300'
                   }`}
                 >
-                  {diff >= 0
-                    ? `${diff}s under your ${ghostSec}s Best Ghost`
-                    : `${Math.abs(diff)}s past ${ghostSec}s Best Ghost`}
+                  <Zap className="w-3 h-3" />
+                  {diff >= 0 ? `−${diff}s vs best` : `+${Math.abs(diff)}s vs best`}
                 </span>
               );
             })()}
@@ -1773,7 +1738,7 @@ export const SessionScreen: React.FC<{
               )}
               <button
                 onClick={onExit}
-                className="w-full sm:w-auto min-h-[46px] px-6 py-2.5 rounded-2xl bg-[#6D3DF5] text-white font-bold text-sm"
+                className="kq-btn-primary w-full sm:w-auto min-h-[46px] px-6 py-2.5 text-sm"
               >
                 {copy.backToHome}
               </button>
@@ -1782,7 +1747,7 @@ export const SessionScreen: React.FC<{
         ) : (
           <div
             key={question.id}
-            className="kq-question-enter rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] p-5 sm:p-7 space-y-5 relative"
+            className="kq-question-enter kq-card p-5 sm:p-7 space-y-5 relative shadow-[0_2px_6px_rgba(20,21,26,0.05),0_20px_48px_-14px_rgba(91,60,245,0.14)]"
           >
             {floatingPopup && (
               <div
@@ -1798,107 +1763,100 @@ export const SessionScreen: React.FC<{
               </div>
             )}
 
-            <SoftFocusTimerBar
-              questionId={question.id}
-              targetMs={getSoftTimerTargetMs(question.type, question.difficultyLevel)}
-              paused={Boolean(feedback) || showExitConfirm}
-              onTickFocus={(inWin) => {
-                inFocusWindowRef.current = inWin;
-              }}
-            />
+            {isTimerEnabled && !isAssessmentMode && (
+              <SoftFocusTimerBar
+                questionId={question.id}
+                targetMs={getSoftTimerTargetMs(question.type, question.difficultyLevel)}
+                paused={Boolean(feedback) || showExitConfirm}
+                onTickFocus={(inWin) => {
+                  inFocusWindowRef.current = inWin;
+                }}
+              />
+            )}
 
-            <div className="space-y-1.5">
-              {(config.worldTitle || config.unitTitle || isAssessmentMode) && (
-                <p className="text-[11px] font-semibold text-[var(--kq-accent-ink)] break-words">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--kq-muted)]">
+              <div className="flex items-center gap-2 min-w-0">
+                <QuestionMotionCue
+                  questionId={question.id}
+                  questionType={question.type}
+                  reducedMotion={reducedMotion}
+                />
+                <span className="truncate">
                   {isAssessmentMode
-                    ? `${ui.assessmentTitle} · ${index + 1}/${config.questions.length}`
-                    : [config.worldTitle, config.unitTitle].filter(Boolean).join(' · ')}
-                </p>
-              )}
-              <div className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--kq-muted)]">
-                <div className="flex items-center gap-2 min-w-0">
-                  <QuestionMotionCue
-                    questionId={question.id}
-                    questionType={question.type}
-                    reducedMotion={reducedMotion}
-                  />
-                  <span className="truncate">
-                    {question.gameName
-                      ? question.gameName
-                      : question.type === 'DOMINO_SEQUENCE'
-                        ? 'Domino pattern'
-                        : question.type === 'NUMBER_MATRIX'
-                          ? 'Number puzzle'
-                          : question.type === 'SYMBOL_ALGEBRA'
-                            ? 'Symbol math'
-                            : question.type === 'CHIMP_TEST'
-                              ? 'Tap 1 to N'
-                              : question.type === 'DIGIT_SPAN'
-                                ? 'Digit recall'
-                                : question.type === 'FEATURE_MATCH'
-                                  ? 'Spot changed tile'
-                                  : question.type === 'CUBE_NET'
-                                    ? 'Fold the cube'
-                                    : question.type === 'PAPER_FOLD'
-                                      ? 'Paper fold punch'
-                                      : question.type === 'GEAR_TRAIN'
-                                        ? 'Gear spin logic'
-                                        : question.type === 'SWITCH_CODE'
-                                          ? 'Trace switch code'
-                                          : question.type === 'CORSI_SPAN'
-                                            ? 'Light pad recall'
-                                            : question.type === 'SPATIAL_ADDITION'
-                                              ? 'Overlap cancel'
-                                              : question.type === 'FLANKER_ARROWS'
-                                                ? 'Center arrow focus'
-                                                : question.type === 'GO_NOGO'
-                                                  ? 'Go / No-Go reflex'
-                                                  : question.type === 'TOWER_OF_LONDON'
-                                                    ? 'Stack planner'
-                                                    : question.type === 'TRAIL_MAKING'
-                                                      ? '1 → A → 2 trail'
-                                                      : question.type === 'VISUAL_NBACK'
-                                                        ? 'N-Back match'
-                                                        : question.type === 'WATER_LEVEL'
-                                                          ? 'Water level physics'
-                                                          : question.type === 'OBJECT_3D_CHALLENGE'
-                                                            ? 'Turn the shape'
-                                      : question.type === 'BALANCE_SCALE'
-                                        ? 'Balance both sides'
-                                        : question.type === 'PATH_TRACE'
-                                          ? 'Tap where it lands'
-                                          : question.type === 'LOGIC_DEDUCTION'
-                                            ? 'Use clues · Mark ✓'
-                                            : question.type === 'GROUP_SORT'
-                                              ? 'Pick matching tiles'
-                                              : question.type === 'MEMORY_GRID'
-                                                ? 'Remember the lights'
-                                                : question.type === 'ROTATION_CHOICE'
-                                                  ? 'Turn & match'
-                                                  : question.type === 'PATTERN_MATRIX'
-                                                    ? 'Missing tile'
-                                                    : question.type === 'PAIRS_MATCH'
-                                                      ? 'Match pairs'
-                                                      : question.type === 'ORDER_SEQUENCE'
-                                                        ? 'Tap in order'
-                                                        : question.type === 'SYMBOL_SEARCH'
-                                                          ? 'Find matches'
-                                                          : question.type === 'RULE_SWITCH'
-                                                            ? 'Follow new rule'
-                                                            : question.type === 'STROOP_SPRINT'
-                                                              ? 'Quick tap'
-                                                              : question.type === 'SENTENCE_BUILD'
-                                                                ? 'Put in order'
-                                                                : `${question.area.replace('_', ' ')} · ${config.beatLabels[index] ?? 'Practice'}`}
-                  </span>
-                </div>
-                <span className="tabular-nums shrink-0">
-                  {!isAssessmentMode && config.beatLabels[index] && config.beatLabels[index] !== question.gameName
-                    ? `${config.beatLabels[index]} · `
+                    ? `${ui.assessmentTitle} · `
                     : ''}
-                  Lv.{question.difficultyLevel}
+                  {question.gameName
+                    ? question.gameName
+                    : question.type === 'DOMINO_SEQUENCE'
+                      ? 'Domino'
+                      : question.type === 'NUMBER_MATRIX'
+                        ? 'Numbers'
+                        : question.type === 'SYMBOL_ALGEBRA'
+                          ? 'Symbols'
+                          : question.type === 'CHIMP_TEST'
+                            ? 'Tap 1–N'
+                            : question.type === 'DIGIT_SPAN'
+                              ? 'Digits'
+                              : question.type === 'FEATURE_MATCH'
+                                ? 'Spot change'
+                                : question.type === 'CUBE_NET'
+                                  ? 'Fold cube'
+                                  : question.type === 'PAPER_FOLD'
+                                    ? 'Paper fold'
+                                    : question.type === 'GEAR_TRAIN'
+                                      ? 'Gears'
+                                      : question.type === 'SWITCH_CODE'
+                                        ? 'Switches'
+                                        : question.type === 'CORSI_SPAN'
+                                          ? 'Light pads'
+                                          : question.type === 'SPATIAL_ADDITION'
+                                            ? 'Overlap'
+                                            : question.type === 'FLANKER_ARROWS'
+                                              ? 'Center arrow'
+                                              : question.type === 'GO_NOGO'
+                                                ? 'Go / No-Go'
+                                                : question.type === 'TOWER_OF_LONDON'
+                                                  ? 'Stacks'
+                                                  : question.type === 'TRAIL_MAKING'
+                                                    ? '1 → A → 2'
+                                                    : question.type === 'VISUAL_NBACK'
+                                                      ? 'N-Back'
+                                                      : question.type === 'WATER_LEVEL'
+                                                        ? 'Water level'
+                                                        : question.type === 'OBJECT_3D_CHALLENGE'
+                                                          ? 'Shape'
+                                                          : question.type === 'BALANCE_SCALE'
+                                                            ? 'Balance'
+                                                            : question.type === 'PATH_TRACE'
+                                                              ? 'Path'
+                                                              : question.type === 'LOGIC_DEDUCTION'
+                                                                ? 'Clues'
+                                                                : question.type === 'GROUP_SORT'
+                                                                  ? 'Groups'
+                                                                  : question.type === 'MEMORY_GRID'
+                                                                    ? 'Memory'
+                                                                    : question.type === 'ROTATION_CHOICE'
+                                                                      ? 'Rotate'
+                                                                      : question.type === 'PATTERN_MATRIX'
+                                                                        ? 'Pattern'
+                                                                        : question.type === 'PAIRS_MATCH'
+                                                                          ? 'Pairs'
+                                                                          : question.type === 'ORDER_SEQUENCE'
+                                                                            ? 'Order'
+                                                                            : question.type === 'SYMBOL_SEARCH'
+                                                                              ? 'Match'
+                                                                              : question.type === 'RULE_SWITCH'
+                                                                                ? 'Rule'
+                                                                                : question.type === 'STROOP_SPRINT'
+                                                                                  ? 'Ink color'
+                                                                                  : question.type === 'SENTENCE_BUILD'
+                                                                                    ? 'Reverse'
+                                                                                    : config.beatLabels[index] ?? 'Puzzle'}
                 </span>
               </div>
+              <span className="tabular-nums shrink-0 text-[11px] opacity-75">
+                Lv.{question.difficultyLevel}
+              </span>
             </div>
 
             {showSafetyNetGuide && (
@@ -1975,11 +1933,11 @@ export const SessionScreen: React.FC<{
               <div
                 role="status"
                 aria-live="polite"
-                className="kq-feedback-enter px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2 text-xs sm:text-sm text-[var(--kq-text)]"
+                className="kq-feedback-enter px-3.5 py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 shadow-[0_4px_14px_-6px_rgba(245,158,11,0.28)] flex items-start gap-2 text-xs sm:text-sm text-[var(--kq-text)]"
               >
                 <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold text-amber-700 dark:text-amber-300">Try again · </span>
+                  <span className="font-bold text-amber-700 dark:text-amber-300">Almost · </span>
                   <span>{socraticNudge}</span>
                 </div>
               </div>
@@ -2018,7 +1976,7 @@ export const SessionScreen: React.FC<{
             )}
 
             {hintsShown > 0 && !feedback && (
-              <div className="kq-feedback-enter p-3 rounded-2xl bg-[#FFF3DC] dark:bg-[#3F3524] text-xs sm:text-sm font-semibold text-[#111318] dark:text-[#FFF3DC] flex items-start justify-between gap-2">
+              <div className="kq-feedback-enter p-3.5 rounded-2xl bg-[#FFF6E5] dark:bg-[#3A2F1F] border border-amber-400/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_4px_14px_-6px_rgba(245,158,11,0.2)] text-xs sm:text-sm font-semibold text-[#111318] dark:text-[#FFF3DC] flex items-start justify-between gap-2">
                 <div className="space-y-1 min-w-0 flex-1">
                   {question.hints.slice(0, hintsShown).map((h, i) => (
                     <p key={i}>
@@ -2102,7 +2060,7 @@ export const SessionScreen: React.FC<{
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2.5 pt-1">
+            <div className="flex items-center justify-between gap-3 pt-1">
               {!feedback ? (
                 <>
                   {isAssessmentMode ? (
@@ -2113,16 +2071,16 @@ export const SessionScreen: React.FC<{
                     <button
                       disabled={hintsShown >= question.hints.length}
                       onClick={handleUseHint}
-                      className="min-h-[44px] px-3.5 py-2 rounded-xl border border-[var(--kq-border)] text-xs font-bold text-[var(--kq-text)] disabled:opacity-40 flex items-center gap-1.5 hover:bg-[var(--kq-surface-tint)] tabular-nums"
+                      className="kq-btn-secondary min-h-[46px] px-4 rounded-2xl text-xs font-bold disabled:opacity-40 flex items-center gap-1.5 tabular-nums cursor-pointer"
                     >
-                      <Lightbulb className="w-4 h-4 text-[#FFB020]" /> {copy.hintLabel} (
-                      {unlimitedHintsActive ? '∞' : resources.hintsRemaining})
+                      <Lightbulb className="w-4 h-4 text-amber-500" /> {copy.hintLabel}{' '}
+                      <span className="opacity-70">{unlimitedHintsActive ? '∞' : resources.hintsRemaining}</span>
                     </button>
                   )}
                   <button
                     disabled={!canCheck}
                     onClick={handleCheck}
-                    className="min-h-[46px] px-6 sm:px-7 py-2 rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] disabled:opacity-40 text-white font-bold text-sm tracking-wide transition-colors"
+                    className="kq-btn-primary min-h-[48px] px-7 sm:px-8 rounded-2xl disabled:opacity-35 disabled:shadow-none disabled:transform-none text-sm tracking-wide cursor-pointer"
                   >
                     {copy.checkAnswer}
                   </button>
@@ -2130,7 +2088,7 @@ export const SessionScreen: React.FC<{
               ) : (
                 <button
                   onClick={handleNext}
-                  className="w-full min-h-[48px] rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b font-bold text-sm tracking-wide transition-colors"
+                  className="kq-btn-primary w-full min-h-[50px] rounded-2xl text-sm tracking-wide cursor-pointer"
                 >
                   {index < config.questions.length - 1 ? copy.continueText : copy.viewReport}
                 </button>

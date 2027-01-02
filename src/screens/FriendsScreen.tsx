@@ -560,11 +560,11 @@ export const FriendsScreen: React.FC<{
 
   return (
     <div className="space-y-6">
-      {/* Minimal Open Underline Tabs: airy, zero box-in-box chrome */}
+      {/* Sculpted Open Underline Tabs: airy, grounded 3-tab bar */}
       <div
         role="tablist"
         aria-label="Friends sections"
-        className="flex items-center gap-6 border-b border-[var(--kq-border)]/45 px-1"
+        className="flex items-center gap-7 px-1 border-b border-[var(--kq-border)]/70"
       >
         {([
           { id: 'league', label: 'League', Icon: Crown },
@@ -579,18 +579,24 @@ export const FriendsScreen: React.FC<{
               role="tab"
               aria-selected={active}
               onClick={() => setFriendsTab(id)}
-              className={`relative min-h-[44px] px-1 pb-2.5 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`relative min-h-[44px] px-1 pb-2 text-sm whitespace-nowrap transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                 active
-                  ? 'text-[var(--kq-text)]'
-                  : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+                  ? 'font-bold text-[var(--kq-text)]'
+                  : 'font-medium text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
               }`}
             >
-              <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#6D3DF5] dark:text-violet-300' : ''}`} strokeWidth={1.9} aria-hidden="true" />
+              <Icon
+                className={`w-4 h-4 shrink-0 transition-colors ${
+                  active ? 'text-[#6D3DF5] dark:text-violet-300' : 'opacity-70'
+                }`}
+                strokeWidth={active ? 2.1 : 1.75}
+                aria-hidden="true"
+              />
               <span>{label}</span>
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute left-0 right-0 -bottom-px h-[2.5px] rounded-full bg-[#6D3DF5] dark:bg-violet-400"
+                  className="absolute left-1 right-1 bottom-0.5 h-[2.5px] rounded-full bg-gradient-to-r from-[#6D3DF5] to-[#14B8A6] transition-all"
                 />
               )}
             </button>
@@ -981,27 +987,35 @@ export const FriendsScreen: React.FC<{
             </div>
           )}
 
-          {/* Addictive Personal Chase & Promotion Spotlight */}
-          <div className="rounded-2xl bg-black/26 px-3.5 py-3 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-9 h-9 rounded-xl bg-[#6D3DF5] text-white font-display font-bold text-sm flex items-center justify-center tabular-nums shrink-0 shadow-sm">
+          {/* Personal Chase & Promotion Spotlight */}
+          <div className="rounded-2xl bg-white/[0.08] backdrop-blur-md px-4 py-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span
+                  className={`w-9 h-9 rounded-xl font-display font-bold text-sm flex items-center justify-center tabular-nums shrink-0 shadow-sm ${
+                    selfZone === 'promotion'
+                      ? 'bg-gradient-to-br from-emerald-400 to-teal-400 text-[#07261F]'
+                      : selfZone === 'demotion'
+                        ? 'bg-gradient-to-br from-rose-400 to-amber-400 text-[#2B0A10]'
+                        : 'bg-gradient-to-br from-[#7C4DFF] to-[#6D3DF5] text-white'
+                  }`}
+                >
                   #{selfRank}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold truncate">
+                  <p className="text-[13px] font-bold leading-tight truncate text-white">
                     {selfZone === 'promotion'
                       ? nextLeague
-                        ? `↑ ${nextLeague.name}`
+                        ? `↑ ${nextLeague.name.replace(' League', '').replace(' Crown', '')}`
                         : '👑 Top 3'
                       : selfZone === 'demotion'
-                        ? '↓ Bottom 3'
-                        : `Safe · +${xpToPromote} XP`}
+                        ? 'Bottom 3'
+                        : 'Top 3 race'}
                   </p>
-                  <p className="text-[11px] text-white/75 tabular-nums truncate">
+                  <p className="text-[11px] font-medium text-white/75 tabular-nums truncate mt-0.5">
                     {rowAbove
                       ? `+${xpToOvertake} XP → #${selfRank - 1}`
-                      : `#1 · ${weeklyXp} XP`}
+                      : `Leading · ${weeklyXp} XP`}
                   </p>
                 </div>
               </div>
@@ -1009,31 +1023,51 @@ export const FriendsScreen: React.FC<{
                 <button
                   type="button"
                   onClick={onReturnHome}
-                  className="kq-btn-primary min-h-[38px] px-3.5 text-xs inline-flex items-center gap-1.5 shrink-0"
+                  className="min-h-[38px] px-4 rounded-full bg-gradient-to-r from-[#7C4DFF] to-[#14B8A6] hover:brightness-105 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 shadow-[0_6px_18px_-6px_rgba(124,77,255,0.75)] active:scale-[0.97] transition-all cursor-pointer"
                 >
-                  <Play className="w-3.5 h-3.5 fill-current" /> Play
+                  <Play className="w-3 h-3 fill-current" aria-hidden="true" /> Play
                 </button>
               )}
             </div>
 
-            {/* Live Promotion Cutoff Progress Bar */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-bold text-white/85 tabular-nums">
-                <span>Top 3</span>
-                <span>
-                  {selfRank <= 3 ? '✓ Top 3' : `${weeklyXp} / ${(promoCutoffRow?.xp ?? 0) + 1} XP`}
+            {/* Promotion Progress Bar */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-semibold tracking-wide text-white/85 tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      selfZone === 'promotion'
+                        ? 'bg-emerald-300'
+                        : selfZone === 'demotion'
+                          ? 'bg-rose-400'
+                          : 'bg-teal-300'
+                    }`}
+                  />
+                  Top 3
+                </span>
+                <span
+                  className={`font-bold ${
+                    selfRank <= 3
+                      ? 'text-emerald-300'
+                      : selfZone === 'demotion'
+                        ? 'text-rose-300'
+                        : 'text-violet-200'
+                  }`}
+                >
+                  {selfRank <= 3 ? '✓ In' : `+${xpToPromote} XP`}
                 </span>
               </div>
-              <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
+              <div className="h-2 rounded-full bg-white/14 overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all duration-500 ${
                     selfZone === 'promotion'
-                      ? 'bg-[#6D3DF5]'
+                      ? 'bg-gradient-to-r from-emerald-400 to-teal-300 shadow-[0_0_12px_rgba(45,212,191,0.55)]'
                       : selfZone === 'demotion'
-                        ? 'bg-rose-400'
-                        : 'bg-sky-400'
+                        ? 'bg-gradient-to-r from-rose-400 to-amber-400 shadow-[0_0_12px_rgba(251,113,133,0.45)]'
+                        : 'bg-gradient-to-r from-violet-400 via-[#7C4DFF] to-teal-300 shadow-[0_0_12px_rgba(124,77,255,0.55)]'
                   }`}
-                  style={{ width: `${promoBarPct}%` }}
+                  style={{ width: `${selfRank <= 3 ? 100 : Math.max(4, promoBarPct)}%` }}
                 />
               </div>
             </div>
@@ -1415,7 +1449,7 @@ export const FriendsScreen: React.FC<{
                 setNudgedId(coopSnapshot.partner.id);
                 setTimeout(() => setNudgedId(null), 2600);
               }}
-              className="w-full min-h-[42px] rounded-xl bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center justify-center gap-1.5 px-3 cursor-pointer transition-colors"
+              className="kq-btn-secondary w-full min-h-[42px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 px-3 cursor-pointer"
             >
               {nudgedId === coopSnapshot.partner.id
                 ? `✓ ${coopSnapshot.nudgeReply}`
@@ -1430,53 +1464,51 @@ export const FriendsScreen: React.FC<{
       {friendsTab === 'duels' && (
         <div className="space-y-6">
       {/* Live Cloud 1v1 Seeded Duels */}
-      <section className="kq-card p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] flex items-center gap-2">
-            <Link2 className="w-5 h-5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+      <section className="kq-card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold tracking-tight text-[var(--kq-text)] flex items-center gap-2">
+            <Link2 className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" strokeWidth={2.1} />
             1v1 Duel
           </h2>
           {cloudUid && (
-            <span className="px-2.5 py-1 rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
-              ● Live
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              Live
             </span>
           )}
         </div>
 
         {!cloudUid ? (
-          <div className="p-4 rounded-2xl bg-[var(--kq-surface-tint)]/55 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p className="text-xs font-semibold text-[var(--kq-muted)]">
-              🔑 Sign in
-            </p>
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <span className="text-xs font-medium text-[var(--kq-muted)]">
+              Cloud rooms
+            </span>
             {onSignInGoogle && (
               <button
                 onClick={() => void onSignInGoogle()}
-                className="min-h-[42px] px-4 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white active:scale-[0.99] text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 transition-all shadow-sm"
+                className="kq-btn-primary min-h-[42px] px-5 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
               >
-                <LogIn className="w-4 h-4 text-violet-200" /> Google Sign In
+                <LogIn className="w-3.5 h-3.5" /> Sign in
               </button>
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-2xl bg-[var(--kq-surface-tint)]/55 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[var(--kq-text)]">⚡ Q</span>
-                <div className="flex gap-1.5">
-                  {([5, 8, 10] as const).map((q) => (
-                    <button
-                      key={q}
-                      onClick={() => setCloudQuestionCount(q)}
-                      className={`px-3 py-1 rounded-lg text-xs font-bold tabular-nums transition-colors ${
-                        cloudQuestionCount === q
-                          ? 'bg-[#6D3DF5] text-white'
-                          : 'bg-[var(--kq-surface)] text-[var(--kq-text)]'
-                      }`}
-                    >
-                      {q}Q
-                    </button>
-                  ))}
-                </div>
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2.5 items-center">
+              <div className="flex items-center gap-1 rounded-2xl border border-[var(--kq-border)]/75 bg-[var(--kq-bg)]/75 shadow-[inset_0_1px_2px_rgba(20,21,26,0.05)] p-1">
+                {([5, 8, 10] as const).map((q) => (
+                  <button
+                    key={q}
+                    onClick={() => setCloudQuestionCount(q)}
+                    className={`flex-1 min-h-[36px] rounded-xl text-xs font-bold tabular-nums transition-all cursor-pointer ${
+                      cloudQuestionCount === q
+                        ? 'bg-[var(--kq-surface)] text-[#6D3DF5] dark:text-violet-300 border border-[var(--kq-border)]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_6px_rgba(20,21,26,0.08)]'
+                        : 'border border-transparent text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+                    }`}
+                  >
+                    {q}Q
+                  </button>
+                ))}
               </div>
               <button
                 disabled={creatingCloudDuel}
@@ -1488,73 +1520,67 @@ export const FriendsScreen: React.FC<{
                     await onCreateCloudDuel(cloudQuestionCount);
                   } catch (err) {
                     setDuelError(
-                      err instanceof Error
-                        ? err.message
-                        : 'Failed to create room.'
+                      err instanceof Error ? err.message : 'Retry'
                     );
                   } finally {
                     setCreatingCloudDuel(false);
                   }
                 }}
-                className="w-full min-h-[44px] rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white active:scale-[0.99] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-all shadow-sm"
+                className="kq-btn-primary min-h-[46px] px-6 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
-                <Swords className="w-4 h-4 text-violet-200" />
-                {creatingCloudDuel ? 'Creating…' : `Create (${cloudQuestionCount}Q)`}
+                <Swords className="w-3.5 h-3.5" />
+                {creatingCloudDuel ? '…' : 'Create'}
               </button>
-              {duelError && (
-                <p className="text-xs font-semibold text-rose-500">{duelError}</p>
-              )}
             </div>
 
-            <div className="p-4 rounded-2xl bg-[var(--kq-surface-tint)]/55 space-y-2.5">
-              <p className="text-xs font-bold text-[var(--kq-text)]">Join Code</p>
-              <div className="flex items-center gap-2">
-                <input
-                  value={cloudDuelCodeInput}
-                  onChange={(e) => {
-                    setCloudDuelCodeInput(e.target.value.toUpperCase());
-                    if (duelError) setDuelError(null);
-                  }}
-                  placeholder="DUEL-XXXX"
-                  maxLength={24}
-                  className="flex-1 min-w-0 min-h-[42px] px-3 rounded-xl bg-[var(--kq-surface)] text-sm font-bold text-[var(--kq-text)] focus:outline-none focus:ring-2 focus:ring-[#6D3DF5]/35"
-                />
-                <button
-                  disabled={!cloudDuelCodeInput.trim()}
-                  onClick={() => {
-                    const code = cloudDuelCodeInput.trim().toUpperCase();
-                    if (!isValidDuelRoomCode(code)) {
-                      setDuelError('Use format DUEL-4821');
-                      return;
-                    }
-                    setDuelError(null);
-                    if (onOpenCloudDuel) {
-                      onOpenCloudDuel(code);
-                      setCloudDuelCodeInput('');
-                    }
-                  }}
-                  className="min-h-[42px] px-4 rounded-xl bg-[#111318] text-violet-300 disabled:opacity-40 text-xs font-bold shrink-0"
-                >
-                  Open
-                </button>
-              </div>
-              {recentDuels.length > 0 && (
-                <div className="pt-1 space-y-1">
-                  <p className="text-[11px] font-bold text-[var(--kq-muted)]">Recent</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {recentDuels.slice(0, 4).map((d) => (
-                      <button
-                        key={d.roomCode}
-                        onClick={() => onOpenCloudDuel?.(d.roomCode)}
-                        className="px-2.5 py-1 rounded-lg bg-[var(--kq-surface)] hover:bg-[#6D3DF5]/10 text-[11px] font-bold text-[var(--kq-text)] tabular-nums transition-colors"
-                      >
-                        {d.roomCode} · {d.status === 'FINISHED' ? `🏆 ${d.winnerName}` : d.status}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+            <div className="flex items-center gap-2 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] shadow-[inset_0_1px_2px_rgba(20,21,26,0.04),0_2px_8px_rgba(20,21,26,0.03)] p-1.5 pl-4 focus-within:border-[#6D3DF5]/50 transition-colors">
+              <input
+                value={cloudDuelCodeInput}
+                onChange={(e) => {
+                  setCloudDuelCodeInput(e.target.value.toUpperCase());
+                  if (duelError) setDuelError(null);
+                }}
+                placeholder="DUEL-XXXX"
+                maxLength={24}
+                className="flex-1 min-w-0 min-h-[36px] bg-transparent text-sm font-mono font-bold tracking-wider text-[var(--kq-text)] placeholder:text-[var(--kq-muted)]/60 focus:outline-none"
+              />
+              <button
+                disabled={!cloudDuelCodeInput.trim()}
+                onClick={() => {
+                  const code = cloudDuelCodeInput.trim().toUpperCase();
+                  if (!isValidDuelRoomCode(code)) {
+                    setDuelError('DUEL-4821');
+                    return;
+                  }
+                  setDuelError(null);
+                  if (onOpenCloudDuel) {
+                    onOpenCloudDuel(code);
+                    setCloudDuelCodeInput('');
+                  }
+                }}
+                className="min-h-[36px] px-4 rounded-xl bg-[#111318] dark:bg-violet-500/25 border-b-2 border-black/40 dark:border-violet-400/20 text-white dark:text-violet-200 disabled:opacity-35 text-xs font-bold shrink-0 active:translate-y-[1px] transition-all cursor-pointer"
+              >
+                Open
+              </button>
             </div>
+
+            {duelError && (
+              <p className="text-xs font-semibold text-rose-500 px-1">{duelError}</p>
+            )}
+
+            {recentDuels.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {recentDuels.slice(0, 4).map((d) => (
+                  <button
+                    key={d.roomCode}
+                    onClick={() => onOpenCloudDuel?.(d.roomCode)}
+                    className="px-3 py-1.5 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)]/80 hover:border-[#6D3DF5]/40 shadow-xs text-[11px] font-bold text-[var(--kq-text)] tabular-nums transition-all cursor-pointer"
+                  >
+                    {d.roomCode} · {d.status === 'FINISHED' ? d.winnerName : d.status}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -1570,23 +1596,17 @@ export const FriendsScreen: React.FC<{
         {/* Invite a Friend & Short Referral Code */}
         <section className="kq-card p-5 sm:p-6 space-y-5 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <h1 className="text-lg sm:text-xl font-bold text-[var(--kq-text)]">
-              <span className="emoji-3d mr-1">🎁</span> {copy.inviteFriend}
+            <h1 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] tracking-tight flex items-center gap-2">
+              <Gift className="w-5 h-5 text-[#6D3DF5] dark:text-violet-300 shrink-0" strokeWidth={2} />
+              <span>{copy.inviteFriend}</span>
             </h1>
-            <span className="text-xs font-semibold text-[var(--kq-muted)]">{ui.eachBonusSparks}</span>
+            <span className="px-2.5 py-1 rounded-full bg-amber-500/12 text-amber-700 dark:text-amber-300 text-[11px] font-bold tabular-nums shrink-0">
+              {ui.eachBonusSparks}
+            </span>
           </div>
 
-          {/* Short Alphanumeric Referral Code Display */}
-          <div className="p-4 rounded-2xl bg-[var(--kq-surface-tint)]/50 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-[var(--kq-muted)]">
-                {ui.referralCodeLabel}
-              </span>
-              <span className="text-[11px] font-semibold text-[var(--kq-muted)] truncate max-w-[190px]">
-                {inviteUrl.replace(/^https?:\/\//, '')}
-              </span>
-            </div>
-
+          {/* Luminous Sculpted Porcelain Referral Code Plate */}
+          <div className="space-y-3">
             <button
               type="button"
               onClick={() => {
@@ -1601,31 +1621,28 @@ export const FriendsScreen: React.FC<{
                 );
               }}
               aria-label={`Share referral code ${profile.inviteCode}`}
-              className="group w-full flex flex-col items-center gap-1.5 py-2 rounded-2xl hover:bg-[#6D3DF5]/6 active:scale-[0.99] transition-all cursor-pointer"
+              className="group relative overflow-hidden w-full rounded-2xl bg-[var(--kq-surface)] border border-[#6D3DF5]/25 hover:border-[#6D3DF5]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_10px_28px_-10px_rgba(91,60,245,0.20)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_14px_34px_-10px_rgba(91,60,245,0.28)] px-4 py-5 flex flex-col items-center gap-2 active:scale-[0.99] transition-all cursor-pointer"
             >
-              <span className="flex items-center justify-center gap-1.5 sm:gap-2">
-                {profile.inviteCode.split('').map((char, idx) => (
-                  <span
-                    key={`${char}-${idx}`}
-                    className="w-9 h-10 sm:w-10 sm:h-11 rounded-xl bg-[var(--kq-surface)] shadow-xs group-hover:shadow-sm flex items-center justify-center text-base sm:text-lg font-display font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums transition-all"
-                  >
-                    {char}
-                  </span>
-                ))}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-48 h-24 rounded-full bg-[#6D3DF5]/10 blur-2xl"
+              />
+              <span className="relative font-display text-2xl sm:text-[28px] font-bold tracking-[0.26em] text-[#6D3DF5] dark:text-violet-300 tabular-nums pl-[0.26em]">
+                {profile.inviteCode}
               </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#6D3DF5] dark:text-violet-300 opacity-90 group-hover:opacity-100">
+              <span className="relative inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--kq-muted)] group-hover:text-[#6D3DF5] dark:group-hover:text-violet-300 transition-colors">
                 <Share2 className="w-3 h-3" />
                 {isChildSafe ? ui.tapToCopyCodeLabel : ui.tapCodeToShareLabel}
               </span>
             </button>
 
-            <div className={`grid gap-2 ${isChildSafe ? 'grid-cols-2' : 'grid-cols-3'}`}>
+            <div className={`grid gap-2.5 ${isChildSafe ? 'grid-cols-2' : 'grid-cols-3'}`}>
               <button
                 type="button"
                 onClick={() => void copyUnified(profile.inviteCode, 'invite-code')}
-                className="min-h-[42px] px-2.5 rounded-xl bg-[var(--kq-surface)] hover:bg-[#6D3DF5]/10 text-[var(--kq-text)] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="kq-btn-secondary min-h-[44px] px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                {copiedCodeOnly ? <Check className="w-4 h-4 text-teal-500" /> : <Copy className="w-4 h-4" />}
+                {copiedCodeOnly ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                 <span className="truncate">{copiedCodeOnly ? ui.copiedLabel : ui.copyCodeBtn}</span>
               </button>
               <button
@@ -1641,9 +1658,9 @@ export const FriendsScreen: React.FC<{
                     { childSafeCopyValue: profile.inviteCode, key: 'invite-share' }
                   );
                 }}
-                className="min-h-[42px] px-2.5 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white active:scale-[0.99] text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                className="kq-btn-primary min-h-[44px] px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                {copiedInvite ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                {copiedInvite ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
                 <span className="truncate">{copiedInvite ? ui.linkCopied : ui.shareLinkBtn}</span>
               </button>
               {!isChildSafe && (
@@ -1653,7 +1670,7 @@ export const FriendsScreen: React.FC<{
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[42px] px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                  className="min-h-[44px] px-3 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:brightness-105 border-b-[3px] border-emerald-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_6px_16px_-6px_rgba(5,150,105,0.45)] active:translate-y-[1px] active:border-b text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
                 >
                   <span className="truncate">{ui.whatsappBtn}</span>
                 </a>
@@ -1661,61 +1678,62 @@ export const FriendsScreen: React.FC<{
             </div>
           </div>
 
-          <div className="divide-y divide-[var(--kq-border)]/45">
-            <div className="py-3 first:pt-1 space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-xs font-bold">
-                <span className="flex items-center gap-1.5 text-[var(--kq-text)] min-w-0">
-                  <Lightbulb className="w-4 h-4 text-[#FFB020] shrink-0" />
-                  <span className="truncate">1 Friend → 1d {copy.hintLabel}</span>
+          {/* Ultra-minimal Reward Progress Trackers */}
+          <div className="space-y-2.5 pt-1">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                <span className="flex items-center gap-2 text-[var(--kq-text)] min-w-0">
+                  <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span className="truncate">1 → 1d {copy.hintLabel}</span>
+                  {unlimitedHintsActive && (
+                    <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
+                      ∞ {formatCountdown(inviteRewards.unlimitedHintsUntilMs, nowMs)}
+                    </span>
+                  )}
                 </span>
-                <span className="text-[#6D3DF5] dark:text-violet-300 tabular-nums shrink-0">
+                <span className="text-[var(--kq-muted)] tabular-nums shrink-0">
                   {Math.min(1, totalInvites)}/1
                 </span>
               </div>
-              <div className="h-1.5 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
+              <div className="h-2 rounded-full bg-[var(--kq-bg)] border border-[var(--kq-border)]/70 shadow-[inset_0_1px_2px_rgba(20,21,26,0.06)] overflow-hidden">
                 <div
-                  className="h-full bg-[#6D3DF5] rounded-full"
+                  className="h-full bg-gradient-to-r from-[#6D3DF5] to-[#14B8A6] rounded-full transition-all duration-300"
                   style={{ width: `${Math.min(100, totalInvites * 100)}%` }}
                 />
               </div>
-              {unlimitedHintsActive && (
-                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  {copy.activeLabel}: ∞ ({formatCountdown(inviteRewards.unlimitedHintsUntilMs, nowMs)})
-                </p>
-              )}
             </div>
 
-            <div className="py-3 last:pb-1 space-y-1.5">
-              <div className="flex items-center justify-between gap-2 text-xs font-bold">
-                <span className="flex items-center gap-1.5 text-[var(--kq-text)] min-w-0">
-                  <Heart className="w-4 h-4 text-rose-500 fill-rose-500 shrink-0" />
-                  <span className="truncate">5 / 1w → 3d ∞</span>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                <span className="flex items-center gap-2 text-[var(--kq-text)] min-w-0">
+                  <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 shrink-0" />
+                  <span className="truncate">5 / wk → 3d ∞</span>
+                  {unlimitedHeartsActive && (
+                    <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0">
+                      ∞ {formatCountdown(inviteRewards.unlimitedHeartsUntilMs, nowMs)}
+                    </span>
+                  )}
                 </span>
-                <span className="text-[#6D3DF5] dark:text-violet-300 tabular-nums shrink-0">
+                <span className="text-[var(--kq-muted)] tabular-nums shrink-0">
                   {Math.min(5, weeklyInvites)}/5
                 </span>
               </div>
-              <div className="h-1.5 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
+              <div className="h-2 rounded-full bg-[var(--kq-bg)] border border-[var(--kq-border)]/70 shadow-[inset_0_1px_2px_rgba(20,21,26,0.06)] overflow-hidden">
                 <div
-                  className="h-full bg-rose-500 rounded-full"
+                  className="h-full bg-gradient-to-r from-rose-400 to-rose-500 rounded-full transition-all duration-300"
                   style={{ width: `${Math.min(100, (weeklyInvites / 5) * 100)}%` }}
                 />
               </div>
-              {unlimitedHeartsActive && (
-                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  {copy.activeLabel}: ∞ ({formatCountdown(inviteRewards.unlimitedHeartsUntilMs, nowMs)})
-                </p>
-              )}
             </div>
           </div>
 
           <button
             type="button"
             onClick={onSimulateFriendJoin}
-            className="w-full min-h-[42px] px-3.5 rounded-xl bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="kq-btn-secondary w-full min-h-[42px] px-3.5 rounded-2xl text-xs font-bold text-[var(--kq-muted)] hover:text-[var(--kq-text)] flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <UserPlus className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-            +1 {copy.inviteFriend}
+            <UserPlus className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+            +1
           </button>
         </section>
         </div>
@@ -1723,95 +1741,113 @@ export const FriendsScreen: React.FC<{
 
       {friendsTab === 'duels' && (
         /* Quick Arena Match (Instant Skill-Matched Timed Duel) */
-        <section className="kq-card p-5 sm:p-6 space-y-5 min-w-0">
+        <section className="kq-card p-5 sm:p-6 space-y-4 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg sm:text-xl font-bold text-[var(--kq-text)] flex items-center gap-2">
-              <Swords className="w-5 h-5 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
+            <h2 className="text-lg font-bold tracking-tight text-[var(--kq-text)] flex items-center gap-2">
+              <Swords className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" strokeWidth={2.1} />
               {ui.quickArenaMatchTitle}
             </h2>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="font-mono text-xs font-bold tracking-wider text-[var(--kq-muted)] tabular-nums">
+                {compCode}
+              </span>
+              <button
+                onClick={() => {
+                  void copyTextSafely(compCode);
+                  setCopiedComp(true);
+                  setTimeout(() => setCopiedComp(false), 1800);
+                }}
+                aria-label="Copy room code"
+                className="w-8 h-8 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] hover:border-[#6D3DF5]/40 shadow-xs text-[var(--kq-text)] flex items-center justify-center transition-all cursor-pointer"
+              >
+                {copiedComp ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+              </button>
+              <button
+                onClick={regenerateCompCode}
+                aria-label="Refresh match opponents"
+                className="w-8 h-8 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] hover:border-[#6D3DF5]/40 shadow-xs text-[var(--kq-text)] flex items-center justify-center transition-all cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--kq-surface-tint)]/55 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-bold text-[var(--kq-muted)]">{copy.inviteCodeLabel}</p>
-                <p className="text-base sm:text-lg font-bold text-[var(--kq-text)] tabular-nums">{compCode}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    void copyTextSafely(compCode);
-                    setCopiedComp(true);
-                    setTimeout(() => setCopiedComp(false), 1800);
-                  }}
-                  className="min-h-[38px] px-3 rounded-xl bg-[var(--kq-surface)] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1 hover:bg-[#6D3DF5]/10 transition-colors"
-                >
-                  {copiedComp ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedComp ? copy.copiedLabel : copy.copyLabel}
-                </button>
-                <button
-                  onClick={regenerateCompCode}
-                  className="min-h-[38px] px-3 rounded-xl bg-[var(--kq-surface)] text-xs font-bold text-[var(--kq-text)] hover:bg-[#6D3DF5]/10 transition-colors"
-                  aria-label="Refresh match opponents"
-                >
-                  ↻
-                </button>
-              </div>
-            </div>
-
-            {/* Matched Opponents Preview */}
+          <div className="rounded-2xl border border-[var(--kq-border)]/75 bg-[var(--kq-bg)]/70 shadow-[inset_0_1px_2px_rgba(20,21,26,0.04)] p-4 space-y-4">
+            {/* Compact Opponents Strip */}
             <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
               {duelPreviewPeers.slice(0, 5).map((peer) => (
                 <div
                   key={peer.id}
-                  className="flex items-center gap-1.5 pr-2.5 py-1 pl-1 rounded-xl bg-[var(--kq-surface)] shrink-0"
+                  className="flex items-center gap-1.5 pr-2.5 py-0.5 pl-0.5 rounded-full bg-[var(--kq-surface)] border border-[var(--kq-border)]/80 shadow-xs shrink-0"
                 >
-                  <AvatarPortrait recipe={peer.avatar} size={26} roundedSquare />
-                  <span className="text-[11px] font-bold text-[var(--kq-text)] whitespace-nowrap">
+                  <AvatarPortrait recipe={peer.avatar} size={24} roundedSquare />
+                  <span className="text-[11px] font-semibold text-[var(--kq-text)] whitespace-nowrap">
                     {peer.flag} {peer.nickname.split(' ')[0]}
                   </span>
                 </div>
               ))}
               {duelPreviewPeers.length > 5 && (
-                <span className="text-[11px] font-bold text-[var(--kq-muted)] tabular-nums shrink-0">
-                  +{duelPreviewPeers.length - 5} more
+                <span className="px-2.5 py-1 rounded-full bg-[var(--kq-surface)] border border-[var(--kq-border)]/70 text-[11px] font-bold text-[var(--kq-muted)] tabular-nums shrink-0">
+                  +{duelPreviewPeers.length - 5}
                 </span>
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div>
-                <label className="block text-[11px] font-bold text-[var(--kq-muted)] mb-1">
-                  Players (2–10)
-                </label>
+            {/* Minimal Controls Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--kq-muted)]">
+                    Players
+                  </label>
+                  <span className="text-sm font-bold text-[var(--kq-text)] tabular-nums">
+                    {playerCount}
+                  </span>
+                </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Decrease players"
+                    disabled={playerCount <= 2}
+                    onClick={() => setPlayerCount((c) => Math.max(2, c - 1))}
+                    className="w-8 h-8 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] shadow-xs hover:border-[#6D3DF5]/40 disabled:opacity-35 text-sm font-bold text-[var(--kq-text)] flex items-center justify-center shrink-0 transition-all cursor-pointer"
+                  >
+                    −
+                  </button>
                   <input
                     type="range"
                     min={2}
                     max={10}
                     value={playerCount}
                     onChange={(e) => setPlayerCount(Number(e.target.value))}
-                    className="flex-1 min-w-0 accent-[#6D3DF5]"
+                    className="flex-1 min-w-0 h-1.5 accent-[#6D3DF5] cursor-pointer"
                   />
-                  <span className="text-sm font-bold text-[var(--kq-text)] tabular-nums w-6 text-right">
-                    {playerCount}
-                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase players"
+                    disabled={playerCount >= 10}
+                    onClick={() => setPlayerCount((c) => Math.min(10, c + 1))}
+                    className="w-8 h-8 rounded-xl bg-[var(--kq-surface)] border border-[var(--kq-border)] shadow-xs hover:border-[#6D3DF5]/40 disabled:opacity-35 text-sm font-bold text-[var(--kq-text)] flex items-center justify-center shrink-0 transition-all cursor-pointer"
+                  >
+                    +
+                  </button>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-[var(--kq-muted)] mb-1">
-                  Questions
+              <div className="space-y-2">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--kq-muted)]">
+                  Qs
                 </label>
-                <div className="flex gap-1.5">
+                <div className="flex gap-1 rounded-2xl border border-[var(--kq-border)]/75 bg-[var(--kq-surface-tint)]/45 shadow-[inset_0_1px_2px_rgba(20,21,26,0.04)] p-1">
                   {([5, 8, 10] as const).map((q) => (
                     <button
                       key={q}
+                      type="button"
                       onClick={() => setQuestionCount(q)}
-                      className={`flex-1 py-1.5 rounded-lg text-xs font-bold tabular-nums transition-colors ${
+                      className={`flex-1 min-h-[32px] rounded-xl text-xs font-bold tabular-nums transition-all cursor-pointer ${
                         questionCount === q
-                          ? 'bg-[#6D3DF5] text-white'
-                          : 'bg-[var(--kq-surface)] text-[var(--kq-text)]'
+                          ? 'bg-[var(--kq-surface)] text-[#6D3DF5] dark:text-violet-300 border border-[var(--kq-border)]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_6px_rgba(20,21,26,0.08)]'
+                          : 'border border-transparent text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
                       }`}
                     >
                       {q}Q
@@ -1823,18 +1859,19 @@ export const FriendsScreen: React.FC<{
 
             <button
               onClick={() => launchCompetitionExam()}
-              className="w-full min-h-[46px] rounded-2xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white active:scale-[0.99] font-bold text-sm flex items-center justify-center gap-2 cursor-pointer transition-all shadow-sm"
+              className="kq-btn-primary w-full min-h-[50px] rounded-2xl text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Users className="w-4 h-4 text-violet-200" /> Start Arena Match ({playerCount} Players)
+              <Play className="w-4 h-4 fill-current" />
+              <span>Start</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)] shadow-[inset_0_1px_2px_rgba(20,21,26,0.04),0_2px_8px_rgba(20,21,26,0.03)] p-1.5 pl-4 focus-within:border-[#6D3DF5]/50 transition-colors">
             <input
               value={joinCodeInput}
               onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-              placeholder="COMP..."
-              className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-[var(--kq-surface-tint)]/55 text-sm font-bold text-[var(--kq-text)] focus:outline-none focus:ring-2 focus:ring-[#6D3DF5]/35"
+              placeholder="CODE"
+              className="flex-1 min-w-0 min-h-[36px] bg-transparent text-sm font-mono font-bold tracking-wider text-[var(--kq-text)] placeholder:text-[var(--kq-muted)]/60 focus:outline-none"
             />
             <button
               disabled={!joinCodeInput.trim()}
@@ -1843,12 +1880,12 @@ export const FriendsScreen: React.FC<{
                 setJoinMessage(`Joined ${c}`);
                 launchCompetitionExam(c);
               }}
-              className="min-h-[44px] px-4 rounded-xl bg-[#111318] text-violet-300 disabled:opacity-40 text-xs font-bold shrink-0"
+              className="min-h-[36px] px-5 rounded-xl bg-[#111318] dark:bg-violet-500/25 border-b-2 border-black/40 dark:border-violet-400/20 text-white dark:text-violet-200 disabled:opacity-35 text-xs font-bold shrink-0 active:translate-y-[1px] transition-all cursor-pointer"
             >
               {copy.joinBtn}
             </button>
           </div>
-          {joinMessage && <p className="text-xs font-bold text-emerald-500">{joinMessage}</p>}
+          {joinMessage && <p className="text-xs font-bold text-emerald-500 px-1">{joinMessage}</p>}
         </section>
       )}
 
@@ -1856,27 +1893,23 @@ export const FriendsScreen: React.FC<{
       /* Active Friend Circle & Tap-to-View Scorecards */
       <section className="kq-card p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-[var(--kq-text)]">
-              {copy.friendScorecards} ({activeCircle.length})
-            </h2>
-            <p className="text-xs text-[var(--kq-muted)]">
-              ⚔️ Tap to duel
-            </p>
-          </div>
+          <h2 className="text-base sm:text-lg font-bold text-[var(--kq-text)] tracking-tight flex items-center gap-2">
+            <span>{copy.friendScorecards}</span>
+            <span className="px-2 py-0.5 rounded-full bg-[var(--kq-surface-tint)] text-[11px] font-bold text-[var(--kq-muted)] tabular-nums">
+              {activeCircle.length}
+            </span>
+          </h2>
           <button
             onClick={() => setSelectedScorecard(selfScorecard)}
-            className="text-xs font-bold text-[#6D3DF5] dark:text-violet-300 flex items-center gap-1 shrink-0 cursor-pointer"
+            className="kq-btn-secondary min-h-[36px] px-3.5 rounded-xl text-xs font-bold text-[#6D3DF5] dark:text-violet-300 flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
-            <Gift className="w-3.5 h-3.5" /> {copy.myScorecard}
+            <Award className="w-3.5 h-3.5" /> {copy.myScorecard}
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-8">
-          {activeCircle.map(({ profile: f, weeklyXp: friendWeeklyXp, lastActiveLabel, recentActivity }, idx) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {activeCircle.map(({ profile: f, weeklyXp: friendWeeklyXp, lastActiveLabel, recentActivity }) => {
             const friendLeague = getLeagueForWeeklyXp(friendWeeklyXp);
-            const isLastRowDesktop = idx >= activeCircle.length - (activeCircle.length % 2 === 0 ? 2 : 1);
-            const isLastItem = idx === activeCircle.length - 1;
             const cardData: ScorecardData = {
               isSelf: false,
               peerId: f.id,
@@ -1899,35 +1932,27 @@ export const FriendsScreen: React.FC<{
             return (
               <div
                 key={f.id}
-                className={`py-3 px-2 -mx-2 rounded-2xl hover:bg-[var(--kq-surface-tint)]/45 transition-colors flex items-center justify-between gap-2.5 ${
-                  !isLastItem ? 'border-b border-[var(--kq-border)]/40' : ''
-                } ${isLastRowDesktop ? 'md:border-b-0' : 'md:border-b md:border-[var(--kq-border)]/40'}`}
+                className="group p-3 rounded-2xl bg-[var(--kq-surface)] border border-[var(--kq-border)]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_2px_10px_rgba(20,21,26,0.04)] hover:border-[#6D3DF5]/40 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-8px_rgba(91,60,245,0.18)] hover:-translate-y-[1px] transition-all flex items-center justify-between gap-3"
               >
                 <button
                   onClick={() => setSelectedScorecard(cardData)}
-                  className="flex items-center gap-2.5 min-w-0 text-left flex-1 cursor-pointer"
+                  className="flex items-center gap-3 min-w-0 text-left flex-1 cursor-pointer"
                 >
-                  <AvatarPortrait recipe={f.avatar} size={44} roundedSquare />
+                  <AvatarPortrait recipe={f.avatar} size={42} roundedSquare />
                   <div className="min-w-0">
-                    <p className="font-bold text-sm text-[var(--kq-text)] truncate">
-                      {f.flag} {f.nickname}{' '}
-                      <span className="text-xs font-normal text-[var(--kq-muted)]">
-                        · 🔥 {f.streakDays}d
-                      </span>
+                    <p className="font-bold text-sm text-[var(--kq-text)] truncate leading-snug">
+                      {f.flag} {f.nickname}
                     </p>
-                    <p className="text-xs text-[var(--kq-muted)] tabular-nums truncate">
-                      {friendLeague.emoji} Index {f.iqIndex} · {lastActiveLabel}
-                    </p>
-                    <p className="text-[11px] text-[#6D3DF5] dark:text-violet-300 truncate mt-0.5">
-                      {recentActivity}
+                    <p className="text-xs text-[var(--kq-muted)] tabular-nums truncate mt-0.5">
+                      {f.iqIndex} · 🔥 {f.streakDays}d · {lastActiveLabel}
                     </p>
                   </div>
                 </button>
                 <button
                   onClick={() => launchCompetitionExam(undefined, f.id)}
-                  className="min-h-[38px] px-3 rounded-xl bg-[#6D3DF5]/10 hover:bg-[#6D3DF5]/20 text-[#6D3DF5] dark:text-violet-300 text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                  className="min-h-[36px] px-3.5 rounded-xl bg-[var(--kq-accent-soft)] hover:bg-[#6D3DF5] border border-[#6D3DF5]/20 hover:border-[#5223C9] hover:border-b-2 text-[#6D3DF5] dark:text-violet-300 hover:text-white shadow-xs text-xs font-bold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer"
                 >
-                  <Ticket className="w-3.5 h-3.5" /> Duel
+                  <Swords className="w-3.5 h-3.5" /> Duel
                 </button>
               </div>
             );

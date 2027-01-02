@@ -96,6 +96,17 @@ export const CognitiveRadarChart: React.FC<{
           role="img"
           aria-label="6-axis cognitive profile radar chart"
         >
+          <defs>
+            <linearGradient id="kq-radar-fill" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#7C4DFF" stopOpacity="0.34" />
+              <stop offset="100%" stopColor="#14B8A6" stopOpacity="0.22" />
+            </linearGradient>
+            <linearGradient id="kq-radar-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#7C4DFF" />
+              <stop offset="100%" stopColor="#14B8A6" />
+            </linearGradient>
+          </defs>
+
           {/* Concentric mastery hexagons */}
           {[0.35, 0.65, 1].map((ring) => {
             const pts = RADAR_AXES.map((_, i) =>
@@ -107,6 +118,7 @@ export const CognitiveRadarChart: React.FC<{
                 points={pts}
                 fill="none"
                 stroke="var(--kq-border)"
+                strokeOpacity="0.5"
                 strokeWidth="1"
               />
             );
@@ -123,6 +135,7 @@ export const CognitiveRadarChart: React.FC<{
                 x2={x}
                 y2={y}
                 stroke="var(--kq-border)"
+                strokeOpacity="0.45"
                 strokeWidth="1"
               />
             );
@@ -133,7 +146,7 @@ export const CognitiveRadarChart: React.FC<{
             points={baselinePoly}
             fill="none"
             stroke="var(--kq-muted)"
-            strokeOpacity="0.45"
+            strokeOpacity="0.42"
             strokeWidth="1.5"
             strokeDasharray="4 3"
           />
@@ -141,9 +154,8 @@ export const CognitiveRadarChart: React.FC<{
           {/* Current mastery polygon */}
           <polygon
             points={currentPoly}
-            fill="#6D3DF5"
-            fillOpacity="0.2"
-            stroke="#6D3DF5"
+            fill="url(#kq-radar-fill)"
+            stroke="url(#kq-radar-stroke)"
             strokeWidth="2.5"
             strokeLinejoin="round"
           />
@@ -159,12 +171,21 @@ export const CognitiveRadarChart: React.FC<{
                 onClick={() => setSelectedIdx(i)}
                 className="cursor-pointer"
               >
+                {isSelected && (
+                  <circle
+                    cx={vx}
+                    cy={vy}
+                    r={11}
+                    fill="#7C4DFF"
+                    fillOpacity="0.18"
+                  />
+                )}
                 <circle
                   cx={vx}
                   cy={vy}
-                  r={isSelected ? 6.5 : 4.5}
-                  fill={isSelected ? '#8B5CF6' : '#6D3DF5'}
-                  stroke="#111318"
+                  r={isSelected ? 6 : 4}
+                  fill={isSelected ? '#7C4DFF' : '#6D3DF5'}
+                  stroke="var(--kq-surface)"
                   strokeWidth="2"
                 />
                 <text
@@ -172,7 +193,7 @@ export const CognitiveRadarChart: React.FC<{
                   y={ly + 3}
                   textAnchor="middle"
                   fontSize="11"
-                  fontWeight={isSelected ? '800' : '700'}
+                  fontWeight={isSelected ? '800' : '600'}
                   fill={isSelected ? '#6D3DF5' : 'var(--kq-muted)'}
                   className={isSelected ? 'dark:fill-violet-300' : ''}
                 >
@@ -184,18 +205,19 @@ export const CognitiveRadarChart: React.FC<{
         </svg>
       </div>
 
-      {/* Selected Axis Readout & Direct Drill Action */}
-      <div className="space-y-3 min-w-0">
+      {/* Selected Axis Readout & Direct Drill Action — zero nested borders */}
+      <div className="space-y-3.5 min-w-0">
         <div className="flex flex-wrap gap-1.5">
           {axisData.map((d, i) => (
             <button
               key={d.id}
               type="button"
               onClick={() => setSelectedIdx(i)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors ${
+              aria-pressed={selectedIdx === i}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 selectedIdx === i
-                  ? 'bg-[#6D3DF5] text-white'
-                  : 'bg-[var(--kq-bg)] border border-[var(--kq-border)] text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+                  ? 'bg-[#6D3DF5] text-white shadow-[0_6px_16px_-6px_rgba(109,61,245,0.6)]'
+                  : 'bg-[var(--kq-surface-tint)]/60 text-[var(--kq-muted)] hover:text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)]'
               }`}
             >
               {d.label}
@@ -203,41 +225,59 @@ export const CognitiveRadarChart: React.FC<{
           ))}
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-[var(--kq-bg)] border border-[var(--kq-border)] space-y-2.5">
-          <div className="flex items-baseline justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold text-[var(--kq-muted)]">Selected Axis</p>
-              <h3 className="text-base font-display font-bold text-[var(--kq-text)]">
+        <div
+          className="p-4 sm:p-5 rounded-2xl bg-[var(--kq-surface-tint)]/45 space-y-3.5"
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse at 92% 10%, rgba(109,61,245,0.11) 0%, transparent 65%)',
+          }}
+        >
+          <div className="flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="text-lg font-display font-bold text-[var(--kq-text)] leading-tight truncate">
                 {activeAxis.label}
               </h3>
+              <div className="flex items-center gap-3 text-[11px] font-semibold text-[var(--kq-muted)] mt-1.5">
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-gradient-to-br from-[#7C4DFF] to-[#14B8A6]" aria-hidden="true" />
+                  Now
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full border border-dashed border-[var(--kq-muted)]" aria-hidden="true" />
+                  Start
+                </span>
+              </div>
             </div>
-            <div className="text-right tabular-nums">
-              <p className="text-xl font-display font-bold text-[#6D3DF5] dark:text-violet-300 leading-none">
+            <div className="text-right tabular-nums shrink-0">
+              <p className="text-3xl font-display font-bold text-[#6D3DF5] dark:text-violet-300 leading-none tracking-[-0.03em]">
                 {activeAxis.currentScore}
               </p>
-              <p className="text-[11px] font-bold text-[var(--kq-muted)] mt-0.5">
+              <p
+                className={`text-[11px] font-bold mt-1 ${
+                  activeAxis.delta > 0
+                    ? 'text-teal-600 dark:text-teal-400'
+                    : activeAxis.delta < 0
+                      ? 'text-rose-500 dark:text-rose-400'
+                      : 'text-[var(--kq-muted)]'
+                }`}
+              >
                 {activeAxis.delta > 0
-                  ? `+${activeAxis.delta} vs baseline`
+                  ? `+${activeAxis.delta}`
                   : activeAxis.delta < 0
-                    ? `${activeAxis.delta} vs baseline`
-                    : `${activeAxis.totalAttempts} puzzles solved`}
+                    ? `${activeAxis.delta}`
+                    : `${activeAxis.totalAttempts} done`}
               </p>
             </div>
-          </div>
-
-          <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--kq-muted)] pt-1 border-t border-[var(--kq-border)]">
-            <span>Solid: Current Rating</span>
-            <span>Dashed: Starting Baseline</span>
           </div>
 
           {onDrillArea && (
             <button
               type="button"
               onClick={() => onDrillArea(activeAxis.weakestAreaId, activeAxis.weakestTitle)}
-              className="w-full min-h-[40px] px-3.5 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white border-b-[3px] border-[#5223C9] active:translate-y-[1px] active:border-b font-bold text-xs flex items-center justify-between transition-colors"
+              className="w-full min-h-[42px] px-4 rounded-xl bg-gradient-to-r from-[#6D3DF5] to-[#7C4DFF] hover:brightness-105 text-white font-bold text-xs flex items-center justify-between shadow-[0_8px_18px_-8px_rgba(109,61,245,0.62)] active:scale-[0.98] transition-all cursor-pointer"
             >
-              <span>Boost {activeAxis.weakestShort}</span>
-              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Train {activeAxis.weakestShort}</span>
+              <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             </button>
           )}
         </div>

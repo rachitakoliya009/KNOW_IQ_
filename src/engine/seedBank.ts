@@ -1434,8 +1434,39 @@ export function buildSessionQuestions(params: {
     }
   };
 
-  // Map focusArea to its signature pure IQ puzzle so unit focus shines through
+  const isStarterVisualSession =
+    (worldId !== undefined && /^W[1-3]$/.test(worldId)) ||
+    difficulty <= 2 ||
+    (activeDays !== undefined && activeDays <= 14) ||
+    ageMode === 'explorer';
+
+  // Map focusArea to its signature pure IQ puzzle — starter sessions use the 6 calm visual core mechanics
   const focusPreferredKind = (area?: CognitiveAreaId): InteractiveKind | null => {
+    if (isStarterVisualSession) {
+      switch (area) {
+        case 'quantitative':
+          return rng.nextIntBound(2) === 0 ? 'balance' : 'domino';
+        case 'visual_spatial':
+          return rng.nextIntBound(2) === 0 ? 'rotation' : 'path';
+        case 'logic':
+          return rng.nextIntBound(2) === 0 ? 'matrix' : 'balance';
+        case 'creativity':
+          return rng.nextIntBound(2) === 0 ? 'path' : 'rotation';
+        case 'verbal':
+        case 'crystallized':
+        case 'long_term':
+          return 'pairs';
+        case 'fluid':
+          return 'matrix';
+        case 'short_term':
+        case 'working_memory':
+          return rng.nextIntBound(2) === 0 ? 'memory_grid' : 'chimp';
+        case 'processing_speed':
+          return 'symbol_search';
+        default:
+          return null;
+      }
+    }
     switch (area) {
       case 'quantitative': {
         const pick = rng.nextIntBound(3);
@@ -1480,7 +1511,7 @@ export function buildSessionQuestions(params: {
     }
   };
 
-  // Include at least 1 Memory Grid / Chimp Test / Digit Span / Corsi / Spatial Addition in ~82% of tasks
+  // Include at least 1 tactile Memory slot in ~82% of tasks (calm visual kinds early on)
   const shouldInjectMemorySlot = count >= 4 && rng.nextIntBound(100) < 82;
   const memoryBonusSlot = shouldInjectMemorySlot
     ? rng.pick(
@@ -1489,13 +1520,15 @@ export function buildSessionQuestions(params: {
         )
       )
     : -1;
-  const memoryKindChoices: InteractiveKind[] = [
-    'memory_grid',
-    'chimp',
-    'digit_span',
-    'corsi_span',
-    'spatial_addition',
-  ];
+  const memoryKindChoices: InteractiveKind[] = isStarterVisualSession
+    ? ['memory_grid', 'chimp']
+    : [
+        'memory_grid',
+        'chimp',
+        'digit_span',
+        'corsi_span',
+        'spatial_addition',
+      ];
 
   let prevType: QuestionType | null = null;
 

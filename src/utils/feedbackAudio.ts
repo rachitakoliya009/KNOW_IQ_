@@ -5,7 +5,8 @@ export type FeedbackSoundKind =
   | 'unlock'
   | 'fever'
   | 'chest'
-  | 'bossHit';
+  | 'bossHit'
+  | 'nudge';
 
 let sharedAudioCtx: AudioContext | null = null;
 
@@ -67,6 +68,8 @@ export function playFeedbackSound(
     triggerHaptic([14, 22, 18]);
   } else if (kind === 'wrong') {
     triggerHaptic([24, 30, 24]);
+  } else if (kind === 'nudge') {
+    triggerHaptic(10);
   } else if (kind === 'celebrate' || kind === 'chest') {
     triggerHaptic([18, 36, 28]);
   }
@@ -98,6 +101,9 @@ export function playFeedbackSound(
     } else if (kind === 'wrong') {
       playTone(ctx, 220, 0, 0.16, 0.06, 'sine');
       playTone(ctx, 185, 0.1, 0.22, 0.06, 'sine');
+    } else if (kind === 'nudge') {
+      playTone(ctx, 392.0, 0, 0.12, 0.055, 'sine');
+      playTone(ctx, 440.0, 0.07, 0.15, 0.045, 'sine');
     } else if (kind === 'unlock') {
       playTone(ctx, 587.33, 0, 0.12, 0.07, 'triangle');
       playTone(ctx, 880, 0.08, 0.22, 0.08, 'triangle');

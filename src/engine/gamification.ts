@@ -98,8 +98,8 @@ export function evaluateDailyQuests(
   const quests: DailyQuestItem[] = [
     {
       id: 'quest_first_run',
-      title: 'Warm-Up Mission',
-      subtitle: 'Complete 1 puzzle round today',
+      title: 'Finish 1 round',
+      subtitle: 'Any puzzle today',
       progress: Math.min(1, todayTasks),
       target: 1,
       rewardSparks: 6,
@@ -108,8 +108,8 @@ export function evaluateDailyQuests(
     },
     {
       id: 'quest_xp_burst',
-      title: 'Mind Power Surge',
-      subtitle: 'Earn 40 XP today',
+      title: 'Earn 40 XP',
+      subtitle: 'XP today',
       progress: Math.min(40, todayXp),
       target: 40,
       rewardSparks: 8,
@@ -118,8 +118,8 @@ export function evaluateDailyQuests(
     },
     {
       id: 'quest_sharp_mind',
-      title: 'Sharp Precision',
-      subtitle: 'Finish 2 rounds or hold 80%+ today',
+      title: '2 rounds or 80%+',
+      subtitle: 'Accuracy today',
       progress: todayTasks >= 2 ? 1 : todayTasks >= 1 && todayAvgAcc >= 80 ? 1 : 0,
       target: 1,
       rewardSparks: 10,
@@ -314,9 +314,9 @@ export function buildMindCoachInsight(
 
   if (dueReviewCount >= 3) {
     return {
-      headline: `Lock in ${dueReviewCount} memory patterns with a quick tune-up.`,
-      body: `One sharp 2-minute review turns past misses into lasting speed.`,
-      ctaLabel: 'Start Tune-Up',
+      headline: `${dueReviewCount} misses to fix`,
+      body: `Quick 2-min review.`,
+      ctaLabel: 'Review',
       targetArea: weakest.id,
       targetAreaTitle: weakest.title,
       mode: 'mistake_review',
@@ -325,9 +325,9 @@ export function buildMindCoachInsight(
 
   if (untouched && streak.gamesPlayed >= 1) {
     return {
-      headline: `Unlock ${untouched.shortTitle} to round out your radar.`,
-      body: `One 5-puzzle run calibrates this skill and boosts your Skill Index.`,
-      ctaLabel: `Train ${untouched.shortTitle}`,
+      headline: `Try ${untouched.shortTitle}`,
+      body: `5 quick puzzles.`,
+      ctaLabel: 'Start',
       targetArea: untouched.id,
       targetAreaTitle: untouched.title,
       mode: 'drill',
@@ -339,9 +339,9 @@ export function buildMindCoachInsight(
   );
   if (gap >= 35) {
     return {
-      headline: `Boost ${weakest.shortTitle} to close your +${gap} skill gap.`,
-      body: `Lifting your lowest pillar is the fastest way to climb your Skill Index.`,
-      ctaLabel: `Drill ${weakest.shortTitle}`,
+      headline: `Boost ${weakest.shortTitle} (+${gap})`,
+      body: `Close your skill gap.`,
+      ctaLabel: 'Drill',
       targetArea: weakest.id,
       targetAreaTitle: weakest.title,
       mode: 'drill',
@@ -349,9 +349,9 @@ export function buildMindCoachInsight(
   }
 
   return {
-    headline: `Sharpen ${weakest.shortTitle} to push into the next band.`,
-    body: `Your profile is balanced — step up difficulty to trigger Overdrive XP.`,
-    ctaLabel: `Play ${weakest.shortTitle}`,
+    headline: `Level up ${weakest.shortTitle}`,
+    body: `Ready for higher tier.`,
+    ctaLabel: 'Play',
     targetArea: weakest.id,
     targetAreaTitle: weakest.title,
     mode: 'drill',

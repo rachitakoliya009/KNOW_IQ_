@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Bell,
+  Brain,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -482,8 +483,8 @@ export const WorldMapScreen: React.FC<{
             </button>
           </div>
 
-          {/* Hyper-minimal unboxed 3-metric baseline */}
-          <div className="kq-journey-stats relative grid grid-cols-3 divide-x divide-[var(--kq-border)]/55 pt-4 border-t border-[var(--kq-border)]/55 text-center">
+          {/* Vibrant, unboxed 3-metric baseline — zero dividers or nested boxes */}
+          <div className="kq-journey-stats relative grid grid-cols-3 gap-2 sm:gap-4 pt-1 text-center">
             <button
               type="button"
               onClick={() => {
@@ -491,33 +492,37 @@ export const WorldMapScreen: React.FC<{
                 setHubExpanded(true);
                 document.getElementById('kq-daily-hub')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
               }}
-              className="min-h-[46px] px-2 rounded-xl flex flex-col items-center justify-center hover:bg-[var(--kq-surface-tint)]/55 active:scale-[0.97] transition-all cursor-pointer"
+              className="min-h-[48px] px-2 py-1.5 rounded-2xl flex flex-col items-center justify-center hover:bg-amber-500/8 active:scale-[0.97] transition-all cursor-pointer"
             >
-              <p className="text-xl font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1.5">
-                <span aria-hidden="true" className="text-[16px]">🔥</span>
+              <p className="text-[22px] sm:text-2xl font-display font-bold text-amber-600 dark:text-amber-400 tabular-nums leading-none flex items-center justify-center gap-1.5">
+                <StreakFlame
+                  days={streak.currentStreak}
+                  size={18}
+                  lit={streak.todayTasksCompleted > 0 || streak.currentStreak > 0}
+                />
                 <span>{streak.currentStreak}d</span>
               </p>
-              <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5 whitespace-nowrap">Streak</p>
+              <p className="text-[11px] font-semibold tracking-wide text-[var(--kq-muted)] mt-1.5 whitespace-nowrap">Streak</p>
             </button>
-            <div className="min-h-[46px] px-2 flex flex-col items-center justify-center">
-              <p className="text-xl font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1.5">
-                <Heart className="w-4 h-4 fill-rose-500 text-rose-500 shrink-0" aria-hidden="true" />
+            <div className="min-h-[48px] px-2 py-1.5 flex flex-col items-center justify-center">
+              <p className="text-[22px] sm:text-2xl font-display font-bold text-rose-600 dark:text-rose-400 tabular-nums leading-none flex items-center justify-center gap-1.5">
+                <Heart className="w-[18px] h-[18px] fill-rose-500 text-rose-500 shrink-0" aria-hidden="true" />
                 <span>{unlimitedHeartsActive ? '∞' : resources.heartsRemaining}</span>
               </p>
-              <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5 whitespace-nowrap">Hearts</p>
+              <p className="text-[11px] font-semibold tracking-wide text-[var(--kq-muted)] mt-1.5 whitespace-nowrap">Hearts</p>
             </div>
             <button
               type="button"
               onClick={() => {
                 document.getElementById('kq-active-stage-node')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
               }}
-              className="min-h-[46px] px-2 rounded-xl flex flex-col items-center justify-center hover:bg-[var(--kq-surface-tint)]/55 active:scale-[0.97] transition-all cursor-pointer"
+              className="min-h-[48px] px-2 py-1.5 rounded-2xl flex flex-col items-center justify-center hover:bg-[#6D3DF5]/8 active:scale-[0.97] transition-all cursor-pointer"
             >
-              <p className="text-xl font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight flex items-center justify-center gap-1.5">
-                <span aria-hidden="true" className="text-[16px]">🧠</span>
+              <p className="text-[22px] sm:text-2xl font-display font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums leading-none flex items-center justify-center gap-1.5">
+                <Brain className="w-[18px] h-[18px] text-[#6D3DF5] dark:text-violet-300 shrink-0" aria-hidden="true" />
                 <span>{skillIndex ?? 100}</span>
               </p>
-              <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5 whitespace-nowrap">Skill Score</p>
+              <p className="text-[11px] font-semibold tracking-wide text-[var(--kq-muted)] mt-1.5 whitespace-nowrap">Skill Score</p>
             </button>
           </div>
         </div>
@@ -1174,21 +1179,16 @@ export const WorldMapScreen: React.FC<{
             </button>
           )}
 
-          {/* Gentle Evening Streak Reminder — borderless soft tint */}
+          {/* Gentle Evening Streak Reminder — single-line soft tint */}
           {showEveningReminder && streak.todayTasksCompleted === 0 && (
-            <section className="rounded-[20px] bg-[#6D3DF5]/8 px-4 py-3.5 flex items-center justify-between gap-3">
+            <section className="rounded-[20px] bg-[#6D3DF5]/8 px-4 py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <Bell className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[var(--kq-text)]">
-                    {ui.quickEveningRound}
-                  </p>
-                  <p className="text-[11px] text-[var(--kq-muted)] truncate">
-                    {streak.currentStreak >= 2
-                      ? `${streak.currentStreak}d · ${ui.eveningReminderDefault}`
-                      : ui.eveningReminderDefault}
-                  </p>
-                </div>
+                <p className="text-xs font-semibold text-[var(--kq-text)] truncate">
+                  {streak.currentStreak >= 2
+                    ? `${streak.currentStreak}d · ${ui.quickEveningRound}`
+                    : ui.quickEveningRound}
+                </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
@@ -1212,19 +1212,14 @@ export const WorldMapScreen: React.FC<{
             </section>
           )}
 
-          {/* Streak Protection Banner — borderless soft tint */}
+          {/* Streak Protection Banner — calm single line */}
           {!showEveningReminder && streak.currentStreak >= 2 && streak.todayTasksCompleted === 0 && (
-            <section className="rounded-[20px] bg-amber-500/8 px-4 py-3.5 flex items-center justify-between gap-3">
+            <section className="rounded-[20px] bg-amber-500/8 px-4 py-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <StreakFlame days={streak.currentStreak} size={20} lit />
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[var(--kq-text)]">
-                    Keep your {streak.currentStreak}-day streak
-                  </p>
-                  <p className="text-[11px] text-[var(--kq-muted)] truncate">
-                    Finish one stage today.
-                  </p>
-                </div>
+                <p className="text-xs font-semibold text-[var(--kq-text)] truncate tabular-nums">
+                  Save your {streak.currentStreak}d streak
+                </p>
               </div>
               <button
                 onClick={handleDirectStart}
@@ -1244,8 +1239,9 @@ export const WorldMapScreen: React.FC<{
                 <span className="w-8 h-8 rounded-full bg-[var(--kq-accent-soft)] flex items-center justify-center shrink-0">
                   <Target className="w-4 h-4 shrink-0" />
                 </span>
-                <span className="truncate tabular-nums">
-                  {copy.mistakeTuneUp} ({dueReviewCount} due)
+                <span className="truncate">{copy.mistakeTuneUp}</span>
+                <span className="px-2 py-0.5 rounded-full bg-[var(--kq-accent-soft)] text-[11px] font-bold tabular-nums shrink-0">
+                  {dueReviewCount}
                 </span>
               </span>
               <ChevronRight className="w-4 h-4 opacity-60 shrink-0" />
@@ -1347,7 +1343,7 @@ export const WorldMapScreen: React.FC<{
             </div>
 
             {hubExpanded && (
-            <div className="p-4">
+            <div className="p-4 sm:p-5">
               {hubTab === 'streak' && (
                 <div key="hub-streak" className="kq-panel-fade space-y-4">
                   <div className="flex items-center justify-between gap-2">
@@ -1479,36 +1475,58 @@ export const WorldMapScreen: React.FC<{
 
               {hubTab === 'quests' && (
                 <div key="hub-quests" className="kq-panel-fade space-y-3">
-                  <div className="divide-y divide-[var(--kq-border)]">
+                  <div className="space-y-2">
                     {questSummary.quests.map((q) => {
                       const pct = Math.min(100, (q.progress / Math.max(1, q.target)) * 100);
+                      const readyToClaim = q.completed && !q.claimed && Boolean(onClaimDailyQuest);
                       return (
-                        <div key={q.id} className="py-2.5 first:pt-0 flex items-center gap-3">
+                        <div
+                          key={q.id}
+                          className={`px-3.5 py-3 rounded-2xl flex items-center gap-3 transition-all ${
+                            q.claimed
+                              ? 'bg-[var(--kq-surface-tint)]/28 opacity-65'
+                              : readyToClaim
+                                ? 'bg-[#6D3DF5]/10'
+                                : 'bg-[var(--kq-surface-tint)]/42'
+                          }`}
+                        >
                           <span
-                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                               q.completed
-                                ? 'bg-emerald-500 text-white'
-                                : 'border border-[var(--kq-border)]'
+                                ? 'bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-sm'
+                                : 'border-[1.5px] border-[var(--kq-muted)]/35'
                             }`}
+                            aria-hidden="true"
                           >
                             {q.completed && <Check className="w-3 h-3 stroke-[3]" />}
                           </span>
 
-                          <div className="flex-1 min-w-0 space-y-1">
+                          <div className="flex-1 min-w-0 space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
-                              <p className="text-xs font-medium text-[var(--kq-text)] truncate">
+                              <p
+                                className={`text-[13px] font-semibold truncate ${
+                                  q.claimed
+                                    ? 'text-[var(--kq-muted)] line-through decoration-[var(--kq-muted)]/40'
+                                    : 'text-[var(--kq-text)]'
+                                }`}
+                              >
                                 {q.title}
                               </p>
-                              {!q.claimed && !(q.completed && onClaimDailyQuest) && (
-                                <span className="text-[11px] text-[var(--kq-muted)] tabular-nums shrink-0">
-                                  {q.progress}/{q.target}
+                              {!q.claimed && !readyToClaim && (
+                                <span className="text-[11px] font-semibold text-[var(--kq-muted)] tabular-nums shrink-0 inline-flex items-center gap-1.5">
+                                  <span>{q.progress}/{q.target}</span>
+                                  <span className="text-amber-600 dark:text-amber-400 font-bold">
+                                    +{q.rewardSparks}
+                                  </span>
                                 </span>
                               )}
                             </div>
-                            <div className="h-1 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
+                            <div className="h-1.5 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
                               <div
                                 className={`h-full rounded-full transition-all duration-300 ${
-                                  q.completed ? 'bg-emerald-500' : 'bg-[var(--kq-accent)]'
+                                  q.completed
+                                    ? 'bg-gradient-to-r from-emerald-400 to-teal-400'
+                                    : 'bg-gradient-to-r from-[#7C4DFF] to-[#14B8A6]'
                                 }`}
                                 style={{ width: `${pct}%` }}
                               />
@@ -1516,16 +1534,16 @@ export const WorldMapScreen: React.FC<{
                           </div>
 
                           {q.claimed ? (
-                            <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 shrink-0">
-                              Claimed
+                            <span className="text-[11px] font-bold text-teal-600 dark:text-teal-400 shrink-0">
+                              Done
                             </span>
-                          ) : q.completed && onClaimDailyQuest ? (
+                          ) : readyToClaim && onClaimDailyQuest ? (
                             <button
                               type="button"
                               onClick={() => onClaimDailyQuest(q.id, q.rewardSparks)}
-                              className="kq-btn-primary min-h-[28px] px-2.5 text-xs shrink-0 whitespace-nowrap"
+                              className="min-h-[30px] px-3 rounded-full bg-gradient-to-r from-[#6D3DF5] to-[#14B8A6] text-white text-xs font-bold shrink-0 whitespace-nowrap shadow-[0_6px_14px_-6px_rgba(109,61,245,0.7)] hover:brightness-105 active:scale-95 transition-all cursor-pointer"
                             >
-                              +{q.rewardSparks}
+                              +{q.rewardSparks} ✨
                             </button>
                           ) : null}
                         </div>
@@ -1537,42 +1555,57 @@ export const WorldMapScreen: React.FC<{
                     type="button"
                     disabled={!questSummary.chestReady}
                     onClick={() => setShowChestModal(true)}
-                    className={`w-full min-h-[40px] px-3.5 text-xs font-semibold flex items-center justify-between gap-2 transition-colors rounded-xl ${
+                    className={`relative overflow-hidden w-full min-h-[44px] px-4 text-xs sm:text-[13px] font-bold flex items-center justify-between gap-2 transition-all rounded-2xl ${
                       questSummary.chestReady
-                        ? 'kq-btn-primary'
+                        ? 'bg-gradient-to-r from-amber-500 via-[#7C4DFF] to-[#14B8A6] text-white shadow-[0_10px_22px_-10px_rgba(124,77,255,0.72)] hover:brightness-105 active:scale-[0.98] cursor-pointer'
                         : questSummary.chestOpened
-                          ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 cursor-default'
-                          : 'bg-[var(--kq-surface-tint)] text-[var(--kq-muted)] cursor-not-allowed'
+                          ? 'bg-teal-500/12 text-teal-700 dark:text-teal-300 cursor-default'
+                          : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] cursor-not-allowed'
                     }`}
                   >
+                    {!questSummary.chestReady && !questSummary.chestOpened && completedQuestsCount > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute bottom-0 left-0 h-[3px] bg-gradient-to-r from-[#7C4DFF] to-[#14B8A6] transition-all duration-300"
+                        style={{ width: `${Math.min(100, Math.round((completedQuestsCount / 3) * 100))}%` }}
+                      />
+                    )}
                     <span className="flex items-center gap-2 min-w-0">
-                      <Gift className="w-4 h-4 shrink-0" />
+                      <Gift className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span className="truncate">
                         {questSummary.chestOpened
-                          ? 'Mystery Chest Opened'
+                          ? 'Chest opened'
                           : questSummary.chestReady
-                            ? 'Open Mystery Chest'
-                            : 'Mystery Chest (+20 Sparks)'}
+                            ? 'Open Chest'
+                            : 'Chest · +20 ✨'}
                       </span>
                     </span>
-                    <span className="tabular-nums text-[11px] shrink-0">
-                      {questSummary.chestReady ? 'Claim →' : `${completedQuestsCount}/3`}
+                    <span className="tabular-nums text-[11px] font-bold shrink-0">
+                      {questSummary.chestOpened
+                        ? '✓'
+                        : questSummary.chestReady
+                          ? '+20 ✨'
+                          : `${completedQuestsCount}/3`}
                     </span>
                   </button>
                 </div>
               )}
 
               {hubTab === 'vault' && (
-                <div key="hub-vault" className="kq-panel-fade space-y-3">
-                  <div className="flex items-center justify-between text-xs pb-2.5 border-b border-[var(--kq-border)]">
-                    <span className="flex items-center gap-1.5 font-medium text-[var(--kq-text)] tabular-nums">
-                      <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
-                      {unlimitedHeartsActive ? '∞' : resources.heartsRemaining}
+                <div key="hub-vault" className="kq-panel-fade space-y-4">
+                  {/* Live Hearts & Hints strip — clean, no divider box */}
+                  <div className="flex items-center justify-between text-xs px-0.5">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-[var(--kq-text)] tabular-nums">
+                      <Heart className="w-4 h-4 text-rose-500 fill-rose-500" aria-hidden="true" />
+                      <span>{unlimitedHeartsActive ? '∞' : resources.heartsRemaining}</span>
+                      <span className="text-[11px] font-medium text-[var(--kq-muted)]">
+                        {unlimitedHeartsActive ? '∞' : '/5'}
+                      </span>
                     </span>
-                    <span className="flex items-center gap-1.5 font-medium text-[var(--kq-text)] tabular-nums">
-                      <Lightbulb className="w-3.5 h-3.5 text-amber-500" />
-                      {unlimitedHintsActive ? '∞' : resources.hintsRemaining}
-                      <span className="text-[var(--kq-muted)] font-normal">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-[var(--kq-text)] tabular-nums">
+                      <Lightbulb className="w-4 h-4 text-amber-500" aria-hidden="true" />
+                      <span>{unlimitedHintsActive ? '∞' : resources.hintsRemaining}</span>
+                      <span className="text-[11px] font-medium text-[var(--kq-muted)]">
                         {unlimitedHintsActive
                           ? copy.activeLabel
                           : resources.hintsRemaining < 3
@@ -1582,53 +1615,81 @@ export const WorldMapScreen: React.FC<{
                     </span>
                   </div>
 
+                  {/* Color-coded borderless Power-Ups */}
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
                       disabled={gameProgress.sparks < 15 || doubleXpActive}
                       onClick={() => onBuyPowerUp('double_xp')}
-                      className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]/60 hover:bg-[var(--kq-surface-tint)] disabled:opacity-45 text-left space-y-0.5 min-h-[54px] transition-colors cursor-pointer"
+                      className={`p-3 rounded-2xl text-left space-y-1.5 min-h-[64px] transition-all active:scale-[0.97] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                        doubleXpActive
+                          ? 'bg-[#6D3DF5]/16'
+                          : 'bg-[#6D3DF5]/[0.08] hover:bg-[#6D3DF5]/[0.14]'
+                      }`}
                     >
-                      <p className="text-xs font-semibold text-[var(--kq-text)] flex items-center gap-1">
-                        <Zap className="w-3.5 h-3.5 text-[var(--kq-accent)] shrink-0" /> 2× XP
-                      </p>
-                      <p className="text-[11px] text-[var(--kq-muted)] tabular-nums">
-                        {doubleXpActive && gameProgress.doubleXpUntilMs
-                          ? formatCountdown(gameProgress.doubleXpUntilMs, nowMs)
-                          : '15 Sparks'}
-                      </p>
+                      <div className="flex items-center justify-between gap-1">
+                        <Zap className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" aria-hidden="true" />
+                        {doubleXpActive && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-[var(--kq-text)] leading-tight">2× XP</p>
+                        <p className="text-[11px] font-semibold text-[#6D3DF5] dark:text-violet-300 tabular-nums mt-0.5">
+                          {doubleXpActive && gameProgress.doubleXpUntilMs
+                            ? formatCountdown(gameProgress.doubleXpUntilMs, nowMs)
+                            : '✨ 15'}
+                        </p>
+                      </div>
                     </button>
 
                     <button
                       type="button"
                       disabled={gameProgress.sparks < 20 || gameProgress.streakFreezes >= 2}
                       onClick={() => onBuyPowerUp('streak_freeze')}
-                      className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]/60 hover:bg-[var(--kq-surface-tint)] disabled:opacity-45 text-left space-y-0.5 min-h-[54px] transition-colors cursor-pointer"
+                      className="p-3 rounded-2xl bg-sky-500/[0.08] hover:bg-sky-500/[0.14] disabled:opacity-45 disabled:cursor-not-allowed text-left space-y-1.5 min-h-[64px] transition-all active:scale-[0.97] cursor-pointer"
                     >
-                      <p className="text-xs font-semibold text-[var(--kq-text)] flex items-center gap-1">
-                        <Shield className="w-3.5 h-3.5 text-sky-500 shrink-0" /> Freeze
-                      </p>
-                      <p className="text-[11px] text-[var(--kq-muted)] tabular-nums">
-                        {gameProgress.streakFreezes}/2 · 20
-                      </p>
+                      <div className="flex items-center justify-between gap-1">
+                        <Shield className="w-4 h-4 text-sky-500 shrink-0" aria-hidden="true" />
+                        <span className="text-[10px] font-bold text-sky-600 dark:text-sky-300 tabular-nums">
+                          {gameProgress.streakFreezes}/2
+                        </span>
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-[var(--kq-text)] leading-tight">Freeze</p>
+                        <p className="text-[11px] font-semibold text-sky-600 dark:text-sky-300 tabular-nums mt-0.5">
+                          ✨ 20
+                        </p>
+                      </div>
                     </button>
 
                     <button
                       type="button"
                       disabled={gameProgress.sparks < 10 || resources.heartsRemaining >= 5}
                       onClick={() => onBuyPowerUp('heart_refill')}
-                      className="p-2.5 rounded-xl bg-[var(--kq-surface-tint)]/60 hover:bg-[var(--kq-surface-tint)] disabled:opacity-45 text-left space-y-0.5 min-h-[54px] transition-colors cursor-pointer"
+                      className="p-3 rounded-2xl bg-rose-500/[0.08] hover:bg-rose-500/[0.14] disabled:opacity-45 disabled:cursor-not-allowed text-left space-y-1.5 min-h-[64px] transition-all active:scale-[0.97] cursor-pointer"
                     >
-                      <p className="text-xs font-semibold text-[var(--kq-text)] flex items-center gap-1">
-                        <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 shrink-0" /> +1
-                      </p>
-                      <p className="text-[11px] text-[var(--kq-muted)] tabular-nums">10 Sparks</p>
+                      <div className="flex items-center justify-between gap-1">
+                        <Heart className="w-4 h-4 text-rose-500 fill-rose-500 shrink-0" aria-hidden="true" />
+                        <span className="text-[10px] font-bold text-rose-600 dark:text-rose-300 tabular-nums">
+                          +1
+                        </span>
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-[var(--kq-text)] leading-tight">Heart</p>
+                        <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-300 tabular-nums mt-0.5">
+                          ✨ 10
+                        </p>
+                      </div>
                     </button>
                   </div>
 
+                  {/* Quo Cosmetics — minimal pills */}
                   {onSelectQuoAccessory && (
-                    <div className="pt-2.5 border-t border-[var(--kq-border)]/50 space-y-2">
-                      <p className="text-xs font-medium text-[var(--kq-muted)]">Quo Style</p>
+                    <div className="pt-3 border-t border-[var(--kq-border)]/35 space-y-2">
+                      <p className="text-[11px] font-bold tracking-wide text-[var(--kq-muted)]">
+                        Style
+                      </p>
                       <div className="kq-no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
                         {QUO_ACCESSORIES.map((acc) => {
                           const owned =
@@ -1642,14 +1703,16 @@ export const WorldMapScreen: React.FC<{
                               type="button"
                               disabled={!owned && !canAfford}
                               onClick={() => onSelectQuoAccessory(acc.id, acc.costSparks)}
-                              className={`min-h-[34px] px-3 rounded-full text-xs font-medium whitespace-nowrap transition-colors shrink-0 cursor-pointer disabled:opacity-45 ${
+                              className={`min-h-[34px] px-3 rounded-full text-xs font-semibold whitespace-nowrap transition-all shrink-0 cursor-pointer active:scale-[0.97] disabled:opacity-45 disabled:cursor-not-allowed ${
                                 equipped
-                                  ? 'bg-[var(--kq-accent-soft)] text-[var(--kq-accent-ink)]'
-                                  : 'bg-[var(--kq-surface-tint)]/60 text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)]'
+                                  ? 'bg-gradient-to-r from-[#6D3DF5] to-[#7C4DFF] text-white shadow-[0_6px_14px_-6px_rgba(109,61,245,0.65)]'
+                                  : owned
+                                    ? 'bg-[var(--kq-surface-tint)]/65 text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)]'
+                                    : 'bg-[var(--kq-surface-tint)]/38 text-[var(--kq-muted)] hover:text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)]/60'
                               }`}
                             >
                               {acc.name}
-                              {!owned ? ` (${acc.costSparks})` : equipped ? ' ✓' : ''}
+                              {!owned ? ` · ${acc.costSparks}` : equipped ? ' ✓' : ''}
                             </button>
                           );
                         })}
@@ -1657,12 +1720,13 @@ export const WorldMapScreen: React.FC<{
                     </div>
                   )}
 
+                  {/* Free Boosts — borderless tonal buttons */}
                   {!isChildSafe && (onWatchAdForSparks || onWatchAdForHeart || onWatchAdForStreakFreeze) && (
-                    <div className="pt-2.5 border-t border-[var(--kq-border)] space-y-2">
-                      <div className="flex items-center justify-between text-xs text-[var(--kq-muted)]">
-                        <span className="flex items-center gap-1.5">
-                          <PlayCircle className="w-3.5 h-3.5 text-[var(--kq-accent)]" />
-                          Free Boosts
+                    <div className="pt-3 border-t border-[var(--kq-border)]/35 space-y-2">
+                      <div className="flex items-center justify-between text-[11px] font-bold tracking-wide text-[var(--kq-muted)]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <PlayCircle className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" aria-hidden="true" />
+                          Free
                         </span>
                         <span className="tabular-nums">{rewardedAdsRemaining} left</span>
                       </div>
@@ -1679,10 +1743,10 @@ export const WorldMapScreen: React.FC<{
                                 setAdBusy(false);
                               }
                             }}
-                            className="kq-btn-secondary min-h-[36px] px-3 text-xs flex items-center justify-center gap-1.5 disabled:opacity-45"
+                            className="min-h-[42px] px-3 rounded-2xl bg-amber-500/[0.1] hover:bg-amber-500/[0.16] text-xs font-bold text-[var(--kq-text)] flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                           >
-                            <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                            <span>+10 Sparks</span>
+                            <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+                            <span>+10 ✨</span>
                           </button>
                         )}
                         {!unlimitedHeartsActive && resources.heartsRemaining < 5 && onWatchAdForHeart ? (
@@ -1697,9 +1761,9 @@ export const WorldMapScreen: React.FC<{
                                 setAdBusy(false);
                               }
                             }}
-                            className="kq-btn-secondary min-h-[36px] px-3 text-xs flex items-center justify-center gap-1.5 disabled:opacity-45"
+                            className="min-h-[42px] px-3 rounded-2xl bg-rose-500/[0.1] hover:bg-rose-500/[0.16] text-xs font-bold text-[var(--kq-text)] flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                           >
-                            <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 shrink-0" />
+                            <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500 shrink-0" aria-hidden="true" />
                             <span>+1 Heart</span>
                           </button>
                         ) : onWatchAdForStreakFreeze ? (
@@ -1714,10 +1778,10 @@ export const WorldMapScreen: React.FC<{
                                 setAdBusy(false);
                               }
                             }}
-                            className="kq-btn-secondary min-h-[36px] px-3 text-xs flex items-center justify-center gap-1.5 disabled:opacity-45"
+                            className="min-h-[42px] px-3 rounded-2xl bg-sky-500/[0.1] hover:bg-sky-500/[0.16] text-xs font-bold text-[var(--kq-text)] flex items-center justify-center gap-1.5 active:scale-[0.97] transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                           >
-                            <Shield className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-                            <span>Streak Freeze</span>
+                            <Shield className="w-3.5 h-3.5 text-sky-500 shrink-0" aria-hidden="true" />
+                            <span>Freeze</span>
                           </button>
                         ) : null}
                       </div>

@@ -2504,8 +2504,8 @@ export default function App() {
             className="kq-drawer-backdrop fixed inset-0 bg-black/40"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="kq-drawer-panel kq-safe-drawer relative z-10 w-72 sm:w-80 max-w-[85vw] h-full bg-[var(--kq-surface)] border-r border-[var(--kq-border)] pr-5 flex flex-col justify-between overflow-y-auto">
-            <div className="space-y-4">
+          <aside className="kq-drawer-panel kq-safe-drawer relative z-10 w-72 sm:w-80 max-w-[85vw] h-full bg-[var(--kq-surface)] border-r border-[var(--kq-border)]/40 shadow-2xl pr-5 flex flex-col justify-between overflow-y-auto">
+            <div className="space-y-5">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2.5 font-display font-bold text-lg text-[var(--kq-text)] tracking-tight">
                   <KnowIQBrandMark size={28} />
@@ -2513,14 +2513,14 @@ export default function App() {
                 </span>
                 <button
                   onClick={() => setDrawerOpen(false)}
-                  className="min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]"
+                  className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[var(--kq-muted)] hover:bg-[var(--kq-surface-tint)]/70 transition-colors"
                   aria-label="Close drawer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="p-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center gap-3">
+              <div className="flex items-center gap-3.5 py-1">
                 <AvatarPortrait
                   recipe={appState.profile.avatarRecipe}
                   size={48}
@@ -2541,72 +2541,71 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-px rounded-xl overflow-hidden bg-[var(--kq-border)] border border-[var(--kq-border)] text-xs">
-                <div className="p-3 bg-[var(--kq-surface)]">
-                  <p className="text-base font-bold tabular-nums text-teal-700 dark:text-teal-300 flex items-center gap-1.5">
-                    <TrendingUp className="w-4 h-4" aria-hidden="true" />
-                    <span>{iqIndex}</span>
-                  </p>
-                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">Skill Score</p>
+              <div className="border-y border-[var(--kq-border)]/45 divide-y divide-[var(--kq-border)]/40">
+                <div className="grid grid-cols-2 py-3 text-xs">
+                  <div className="pr-3">
+                    <p className="text-base font-bold tabular-nums text-teal-700 dark:text-teal-300 flex items-center gap-1.5">
+                      <TrendingUp className="w-4 h-4" aria-hidden="true" />
+                      <span>{iqIndex}</span>
+                    </p>
+                    <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">Skill Score</p>
+                  </div>
+                  <div className="pl-3 border-l border-[var(--kq-border)]/40">
+                    <p className="text-base font-bold tabular-nums text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                      <span aria-hidden="true">🔥</span>
+                      <span>{appState.streak.currentStreak}d</span>
+                    </p>
+                    <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">{copy.streakLabel}</p>
+                  </div>
                 </div>
-                <div className="p-3 bg-[var(--kq-surface)]">
-                  <p className="text-base font-bold tabular-nums text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                    <span aria-hidden="true">🔥</span>
-                    <span>{appState.streak.currentStreak}d</span>
-                  </p>
-                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">{copy.streakLabel}</p>
+                <div className="grid grid-cols-2 py-3 text-xs">
+                  <div className="pr-3">
+                    <p className="text-base font-bold tabular-nums text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                      <span aria-hidden="true">❤️</span>
+                      <span>{unlimitedHeartsActive ? '∞' : appState.resources.heartsRemaining}</span>
+                    </p>
+                    <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">Hearts</p>
+                  </div>
+                  <div className="pl-3 border-l border-[var(--kq-border)]/40">
+                    <p className="text-base font-bold tabular-nums text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
+                      <span aria-hidden="true">💡</span>
+                      <span>{unlimitedHintsActive ? '∞' : appState.resources.hintsRemaining}</span>
+                    </p>
+                    <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">
+                      Hints {unlimitedHintsActive
+                        ? `(${copy.activeLabel})`
+                        : appState.resources.hintsRemaining < 3
+                          ? formatCountdown(appState.resources.hintRefillAtMs, nowMs)
+                          : 'full'}
+                    </p>
+                  </div>
                 </div>
-                <div className="p-3 bg-[var(--kq-surface)]">
-                  <p className="text-base font-bold tabular-nums text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
-                    <span aria-hidden="true">❤️</span>
-                    <span>{unlimitedHeartsActive ? '∞' : appState.resources.heartsRemaining}</span>
-                  </p>
-                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">Hearts</p>
-                </div>
-                <div className="p-3 bg-[var(--kq-surface)]">
-                  <p className="text-base font-bold tabular-nums text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
-                    <span aria-hidden="true">💡</span>
-                    <span>{unlimitedHintsActive ? '∞' : appState.resources.hintsRemaining}</span>
-                  </p>
-                  <p className="text-[11px] font-medium text-[var(--kq-muted)] mt-0.5">
-                    Hints {unlimitedHintsActive
-                      ? `(${copy.activeLabel})`
-                      : appState.resources.hintsRemaining < 3
-                        ? formatCountdown(appState.resources.hintRefillAtMs, nowMs)
-                        : 'full'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="px-3 py-2 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between py-2.5 text-xs">
                   <span className="font-medium text-[var(--kq-muted)] flex items-center gap-1.5">
                     <span aria-hidden="true">✨</span>
                     <span>Sparks</span>
+                    <span className="font-bold tabular-nums text-[var(--kq-text)] ml-1">
+                      {appState.gameProgress.sparks.toLocaleString()}
+                    </span>
                   </span>
-                  <span className="font-bold tabular-nums text-[var(--kq-text)]">
-                    {appState.gameProgress.sparks.toLocaleString()}
-                  </span>
-                </div>
-                <div className="px-3 py-2 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-2">
                   <span className="font-medium text-[var(--kq-muted)] flex items-center gap-1.5">
                     <span aria-hidden="true">🛡️</span>
                     <span>Freezes</span>
-                  </span>
-                  <span className="font-bold tabular-nums text-[var(--kq-text)]">
-                    {appState.gameProgress.streakFreezes}/2
+                    <span className="font-bold tabular-nums text-[var(--kq-text)] ml-1">
+                      {appState.gameProgress.streakFreezes}/2
+                    </span>
                   </span>
                 </div>
               </div>
 
-              <div className="space-y-2 pt-1">
+              <div className="space-y-2">
                 <p className="text-xs font-medium text-[var(--kq-muted)]">{copy.displayTheme}</p>
-                <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--kq-surface-tint)] gap-1">
+                <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--kq-surface-tint)]/65 gap-1">
                   <button
                     onClick={() => setAppState((p) => ({ ...p, themeMode: 'LIGHT' }))}
-                    className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                    className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                       appState.themeMode === 'LIGHT'
-                        ? 'bg-[var(--kq-surface)] text-[var(--kq-text)] border border-[var(--kq-border)]'
+                        ? 'bg-[var(--kq-surface)] text-[var(--kq-text)] shadow-xs'
                         : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
                     }`}
                   >
@@ -2614,9 +2613,9 @@ export default function App() {
                   </button>
                   <button
                     onClick={() => setAppState((p) => ({ ...p, themeMode: 'DARK' }))}
-                    className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                    className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
                       appState.themeMode === 'DARK'
-                        ? 'bg-[var(--kq-surface)] text-[var(--kq-text)] border border-[var(--kq-border)]'
+                        ? 'bg-[var(--kq-surface)] text-[var(--kq-text)] shadow-xs'
                         : 'text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
                     }`}
                   >
@@ -2626,7 +2625,7 @@ export default function App() {
               </div>
 
               {!isChildSafe ? (
-                <div className="py-2.5 px-3 rounded-xl bg-[var(--kq-bg)] border border-[var(--kq-border)] flex items-center justify-between gap-2">
+                <div className="py-2.5 border-b border-[var(--kq-border)]/45 flex items-center justify-between gap-2">
                   <div>
                     <p className="text-[11px] font-medium text-[var(--kq-muted)]">{copy.inviteCodeLabel}</p>
                     <p className="text-sm font-semibold tabular-nums">{appState.profile.inviteCode}</p>
@@ -2637,21 +2636,21 @@ export default function App() {
                       setCopiedDrawerCode(true);
                       setTimeout(() => setCopiedDrawerCode(false), 1500);
                     }}
-                    className="kq-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1 min-h-[40px]"
+                    className="px-3 py-1.5 rounded-xl bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-xs font-semibold text-[var(--kq-text)] flex items-center gap-1 min-h-[38px] transition-colors"
                   >
                     {copiedDrawerCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                     {copiedDrawerCode ? copy.copiedLabel : copy.copyLabel}
                   </button>
                 </div>
               ) : (
-                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                <div className="py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                   Safe Explorer Mode · Social links hidden for learners under 13.
                 </div>
               )}
 
               <div className="space-y-2">
                 {cloudUser ? (
-                  <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                  <div className="py-1 flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                     <Cloud className="w-4 h-4 shrink-0" />
                     <span className="truncate">{cloudUser.email || 'Cloud Synced'}</span>
                   </div>
@@ -2699,7 +2698,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="pt-4 mt-4 border-t border-[var(--kq-border)] space-y-1">
+            <div className="pt-4 mt-4 border-t border-[var(--kq-border)]/45 space-y-1">
               {navItems.map((item) => (
                 <button
                   key={item.id}
@@ -2723,15 +2722,15 @@ export default function App() {
       )}
 
       {/* Clean 3-Zone Editorial Top Header — whisper-light frosted glass */}
-      <header className="sticky top-0 z-30 kq-safe-top border-b border-[var(--kq-border)]/45 bg-[var(--kq-bg)]/82 backdrop-blur-xl transition-colors">
-        <div className="max-w-[var(--phi-shell-max)] mx-auto px-3 sm:px-6 h-[54px] md:h-[58px] flex items-center justify-between gap-2 sm:gap-6">
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <header className="sticky top-0 z-30 kq-safe-top bg-[var(--kq-bg)]/84 backdrop-blur-xl shadow-[0_1px_0_rgba(17,19,24,0.04)] dark:shadow-[0_1px_0_rgba(255,255,255,0.05)] transition-colors">
+        <div className="max-w-[var(--phi-shell-max)] mx-auto px-3 sm:px-6 h-[56px] md:h-[60px] flex items-center justify-between gap-2 sm:gap-6">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               onClick={() => setDrawerOpen(true)}
-              className="min-h-[42px] min-w-[42px] md:min-h-[40px] md:min-w-[40px] rounded-full flex items-center justify-center text-[var(--kq-muted)] hover:text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)]/80 transition-colors cursor-pointer shrink-0"
+              className="min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-[var(--kq-muted)] hover:text-[var(--kq-text)] hover:bg-[var(--kq-surface-tint)]/75 active:scale-[0.95] transition-all cursor-pointer shrink-0"
               aria-label="Open menu"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-5 h-5" strokeWidth={1.9} />
             </button>
             <button
               onClick={() => setActiveTab('home')}
@@ -2744,7 +2743,7 @@ export default function App() {
 
           {/* Navigation lives uniformly inside the floating 3D icon dock across all devices */}
 
-          <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
             <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-[13px] font-semibold tabular-nums">
               <span className="flex items-center gap-1 text-[var(--kq-text)]" title="Streak">
                 <StreakFlame
@@ -2766,12 +2765,12 @@ export default function App() {
 
             <button
               onClick={() => setActiveTab('me')}
-              className="w-10 h-10 rounded-full flex items-center justify-center hover:opacity-90 active:scale-[0.95] transition-all cursor-pointer shrink-0 p-0 border-0 outline-none bg-transparent"
+              className="w-11 h-11 rounded-full flex items-center justify-center ring-2 ring-transparent hover:ring-[#6D3DF5]/35 active:scale-[0.94] transition-all cursor-pointer shrink-0 p-0 border-0 outline-none bg-transparent"
               aria-label="Open profile"
             >
               <AvatarPortrait
                 recipe={appState.profile.avatarRecipe}
-                size={40}
+                size={36}
                 roundedSquare={false}
                 xp={appState.streak.xp}
               />

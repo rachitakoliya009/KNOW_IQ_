@@ -283,7 +283,7 @@ export const MeScreen: React.FC<{
       {/* Profile Hero Card */}
       <section className="kq-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-3.5 min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -298,25 +298,25 @@ export const MeScreen: React.FC<{
             >
               <AvatarPortrait
                 recipe={profile.avatarRecipe}
-                size={68}
+                size={64}
                 roundedSquare
                 xp={streak.xp}
                 showLevelBadge
               />
             </button>
             <div className="space-y-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <h1 className="text-lg font-display font-bold text-[var(--kq-text)] truncate">
                   {profile.nickname}
                 </h1>
-                <span className="text-xs font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums">
-                  Lv.{level} · {getMindRank(streak.xp).title}
+                <span className="text-xs font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums shrink-0">
+                  Lv.{level}
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-xs text-[var(--kq-muted)]">
-                <World3DMedallion worldNumber={currentWorldNumber} size={22} />
+              <div className="flex items-center gap-1.5 text-xs text-[var(--kq-muted)] min-w-0">
+                <World3DMedallion worldNumber={currentWorldNumber} size={20} />
                 <span className="truncate">
-                  {flag} {profile.country} · {chapterTitle}
+                  {flag} {chapterTitle}
                 </span>
               </div>
             </div>
@@ -325,9 +325,9 @@ export const MeScreen: React.FC<{
           <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
             <button
               onClick={openProfileEditor}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[38px] px-3.5 rounded-full bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-text)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Pencil className="w-3.5 h-3.5" /> Profile
+              <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Edit
             </button>
             <button
               onClick={() => {
@@ -337,29 +337,27 @@ export const MeScreen: React.FC<{
                 setAvatarStudioCategory(cur?.genderHint ?? 'Male');
                 setShowAvatarStudio(true);
               }}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white active:scale-[0.98] font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+              className="min-h-[38px] px-3.5 rounded-full bg-gradient-to-r from-[#6D3DF5] to-[#7C4DFF] hover:brightness-105 text-white active:scale-[0.97] font-bold text-xs inline-flex items-center gap-1.5 transition-all cursor-pointer shadow-[0_6px_16px_-6px_rgba(109,61,245,0.65)]"
             >
-              <UserPen className="w-3.5 h-3.5" /> {copy.editAvatar}
+              <UserPen className="w-3.5 h-3.5" aria-hidden="true" /> {copy.editAvatar}
             </button>
           </div>
         </div>
 
-        {/* Next Mind Rank Progress Strip */}
+        {/* Next Mind Rank Progress Strip — minimal */}
         {(() => {
           const rank = getMindRank(streak.xp);
           return (
-            <div className="space-y-1.5 pt-1">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[11px] font-semibold">
-                <span className="text-[var(--kq-text)]">
-                  Rank {rank.tier} · {rank.title}
-                </span>
+                <span className="text-[var(--kq-text)]">{rank.title}</span>
                 <span className="text-[var(--kq-muted)] tabular-nums">
-                  {rank.xpToNext > 0 ? `${rank.xpToNext} XP to next rank` : 'Max Rank ✨'}
+                  {rank.xpToNext > 0 ? `+${rank.xpToNext} XP` : 'Max'}
                 </span>
               </div>
               <div className="h-1.5 rounded-full bg-[var(--kq-surface-tint)] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-[#6D3DF5] transition-all duration-300"
+                  className="h-full rounded-full bg-gradient-to-r from-[#7C4DFF] to-[#14B8A6] transition-all duration-300"
                   style={{ width: `${Math.max(6, rank.progressPct)}%` }}
                 />
               </div>
@@ -368,11 +366,11 @@ export const MeScreen: React.FC<{
         })()}
 
         {editingProfile && (
-          <div className="kq-panel-fade pt-4 border-t border-[var(--kq-border)]/45 space-y-3">
+          <div className="kq-panel-fade pt-4 border-t border-[var(--kq-border)]/35 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-[var(--kq-muted)] mb-1">
-                  Nickname
+                <label className="block text-[11px] font-bold text-[var(--kq-muted)] mb-1">
+                  Name
                 </label>
                 <input
                   type="text"
@@ -383,8 +381,8 @@ export const MeScreen: React.FC<{
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[var(--kq-muted)] mb-1">
-                  Age (3–99)
+                <label className="block text-[11px] font-bold text-[var(--kq-muted)] mb-1">
+                  Age
                 </label>
                 <input
                   type="number"
@@ -398,8 +396,8 @@ export const MeScreen: React.FC<{
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-[var(--kq-muted)] mb-1">
-                  Email (optional)
+                <label className="block text-[11px] font-bold text-[var(--kq-muted)] mb-1">
+                  Email
                 </label>
                 <input
                   type="email"
@@ -412,8 +410,8 @@ export const MeScreen: React.FC<{
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[var(--kq-muted)] mb-1">
-                  Mobile Number (optional)
+                <label className="block text-[11px] font-bold text-[var(--kq-muted)] mb-1">
+                  Phone
                 </label>
                 <input
                   type="tel"
@@ -431,19 +429,16 @@ export const MeScreen: React.FC<{
                 {profileError}
               </p>
             )}
-            <p className="text-[11px] text-[var(--kq-muted)]">
-              🛡️ Safe &amp; Private
-            </p>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pt-1">
               <button
                 onClick={handleSaveProfile}
-                className="min-h-[40px] px-4 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white active:scale-[0.98] text-xs font-bold shadow-sm transition-all"
+                className="min-h-[40px] px-4 rounded-full bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white active:scale-[0.98] text-xs font-bold shadow-sm transition-all cursor-pointer"
               >
-                Save Changes
+                Save
               </button>
               <button
                 onClick={() => setEditingProfile(false)}
-                className="min-h-[40px] px-4 rounded-xl bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-muted)] transition-colors"
+                className="min-h-[40px] px-4 rounded-full bg-[var(--kq-surface-tint)]/75 hover:bg-[var(--kq-surface-tint)] text-xs font-bold text-[var(--kq-muted)] transition-colors cursor-pointer"
               >
                 {copy.cancelLabel}
               </button>
@@ -454,75 +449,67 @@ export const MeScreen: React.FC<{
 
       {/* Unified Quick Stats Strip (Streak, XP, Hearts, Hints) — single card, zero box clutter */}
       <section className="kq-card grid grid-cols-2 sm:grid-cols-4 overflow-hidden">
-        <div className="p-4 flex items-center gap-3 border-r border-b sm:border-b-0 border-[var(--kq-border)]/45">
-          <Stat3DIcon kind="streak" size={40} />
+        <div className="p-4 flex items-center gap-3 border-r border-b sm:border-b-0 border-[var(--kq-border)]/35">
+          <Stat3DIcon kind="streak" size={38} />
           <div className="min-w-0">
             <p className="text-base font-display font-bold text-[var(--kq-text)] tabular-nums leading-tight">
               {streak.currentStreak}d
             </p>
-            <p className="text-[11px] font-bold text-[var(--kq-muted)] truncate">
+            <p className="text-[11px] font-semibold text-[var(--kq-muted)] truncate">
               {copy.streakLabel}
             </p>
           </div>
         </div>
 
-        <div className="p-4 flex items-center gap-3 border-b sm:border-b-0 sm:border-r border-[var(--kq-border)]/45">
-          <Stat3DIcon kind="xp" size={40} />
+        <div className="p-4 flex items-center gap-3 border-b sm:border-b-0 sm:border-r border-[var(--kq-border)]/35">
+          <Stat3DIcon kind="xp" size={38} />
           <div className="min-w-0">
             <p className="text-base font-display font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums leading-tight truncate">
               {streak.xp.toLocaleString()}
             </p>
-            <p className="text-[11px] font-bold text-[var(--kq-muted)] truncate">
+            <p className="text-[11px] font-semibold text-[var(--kq-muted)] truncate">
               Total {copy.xpLabel}
             </p>
           </div>
         </div>
 
-        <div className="p-4 flex items-center gap-3 border-r border-[var(--kq-border)]/45">
-          <Stat3DIcon kind="hearts" size={40} />
+        <div className="p-4 flex items-center gap-3 border-r border-[var(--kq-border)]/35">
+          <Stat3DIcon kind="hearts" size={38} />
           <div className="min-w-0">
             <p className="text-base font-display font-bold text-rose-500 tabular-nums leading-tight">
               {unlimitedHeartsActive ? '∞' : resources.heartsRemaining}
             </p>
-            <p className="text-[11px] font-bold text-[var(--kq-muted)] truncate">
+            <p className="text-[11px] font-semibold text-[var(--kq-muted)] truncate">
               Hearts
             </p>
           </div>
         </div>
 
         <div className="p-4 flex items-center gap-3">
-          <Stat3DIcon kind="hints" size={40} />
+          <Stat3DIcon kind="hints" size={38} />
           <div className="min-w-0">
             <p className="text-base font-display font-bold text-[#FFB020] tabular-nums leading-tight">
               {unlimitedHintsActive ? '∞' : resources.hintsRemaining}
             </p>
-            <p className="text-[11px] font-bold text-[var(--kq-muted)] truncate">
+            <p className="text-[11px] font-semibold text-[var(--kq-muted)] truncate">
               {copy.hintLabel}
             </p>
           </div>
         </div>
       </section>
 
-      {/* World Trophies Shelf */}
+      {/* World Trophies Shelf — zero filler copy */}
       <section className="kq-card p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm sm:text-base font-bold text-[var(--kq-text)]">
-              World Trophies
-            </h2>
-            <p className="text-xs text-[var(--kq-muted)]">
-              ✨ Tap to view
-            </p>
-          </div>
+          <h2 className="text-sm font-display font-bold text-[var(--kq-text)]">
+            World Trophies
+          </h2>
           <span className="text-xs font-bold text-[#6D3DF5] dark:text-violet-300 tabular-nums">
             {safeUnlockedWorlds}/{WORLD_ARTIFACTS.length}
-            {unlockedTrophyCount !== undefined && totalTrophyCount !== undefined
-              ? ` · ${unlockedTrophyCount}/${totalTrophyCount} badges`
-              : ''}
           </span>
         </div>
 
-        <div className="flex items-stretch gap-3 overflow-x-auto pb-1.5 snap-x kq-no-scrollbar">
+        <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1 snap-x kq-no-scrollbar">
           {WORLD_ARTIFACTS.map((artifact) => {
             const unlocked = artifact.worldNumber <= safeUnlockedWorlds;
             return (
@@ -531,10 +518,17 @@ export const MeScreen: React.FC<{
                 type="button"
                 disabled={!unlocked}
                 onClick={() => setActiveArtifact(artifact)}
-                className={`snap-start shrink-0 w-[104px] p-3 rounded-2xl flex flex-col items-center text-center gap-1.5 transition-colors ${
+                style={
                   unlocked
-                    ? 'kq-card-interactive bg-[var(--kq-surface-tint)]/55 hover:bg-[var(--kq-surface-tint)] cursor-pointer'
-                    : 'bg-[var(--kq-surface-tint)]/25 opacity-50 cursor-not-allowed'
+                    ? {
+                        backgroundImage: `radial-gradient(ellipse at 50% 20%, ${artifact.accentHex}22 0%, transparent 72%)`,
+                      }
+                    : undefined
+                }
+                className={`snap-start shrink-0 w-[98px] p-3 rounded-2xl flex flex-col items-center text-center gap-1.5 transition-all ${
+                  unlocked
+                    ? 'bg-[var(--kq-surface-tint)]/50 hover:bg-[var(--kq-surface-tint)]/80 active:scale-[0.96] cursor-pointer'
+                    : 'bg-[var(--kq-surface-tint)]/25 opacity-45 cursor-not-allowed'
                 }`}
               >
                 <World3DMedallion
@@ -557,28 +551,37 @@ export const MeScreen: React.FC<{
         </div>
       </section>
 
-      {/* Cloud Sync & Offline App Card */}
-      <section className="kq-card p-5 space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5 min-w-0">
+      {/* Cloud Sync Card — ultra-minimal single row */}
+      <section className="kq-card px-5 py-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             {cloudUserEmail ? (
-              <Cloud className="w-5 h-5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
+              <span className="w-9 h-9 rounded-xl bg-teal-500/12 text-teal-600 dark:text-teal-300 flex items-center justify-center shrink-0">
+                <Cloud className="w-4 h-4" aria-hidden="true" />
+              </span>
             ) : (
-              <CloudOff className="w-5 h-5 text-[#6D3DF5] dark:text-violet-300 mt-0.5 shrink-0" />
+              <span className="w-9 h-9 rounded-xl bg-[#6D3DF5]/12 text-[#6D3DF5] dark:text-violet-300 flex items-center justify-center shrink-0">
+                <CloudOff className="w-4 h-4" aria-hidden="true" />
+              </span>
             )}
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-[var(--kq-text)]">
-                {cloudUserEmail ? ui.cloudSyncActiveTitle : ui.cloudSyncTitle}
+              <h2 className="text-sm font-bold text-[var(--kq-text)] truncate flex items-center gap-1.5">
+                <span>{cloudUserEmail ? ui.cloudSyncActiveTitle : ui.cloudSyncTitle}</span>
+                {cloudUserEmail && (
+                  <span
+                    aria-hidden="true"
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      cloudSyncStatus === 'syncing'
+                        ? 'bg-amber-400 animate-pulse'
+                        : cloudSyncStatus === 'error'
+                          ? 'bg-rose-400'
+                          : 'bg-teal-400'
+                    }`}
+                  />
+                )}
               </h2>
               {cloudUserEmail && (
-                <p className="text-xs text-[var(--kq-muted)] truncate">
-                  {cloudUserEmail} ·{' '}
-                  {cloudSyncStatus === 'syncing'
-                    ? 'Saving…'
-                    : cloudSyncStatus === 'error'
-                      ? 'Local'
-                      : '✓'}
-                </p>
+                <p className="text-[11px] text-[var(--kq-muted)] truncate">{cloudUserEmail}</p>
               )}
             </div>
           </div>
@@ -595,9 +598,9 @@ export const MeScreen: React.FC<{
                   setAuthBusy(false);
                 }
               }}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[var(--kq-surface-tint)]/75 hover:bg-rose-500/12 hover:text-rose-600 dark:hover:text-rose-300 text-xs font-bold text-[var(--kq-text)] flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+              className="min-h-[38px] px-3.5 rounded-full bg-[var(--kq-surface-tint)]/75 hover:bg-rose-500/12 hover:text-rose-600 dark:hover:text-rose-300 text-xs font-bold text-[var(--kq-text)] inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" /> Sign Out
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" /> Sign Out
             </button>
           ) : (
             <button
@@ -611,161 +614,142 @@ export const MeScreen: React.FC<{
                   setAuthBusy(false);
                 }
               }}
-              className="min-h-[40px] px-4 rounded-xl bg-[#6D3DF5] hover:bg-[#5E2FE0] text-white active:scale-[0.98] text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-50 transition-all shadow-sm cursor-pointer"
+              className="min-h-[38px] px-4 rounded-full bg-gradient-to-r from-[#6D3DF5] to-[#7C4DFF] hover:brightness-105 text-white active:scale-[0.97] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 disabled:opacity-50 transition-all shadow-[0_6px_16px_-6px_rgba(109,61,245,0.65)] cursor-pointer"
             >
-              <LogIn className="w-3.5 h-3.5 text-violet-200" />
-              {authBusy ? 'Signing in...' : 'Sign in with Google'}
+              <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+              {authBusy ? '…' : 'Sign in'}
             </button>
           )}
         </div>
       </section>
 
-      {/* Comfort & Accessibility Controls */}
-      <section className="kq-card p-5 space-y-5">
+      {/* Comfort — zero redundant labels, sleek iOS-style switches */}
+      <section className="kq-card p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300" />
-          <h2 className="text-sm font-bold text-[var(--kq-text)]">Comfort</h2>
+          <SlidersHorizontal className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300" aria-hidden="true" />
+          <h2 className="text-sm font-display font-bold text-[var(--kq-text)]">Comfort</h2>
         </div>
 
-        {/* Display Theme */}
-        <div>
-          <p className="text-xs font-bold text-[var(--kq-muted)] mb-2">{copy.appearanceMode}</p>
-          <div className="grid grid-cols-2 gap-2">
+        {/* Display Theme — icons + 1-word labels speak for themselves */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            onClick={() => onToggleTheme('LIGHT')}
+            aria-pressed={themeMode === 'LIGHT'}
+            className={`min-h-[42px] px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] ${
+              themeMode === 'LIGHT'
+                ? 'bg-[#6D3DF5] text-white shadow-[0_6px_16px_-6px_rgba(109,61,245,0.6)]'
+                : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+            }`}
+          >
+            <Sun className="w-4 h-4" aria-hidden="true" /> {copy.whiteMode}
+          </button>
+          <button
+            onClick={() => onToggleTheme('DARK')}
+            aria-pressed={themeMode === 'DARK'}
+            className={`min-h-[42px] px-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] ${
+              themeMode === 'DARK'
+                ? 'bg-[#6D3DF5] text-white shadow-[0_6px_16px_-6px_rgba(109,61,245,0.6)]'
+                : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+            }`}
+          >
+            <Moon className="w-4 h-4" aria-hidden="true" /> {copy.darkMode}
+          </button>
+        </div>
+
+        {/* Text Size */}
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              { id: 'standard', label: 'Normal', sampleClass: 'text-xs' },
+              { id: 'comfortable', label: 'Large', sampleClass: 'text-base' },
+            ] as const
+          ).map((opt) => (
             <button
-              onClick={() => onToggleTheme('LIGHT')}
-              className={`min-h-[42px] px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                themeMode === 'LIGHT'
+              key={opt.id}
+              onClick={() => onUpdateProfile({ textScale: opt.id })}
+              aria-pressed={textScale === opt.id}
+              className={`min-h-[42px] rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer active:scale-[0.98] ${
+                textScale === opt.id
                   ? 'bg-[#6D3DF5]/14 text-[#6D3DF5] dark:text-violet-300'
                   : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
               }`}
             >
-              <Sun className="w-4 h-4" /> {copy.whiteMode}
+              <span className={`font-display font-bold leading-none ${opt.sampleClass}`} aria-hidden="true">
+                A
+              </span>
+              <span>{opt.label}</span>
             </button>
-            <button
-              onClick={() => onToggleTheme('DARK')}
-              className={`min-h-[42px] px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                themeMode === 'DARK'
-                  ? 'bg-[#6D3DF5]/16 text-[#6D3DF5] dark:text-violet-300'
-                  : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
-              }`}
-            >
-              <Moon className="w-4 h-4" /> {copy.darkMode}
-            </button>
-          </div>
+          ))}
         </div>
 
-        {/* Text Size — Normal or Large */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-bold text-[var(--kq-muted)] flex items-center gap-1.5">
-              <Type className="w-3.5 h-3.5 text-[#6D3DF5] dark:text-violet-300" /> Text Size
-            </p>
-            <span className="text-[11px] text-[var(--kq-muted)]">
-              {textScale === 'comfortable' ? 'Large' : 'Normal'}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {(
-              [
-                { id: 'standard', label: 'Normal', sampleClass: 'text-sm' },
-                { id: 'comfortable', label: 'Large', sampleClass: 'text-base' },
-              ] as const
-            ).map((opt) => (
+        {/* Clean Toggle Rows — sleek switches, zero On/Off text clutter */}
+        <div className="space-y-1 pt-1">
+          {(
+            [
+              {
+                key: 'voice',
+                label: 'Read Aloud',
+                value: voiceGuideEnabled,
+                onToggle: () => onUpdateProfile({ voiceGuideEnabled: !voiceGuideEnabled }),
+                Icon: Volume2,
+              },
+              {
+                key: 'sound',
+                label: 'Sound',
+                value: soundEnabled,
+                onToggle: () => onUpdateProfile({ soundEnabled: !soundEnabled }),
+                Icon: soundEnabled ? Volume2 : VolumeX,
+              },
+              {
+                key: 'motion',
+                label: 'Calm Motion',
+                value: reducedMotion,
+                onToggle: () => onUpdateProfile({ reducedMotion: !reducedMotion }),
+                Icon: Sparkles,
+              },
+              {
+                key: 'contrast',
+                label: 'Contrast',
+                value: highContrast,
+                onToggle: () => onUpdateProfile({ highContrast: !highContrast }),
+                Icon: Contrast,
+              },
+            ] as const
+          ).map(({ key, label, value, onToggle, Icon }) => (
+            <div
+              key={key}
+              className="py-2.5 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    value ? 'text-[#6D3DF5] dark:text-violet-300' : 'text-[var(--kq-muted)]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="text-[13px] font-semibold text-[var(--kq-text)] truncate">
+                  {label}
+                </span>
+              </div>
               <button
-                key={opt.id}
-                onClick={() => onUpdateProfile({ textScale: opt.id })}
-                className={`min-h-[48px] rounded-xl text-xs font-bold flex flex-col items-center justify-center leading-tight transition-colors cursor-pointer ${
-                  textScale === opt.id
-                    ? 'bg-[#6D3DF5]/14 text-[#6D3DF5] dark:text-violet-300'
-                    : 'bg-[var(--kq-surface-tint)]/55 text-[var(--kq-muted)] hover:text-[var(--kq-text)]'
+                type="button"
+                role="switch"
+                aria-checked={value}
+                aria-label={label}
+                onClick={onToggle}
+                className={`relative w-11 h-6 rounded-full transition-colors shrink-0 cursor-pointer ${
+                  value ? 'bg-[#6D3DF5]' : 'bg-[var(--kq-surface-tint)]'
                 }`}
               >
-                <span className={`font-display font-bold ${opt.sampleClass}`} aria-hidden="true">
-                  A
-                </span>
-                <span>{opt.label}</span>
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                    value ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
               </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Read Aloud, Sound, Calm Motion, Stronger Lines — open hairline rows */}
-        <div className="divide-y divide-[var(--kq-border)]/45 border-t border-[var(--kq-border)]/45">
-          <div className="py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Volume2 className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-              <p className="text-xs font-bold text-[var(--kq-text)] truncate">Read Aloud</p>
             </div>
-            <button
-              onClick={() => onUpdateProfile({ voiceGuideEnabled: !voiceGuideEnabled })}
-              aria-pressed={voiceGuideEnabled}
-              className={`min-h-[36px] px-4 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
-                voiceGuideEnabled
-                  ? 'bg-[#6D3DF5] text-white'
-                  : 'bg-[var(--kq-surface-tint)]/75 text-[var(--kq-muted)]'
-              }`}
-            >
-              {voiceGuideEnabled ? copy.onLabel : copy.offLabel}
-            </button>
-          </div>
-
-          <div className="py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              {soundEnabled ? (
-                <Volume2 className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-              ) : (
-                <VolumeX className="w-4 h-4 text-[var(--kq-muted)] shrink-0" />
-              )}
-              <p className="text-xs font-bold text-[var(--kq-text)] truncate">Sound</p>
-            </div>
-            <button
-              onClick={() => onUpdateProfile({ soundEnabled: !soundEnabled })}
-              aria-pressed={soundEnabled}
-              className={`min-h-[36px] px-4 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
-                soundEnabled
-                  ? 'bg-[#6D3DF5] text-white'
-                  : 'bg-[var(--kq-surface-tint)]/75 text-[var(--kq-muted)]'
-              }`}
-            >
-              {soundEnabled ? copy.onLabel : copy.offLabel}
-            </button>
-          </div>
-
-          <div className="py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Sparkles className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-              <p className="text-xs font-bold text-[var(--kq-text)] truncate">Calm Motion</p>
-            </div>
-            <button
-              onClick={() => onUpdateProfile({ reducedMotion: !reducedMotion })}
-              aria-pressed={reducedMotion}
-              className={`min-h-[36px] px-4 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
-                reducedMotion
-                  ? 'bg-[#6D3DF5] text-white'
-                  : 'bg-[var(--kq-surface-tint)]/75 text-[var(--kq-muted)]'
-              }`}
-            >
-              {reducedMotion ? copy.onLabel : copy.offLabel}
-            </button>
-          </div>
-
-          <div className="pt-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Contrast className="w-4 h-4 text-[#6D3DF5] dark:text-violet-300 shrink-0" />
-              <p className="text-xs font-bold text-[var(--kq-text)] truncate">Contrast</p>
-            </div>
-            <button
-              onClick={() => onUpdateProfile({ highContrast: !highContrast })}
-              aria-pressed={highContrast}
-              className={`min-h-[36px] px-4 rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer ${
-                highContrast
-                  ? 'bg-[#6D3DF5] text-white'
-                  : 'bg-[var(--kq-surface-tint)]/75 text-[var(--kq-muted)]'
-              }`}
-            >
-              {highContrast ? copy.onLabel : copy.offLabel}
-            </button>
-          </div>
+          ))}
         </div>
       </section>
 
